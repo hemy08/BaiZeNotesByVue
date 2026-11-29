@@ -976,7 +976,7 @@ ASCII 码、文件扩展名、希腊字母、HTML 实体、数学符号、物理
 
 ## 18. 在线资源与 AI 导航
 
-- 在线工具导航：菜鸟工具、编程狮、在线编解码、在线 IDE、开发者工具等；
+- 在线工具导航（按用途分 6 组）：**文档处理**（小文档 docsmall、iLovePDF、Smallpdf、PDF24、TinyPNG、CloudConvert、菜鸟 Office 工具）、**开发工具**（BeJson/SoJSON/JSON.cn/Regex101、编码/二维码/校验/格式化等）、**在线编辑器**（LaTeX/Mermaid/PlantUML、思维导图、Excalidraw、draw.io、CodeSandbox、WebIDE 等）、**综合工具站**（菜鸟工具、W3CSchool 等）、**团队与资源**、**云与部署**；
 - AI 导航：ChatGPT、DeepSeek、Claude、Midjourney、Suno 等分组入口；
 - 链接只允许 http/https，由主进程安全封装打开；
 - 在线页面不注入 preload、不继承应用权限；不要在在线页面粘贴密钥/隐私内容；

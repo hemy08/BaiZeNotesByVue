@@ -631,31 +631,30 @@ export function pruneEmptySubmenus(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
 }
 
 // 在线工具菜单
-// 工具网站菜单
+// 1.5.7（用户需求）：按「用途域」重构为 6 组（原 7 组：菜鸟在线工具 / 编程狮在线工具 /
+// 在线编解码工具 / 在线 IDE 编辑器 / 开发者工具 / 国内知名前端团队 / 云计算平台）。
+// 分组顺序与条目归属由 menu-consts.ts 的 6 张用途域映射表决定；既有 45 个站点动作 id
+// 保持不变（主进程 URL 映射零改动），新增站点 id 使用 docs/editor 新分组段。
 const onlineMenu: BaiZeMenuEntry = {
     labelKey: 'menu.online.label',
     // REQ-13：在线 → Alt+O
     accessKey: 'O',
     submenu: [
         {
-            labelKey: 'menu.online.group.cainiao',
-            submenu: generateMenuItems(MenuConst.CaiNiaoUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.w3school',
-            submenu: generateMenuItems(MenuConst.W3SchoolUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.encode',
-            submenu: generateMenuItems(MenuConst.EncDecUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.ide',
-            submenu: generateMenuItems(MenuConst.IdeUrlMaps)
+            labelKey: 'menu.online.group.docs',
+            submenu: generateMenuItems(MenuConst.DocsUrlMaps)
         },
         {
             labelKey: 'menu.online.group.dev',
-            submenu: generateMenuItems(MenuConst.DevelopUrlMaps)
+            submenu: generateMenuItems(MenuConst.DevUrlMaps)
+        },
+        {
+            labelKey: 'menu.online.group.editor',
+            submenu: generateMenuItems(MenuConst.EditorUrlMaps)
+        },
+        {
+            labelKey: 'menu.online.group.station',
+            submenu: generateMenuItems(MenuConst.StationUrlMaps)
         },
         {
             labelKey: 'menu.online.group.team',

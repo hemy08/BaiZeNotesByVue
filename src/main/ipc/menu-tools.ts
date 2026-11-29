@@ -76,6 +76,64 @@ export const toolsMenuHandlers = {
 // 实现是向 'baize:dialog:open-plugin-tool' 通道 send，而该通道渲染层零监听，
 // 属"主进程菜单树不可达 + 通道无监听"的双死路径。OPEN_PLUGIN_TOOL 常量一并删除。
 
+// ============ 在线菜单 1.5.7：按用途域补充站点（14 个） ============
+// 数据源：用户确认的「在线菜单按用途域重构为 6 组 + 补充同类站点」方案。
+// 约定：
+// 1) 既有 45 个在线站点的 URL 仍引用 shared/constants/urls.ts 常量（本轮零改动，避免回归）；
+// 2) 新增站点的 URL 只存主进程本文件（渲染层菜单只存 id/labelKey，零 URL 副本），
+//    与 AI 导航菜单 aiMenuUrlMaps 同一口径，保证 URL 单一维护点；
+// 3) 统一官方干净地址 + https；实现前已逐条探测可达（见 tests/unit/menu-online-sites.test.ts）；
+// 4) 动作 id 契约：baize:menu:online:<group>:<slug>（docs / editor 为新分组段，
+//    dev / team / cloud 沿用既有段，只新增 slug），与渲染层 menu-consts.ts 一一对应；
+// 5) 跳转统一经 OpenOnlineWebPage（内部 isSafeExternalUrl 协议白名单校验，仅 http/https）。
+export const onlineSiteUrlMaps: Record<string, Record<string, string>> = {
+    // 文档处理：PDF / 图片 / 格式转换
+    docs: {
+        docsmall: 'https://docsmall.com/',
+        ilovepdf: 'https://www.ilovepdf.com/',
+        smallpdf: 'https://smallpdf.com/',
+        pdf24: 'https://tools.pdf24.org/',
+        tinypng: 'https://tinypng.com/',
+        cloudconvert: 'https://cloudconvert.com/'
+    },
+    // 开发工具：JSON / 正则校验
+    dev: {
+        'json-cn': 'https://www.json.cn/',
+        regex101: 'https://regex101.com/'
+    },
+    // 在线编辑器：白板 / 图表 / 云 IDE
+    editor: {
+        excalidraw: 'https://excalidraw.com/',
+        drawio: 'https://app.diagrams.net/',
+        codesandbox: 'https://codesandbox.io/'
+    },
+    // 团队与资源：京东凹凸实验室
+    team: {
+        aotu: 'https://aotu.io/'
+    },
+    // 云与部署：百度智能云 / 火山引擎
+    cloud: {
+        'baidu-cloud': 'https://cloud.baidu.com/',
+        volcengine: 'https://www.volcengine.com/'
+    }
+}
+
+/**
+ * 由「用途域 → 站点 slug → URL」映射表生成 handler 子树：
+ * 每个叶子统一为 `() => OpenOnlineWebPage(url)`（与既有在线/GitHub handler 同构）。
+ * 用生成函数而不是逐行手写，保证「菜单 id ↔ URL」只有一处维护点。
+ */
+function createOnlineSiteHandlers(
+    group: keyof typeof onlineSiteUrlMaps
+): Record<string, () => void> {
+    return Object.fromEntries(
+        Object.entries(onlineSiteUrlMaps[group]).map(([slug, url]) => [
+            slug,
+            () => OpenOnlineWebPage(url)
+        ])
+    )
+}
+
 export const onlineMenuHandlers = {
     tools: {
         'cainiao-tools': () => OpenOnlineWebPage(TOOLS_JYSHARE),
@@ -115,26 +173,36 @@ export const onlineMenuHandlers = {
         'c-lang': () => OpenOnlineWebPage(IDE_C),
         'go-lang': () => OpenOnlineWebPage(IDE_GO)
     },
+    // 1.5.7 新用途域：文档处理（全部为新增站点）
+    docs: createOnlineSiteHandlers('docs'),
+    // 1.5.7 新用途域：在线编辑器（全部为新增站点）
+    editor: createOnlineSiteHandlers('editor'),
     dev: {
         'pretty-qrcode-generator': () => OpenOnlineWebPage(DEV_QRCODEDESIGNER),
         'qrcode-decoder-box3': () => OpenOnlineWebPage(ENCODE_QRCODE_DECODER),
         'image-format-converter': () => OpenOnlineWebPage(DEV_IMG_CONVERT),
         'linux-crontab': () => OpenOnlineWebPage(DEV_CRONTAB),
-        'jwt-decoder': () => OpenOnlineWebPage(DEV_JWT)
+        'jwt-decoder': () => OpenOnlineWebPage(DEV_JWT),
+        // 1.5.7 新增：JSON.cn / Regex101
+        ...createOnlineSiteHandlers('dev')
     },
     team: {
         'taobao-fed': () => OpenOnlineWebPage(TEAM_TAOBAO_FED),
         'tmall-fe': () => OpenOnlineWebPage(TEAM_TMALL_FE),
         'thx-alimama-fe': () => OpenOnlineWebPage(TEAM_THX),
         'ali-nodejs-platform': () => OpenOnlineWebPage(TEAM_ALIYUN_NODEJS),
-        'baidu-fex': () => OpenOnlineWebPage(TEAM_BAIDU_FEX)
+        'baidu-fex': () => OpenOnlineWebPage(TEAM_BAIDU_FEX),
+        // 1.5.7 新增：京东凹凸实验室
+        ...createOnlineSiteHandlers('team')
     },
     cloud: {
         aliyun: () => OpenOnlineWebPage(CLOUD_ALIYUN),
         'tencent-cloud': () => OpenOnlineWebPage(CLOUD_TENCENT),
         'huawei-cloud': () => OpenOnlineWebPage(CLOUD_HUAWEI),
         'tianyi-cloud': () => OpenOnlineWebPage(CLOUD_CTYUN),
-        'jinshan-cloud': () => OpenOnlineWebPage(CLOUD_KSYUN)
+        'jinshan-cloud': () => OpenOnlineWebPage(CLOUD_KSYUN),
+        // 1.5.7 新增：百度智能云 / 火山引擎
+        ...createOnlineSiteHandlers('cloud')
     }
 }
 

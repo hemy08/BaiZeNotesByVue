@@ -263,75 +263,94 @@ export default {
     },
     online: {
         label: '在线',
+        // 1.5.7：按用途域重构为 6 组（原 7 组：cainiao / w3school / encode / ide / dev / team / cloud），
+        // 旧 group 键随重构删除；既有 45 个站点文案值逐字保留（中文界面零变化），仅搬迁命名空间。
         group: {
-            cainiao: '菜鸟在线工具',
-            w3school: '编程狮在线工具',
-            encode: '在线编解码工具',
-            ide: '在线IDE编辑器',
-            dev: '开发者工具',
-            team: '国内知名前端团队',
-            cloud: '云计算平台'
+            docs: '文档处理',
+            dev: '开发工具',
+            editor: '在线编辑器',
+            station: '综合工具站',
+            team: '团队与资源',
+            cloud: '云与部署'
         },
-        tools: {
+        // 文档处理（PDF / 图片 / 格式转换）：docsmall 起 6 个为 1.5.7 新增站点
+        docs: {
+            docsmall: '小文档',
+            ilovepdf: 'iLovePDF',
+            smallpdf: 'Smallpdf',
+            pdf24: 'PDF24',
+            tinypng: 'TinyPNG',
+            cloudconvert: 'CloudConvert',
+            officeTools: '菜鸟在线办公工具大全',
+            tableGenerator: '菜鸟在线表格生成'
+        },
+        // 开发工具（编码 / JSON / 校验 / 格式化 / 转换）
+        dev: {
+            bejson: 'JSON工具箱BeJson',
+            sojson: 'SoJSON在线解析',
+            jsonCn: 'JSON.cn',
+            regex101: 'Regex101',
+            encodingConverter: '在线编码转换',
+            sqlFormatter: 'SQL格式化',
+            csvToHtml: 'CSV转HTML',
+            fullwidthHalfwidth: '全角/半角转换工具',
+            jwtDecoder: 'JWT在线解码',
+            // FE-28：原 label 硬编码 'Linux Crontab'，补中文词条
+            linuxCrontab: 'Linux 定时任务',
+            imageFormatConverter: '图片格式转换',
+            prettyQrcode: '漂亮二维码生成',
+            qrcodeDecoderBox3: '二维码解码器',
+            qrcodeGenerator: '二维码在线生成工具',
+            qrcodeDecoder: '二维码在线解码'
+        },
+        // 在线编辑器（图表 / 公式 / 代码）
+        editor: {
+            latexEditor: 'Latex公式编辑器',
+            mermaidEditor: 'Mermaid在线编辑器',
+            planttextEditor: 'PlantText编辑器',
+            plantumlServer: 'PlantUml 网页服务器',
+            mindmapTool: '在线思维导图工具',
+            diagramsTool: '在线流程图绘制',
+            svgEditor: '菜鸟SVG图片编辑器',
+            drawTool: '菜鸟绘图工具',
+            html: 'HTML语言',
+            python: 'Python语言',
+            c: 'C语言',
+            go: 'Go语言',
+            excalidraw: 'Excalidraw',
+            drawio: 'draw.io',
+            codesandbox: 'CodeSandbox'
+        },
+        // 综合工具站
+        station: {
             cainiaoTools: '菜鸟工具',
             w3cschoolTools: 'W3CSchool工具',
             baibaoxiang: '百宝箱',
             // FE-28：ToolFK 为品牌名（中英同文），补 key 以走 i18n 渲染链路
             toolfk: 'ToolFK',
-            bejson: 'JSON工具箱BeJson',
             tool67: '即时工具67tool',
             toollu: '在线工具ToolLu',
-            sojson: 'SoJSON在线解析',
-            latexEditor: 'Latex公式编辑器',
-            mermaidEditor: 'Mermaid在线编辑器',
-            planttextEditor: 'PlantText编辑器',
-            mindmapTool: '在线思维导图工具',
-            diagramsTool: '在线流程图绘制',
-            plantumlServer: 'PlantUml 网页服务器',
             chuiziTools: '锤子在线工具网'
         },
-        cainiao: {
-            svgEditor: '菜鸟SVG图片编辑器',
-            drawTool: '菜鸟绘图工具',
-            officeTools: '菜鸟在线办公工具大全',
-            tableGenerator: '菜鸟在线表格生成'
-        },
-        w3school: {
-            csvToHtml: 'CSV转HTML',
-            sqlFormatter: 'SQL格式化',
-            fullwidthHalfwidth: '全角/半角转换工具'
-        },
-        encode: {
-            qrcodeGenerator: '二维码在线生成工具',
-            qrcodeDecoder: '二维码在线解码',
-            encodingConverter: '在线编码转换'
-        },
-        ide: {
-            html: 'HTML语言',
-            python: 'Python语言',
-            c: 'C语言',
-            go: 'Go语言'
-        },
-        dev: {
-            prettyQrcode: '漂亮二维码生成',
-            qrcodeDecoder: '二维码解码器',
-            imageFormatConverter: '图片格式转换',
-            // FE-28：原 label 硬编码 'Linux Crontab'，补中文词条
-            linuxCrontab: 'Linux 定时任务',
-            jwtDecoder: 'JWT在线解码'
-        },
+        // 团队与资源
         team: {
             taobaoFed: '淘系前端团队（FED）',
             tmallFe: '天猫前端',
             aliNodejs: '阿里Node.js 性能平台',
-            baiduFex: '百度 FEX'
+            baiduFex: '百度 FEX',
+            // 1.5.7 新增：京东凹凸实验室
+            aotu: '京东凹凸实验室'
         },
+        // 云与部署
         cloud: {
             aliyun: '阿里云',
             tencent: '腾讯云',
             huawei: '华为云',
             tianyi: '天翼云',
-            jinshan: '金山云'
+            jinshan: '金山云',
+            // 1.5.7 新增：百度智能云 / 火山引擎
+            baiduCloud: '百度智能云',
+            volcengine: '火山引擎'
         }
     },
     ai: {

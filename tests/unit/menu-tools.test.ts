@@ -18,10 +18,12 @@ import * as menuToolsModule from '../../src/main/ipc/menu-tools'
 import {
     toolsMenuHandlers,
     onlineMenuHandlers,
+    onlineSiteUrlMaps,
     githubMenuHandlers,
     aiMenuHandlers,
     aiMenuUrlMaps
 } from '../../src/main/ipc/menu-tools'
+import { OnlineUrlMaps } from '../../src/renderer/src/components/MenuBar/menu-consts'
 import {
     TOOLS_JYSHARE,
     CAINIAO_SVG_EDITOR,
@@ -91,15 +93,65 @@ describe('onlineMenuHandlers', () => {
     it('should execute every online handler and open a non-empty https URL', () => {
         const leaves: Array<(...args: unknown[]) => unknown> = []
         collectLeafHandlers(onlineMenuHandlers, leaves)
-        expect(leaves.length).toBe(45)
+        // 1.5.7：既有 45 + 新增 14 = 59 个在线站点入口
+        expect(leaves.length).toBe(59)
         for (const leaf of leaves) {
             leaf()
         }
-        expect(toolsMocks.openOnlineWebPage).toHaveBeenCalledTimes(45)
+        expect(toolsMocks.openOnlineWebPage).toHaveBeenCalledTimes(59)
         for (const call of toolsMocks.openOnlineWebPage.mock.calls) {
             expect(typeof call[0]).toBe('string')
             // 外部站点既有 https 也有 http（如 67tool），统一断言为绝对 http(s) URL
             expect(call[0]).toMatch(/^https?:\/\//)
+        }
+    })
+
+    // 1.5.7（用户需求）：在线菜单按用途域补充 14 个站点，逐条锁定「新动作 id → 官方 https URL」。
+    it('should route every new purpose-domain site to its official https URL (1.5.7)', () => {
+        const expectedGroups = ['docs', 'dev', 'editor', 'team', 'cloud']
+        expect(Object.keys(onlineSiteUrlMaps).sort()).toEqual([...expectedGroups].sort())
+        expect(Object.keys(onlineSiteUrlMaps.docs)).toHaveLength(6)
+        expect(Object.keys(onlineSiteUrlMaps.dev)).toHaveLength(2)
+        expect(Object.keys(onlineSiteUrlMaps.editor)).toHaveLength(3)
+        expect(Object.keys(onlineSiteUrlMaps.team)).toHaveLength(1)
+        expect(Object.keys(onlineSiteUrlMaps.cloud)).toHaveLength(2)
+
+        let routed = 0
+        for (const group of expectedGroups) {
+            const handlers = (
+                onlineMenuHandlers as unknown as Record<string, Record<string, () => void>>
+            )[group]
+            expect(handlers, `新用途域 handler 缺失：${group}`).toBeDefined()
+            for (const [slug, url] of Object.entries(onlineSiteUrlMaps[group])) {
+                const handler = handlers[slug]
+                expect(typeof handler, `新站点 handler 缺失：${group}:${slug}`).toBe('function')
+                handler()
+                expect(toolsMocks.openOnlineWebPage).toHaveBeenLastCalledWith(url)
+                // URL 规范：https + 官方干净地址（无 query/hash）
+                expect(url).toMatch(/^https:\/\/[^\s?#]+$/)
+                routed += 1
+            }
+        }
+        expect(routed).toBe(14)
+    })
+
+    it('should keep every online menu action id reachable in the online handler tree', () => {
+        // 菜单动作 id 契约：baize:menu:online:<group>:<slug>；handler 树按同一路径命中。
+        // 覆盖 1.5.7 重构后全部 59 个在线入口（既有 id 保持不变 + 14 个新增）。
+        const onlineActions = OnlineUrlMaps.filter((item) =>
+            item.id.startsWith('baize:menu:online:')
+        ).map((item) => item.id)
+        expect(onlineActions).toHaveLength(59)
+        const leaves: Array<(...args: unknown[]) => unknown> = []
+        collectLeafHandlers(onlineMenuHandlers, leaves)
+        expect(leaves).toHaveLength(onlineActions.length)
+        for (const action of onlineActions) {
+            const [, , , group, slug] = action.split(':')
+            const groupNode = (
+                onlineMenuHandlers as unknown as Record<string, Record<string, unknown>>
+            )[group]
+            expect(groupNode, `handler 分组缺失：${group}`).toBeDefined()
+            expect(typeof groupNode[slug], `在线动作不可达：${action}`).toBe('function')
         }
     })
 

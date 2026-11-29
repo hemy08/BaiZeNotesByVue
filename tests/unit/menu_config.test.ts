@@ -579,23 +579,112 @@ describe('menu-config', () => {
         walk(menuMap.value, 'menu')
     })
 
-    it('should declare online menu with seven tool groups', () => {
-        const onlineMenu = menuMap.value.find((item) => displayText(item) === '在线')!
-        expect(onlineMenu.submenu).toHaveLength(7)
-        const labels = onlineMenu.submenu!.map((item) => displayText(item))
-        expect(labels).toContain('菜鸟在线工具')
-        expect(labels).toContain('编程狮在线工具')
-        expect(labels).toContain('在线编解码工具')
-        expect(labels).toContain('在线IDE编辑器')
-        expect(labels).toContain('开发者工具')
-        expect(labels).toContain('国内知名前端团队')
-        expect(labels).toContain('云计算平台')
-        // 在线菜单项由 menu-consts.ts 的映射表生成：渲染层只取 labelKey + menuAction(id)
-        // （url 字段已删除，跳转地址真源在主进程/ shared constants）
-        const cainiao = onlineMenu.submenu!.find((item) => displayText(item) === '菜鸟在线工具')
-        expect(resolved(cainiao!.submenu![0])).toEqual({
-            label: '菜鸟SVG图片编辑器',
-            menuAction: 'baize:menu:online:cainiao:svg-editor'
+    // 1.5.7（用户需求）：在线菜单按用途域重构为 6 组——既有 45 个站点动作 id 不变，
+    // 仅调整归属分组；新增 14 个同类站点（含 docsmall）。旧 4 个 group 文案随重构删除。
+    it('should declare online menu with six purpose-domain groups (1.5.7)', () => {
+        const onlineMenu = menuMap.value.find((item) => item.labelKey === 'menu.online.label')!
+        // 组数量 = 6、组顺序固定
+        expect(onlineMenu.submenu).toHaveLength(6)
+        expect(onlineMenu.submenu!.map((item) => item.labelKey)).toEqual([
+            'menu.online.group.docs',
+            'menu.online.group.dev',
+            'menu.online.group.editor',
+            'menu.online.group.station',
+            'menu.online.group.team',
+            'menu.online.group.cloud'
+        ])
+        expect(onlineMenu.submenu!.map((item) => displayText(item))).toEqual([
+            '文档处理',
+            '开发工具',
+            '在线编辑器',
+            '综合工具站',
+            '团队与资源',
+            '云与部署'
+        ])
+        expect(onlineMenu.submenu!.map((item) => displayText(item, 'en-US'))).toEqual([
+            'Document Tools',
+            'Developer Tools',
+            'Online Editors',
+            'Toolbox Sites',
+            'Teams & Resources',
+            'Cloud & Deployment'
+        ])
+        // 旧 7 组文案不再出现
+        const groupLabels = onlineMenu.submenu!.map((item) => displayText(item))
+        for (const removed of [
+            '菜鸟在线工具',
+            '编程狮在线工具',
+            '在线编解码工具',
+            '在线IDE编辑器',
+            '开发者工具',
+            '国内知名前端团队',
+            '云计算平台'
+        ]) {
+            expect(groupLabels).not.toContain(removed)
+        }
+
+        // 每组条目归属数量（既有 45 + 新增 14 = 59）
+        expect(onlineMenu.submenu!.map((group) => group.submenu!.length)).toEqual([
+            8, 15, 16, 7, 6, 7
+        ])
+        const actions = collectActions(onlineMenu.submenu!)
+        expect(actions).toHaveLength(59)
+        expect(new Set(actions).size).toBe(59)
+        expect(actions.every((action) => action.startsWith('baize:menu:online:'))).toBe(true)
+
+        // 同分组内 id 无重复 + labelKey 可解析且前缀与用途域一致
+        const groupKeys = ['docs', 'dev', 'editor', 'station', 'team', 'cloud']
+        onlineMenu.submenu!.forEach((group, index) => {
+            const groupActions = group.submenu!.map((item) => item.menuAction!)
+            expect(new Set(groupActions).size).toBe(groupActions.length)
+            for (const item of group.submenu!) {
+                if (item.labelKey) {
+                    expect(item.labelKey.startsWith(`menu.online.${groupKeys[index]}.`)).toBe(true)
+                    expect(translate(item.labelKey, 'zh-CN')).not.toBe(item.labelKey)
+                    expect(translate(item.labelKey, 'en-US')).not.toBe(item.labelKey)
+                }
+            }
+        })
+
+        // 条目归属抽检：JSON.cn 在开发工具、docsmall 在文档处理、CodeSandbox 在在线编辑器
+        const groupNames = onlineMenu.submenu!.map((item) => displayText(item))
+        const actionsOf = (name: string): string[] =>
+            collectActions(onlineMenu.submenu![groupNames.indexOf(name)].submenu!)
+        expect(actionsOf('文档处理')).toContain('baize:menu:online:docs:docsmall')
+        expect(actionsOf('文档处理')).toContain('baize:menu:online:cainiao:office-tools')
+        expect(actionsOf('开发工具')).toContain('baize:menu:online:dev:json-cn')
+        expect(actionsOf('开发工具')).toContain('baize:menu:online:tools:json-bejson')
+        expect(actionsOf('开发工具')).toContain('baize:menu:online:encode:qrcode-decoder')
+        expect(actionsOf('在线编辑器')).toContain('baize:menu:online:editor:codesandbox')
+        expect(actionsOf('在线编辑器')).toContain('baize:menu:online:ide:webide-online')
+        expect(actionsOf('综合工具站')).toContain('baize:menu:online:tools:toollu')
+        // 每个既有动作 id 只出现一次（分组合并/搬迁未产生重复入口）
+        for (const action of [
+            'baize:menu:online:tools:json-bejson',
+            'baize:menu:online:cainiao:office-tools',
+            'baize:menu:online:encode:qrcode-decoder',
+            'baize:menu:online:ide:html-lang',
+            'baize:menu:online:dev:jwt-decoder',
+            'baize:menu:online:team:baidu-fex',
+            'baize:menu:online:cloud:aliyun'
+        ]) {
+            expect(actions.filter((item) => item === action)).toHaveLength(1)
+        }
+
+        // 首尾条目抽检（labelKey → 文案 + 动作 id 契约）
+        const docs = onlineMenu.submenu![0]
+        expect(resolved(docs.submenu![0])).toEqual({
+            label: '小文档',
+            menuAction: 'baize:menu:online:docs:docsmall'
+        })
+        const cloud = onlineMenu.submenu![5]
+        expect(resolved(cloud.submenu![cloud.submenu!.length - 1])).toEqual({
+            label: '火山引擎',
+            menuAction: 'baize:menu:online:cloud:volcengine'
+        })
+        expect(resolved(cloud.submenu![cloud.submenu!.length - 1], 'en-US')).toEqual({
+            label: 'Volcengine',
+            menuAction: 'baize:menu:online:cloud:volcengine'
         })
     })
 

@@ -259,73 +259,91 @@ export default {
     },
     online: {
         label: 'Online',
+        // 1.5.7：按用途域重构为 6 组（旧 cainiao / w3school / encode / ide group 键随重构删除）
         group: {
-            cainiao: 'Cainiao Online Tools',
-            w3school: 'W3CSchool Online Tools',
-            encode: 'Online Codec Tools',
-            ide: 'Online IDE',
+            docs: 'Document Tools',
             dev: 'Developer Tools',
-            team: 'Popular Chinese Frontend Teams',
-            cloud: 'Cloud Platforms'
+            editor: 'Online Editors',
+            station: 'Toolbox Sites',
+            team: 'Teams & Resources',
+            cloud: 'Cloud & Deployment'
         },
-        tools: {
+        // 文档处理（PDF / 图片 / 格式转换）：docsmall 起 6 个为 1.5.7 新增站点（品牌名不翻译）
+        docs: {
+            docsmall: 'docsmall',
+            ilovepdf: 'iLovePDF',
+            smallpdf: 'Smallpdf',
+            pdf24: 'PDF24',
+            tinypng: 'TinyPNG',
+            cloudconvert: 'CloudConvert',
+            officeTools: 'Cainiao Online Office Tools',
+            tableGenerator: 'Cainiao Online Table Generator'
+        },
+        // 开发工具（编码 / JSON / 校验 / 格式化 / 转换）
+        dev: {
+            bejson: 'BeJson JSON Toolbox',
+            sojson: 'SoJSON Online Parser',
+            jsonCn: 'JSON.cn',
+            regex101: 'Regex101',
+            encodingConverter: 'Online URL Encode/Decode',
+            sqlFormatter: 'SQL Formatter',
+            csvToHtml: 'CSV to HTML',
+            fullwidthHalfwidth: 'Full-width/Half-width Converter',
+            jwtDecoder: 'JWT Online Decoder',
+            linuxCrontab: 'Linux Crontab',
+            imageFormatConverter: 'Image Format Converter',
+            prettyQrcode: 'Beautiful QR Code Generator',
+            qrcodeDecoderBox3: 'QR Code Decoder',
+            qrcodeGenerator: 'Online QR Code Generator',
+            qrcodeDecoder: 'Online QR Code Decoder'
+        },
+        // 在线编辑器（图表 / 公式 / 代码）
+        editor: {
+            latexEditor: 'LaTeX Formula Editor',
+            mermaidEditor: 'Mermaid Live Editor',
+            planttextEditor: 'PlantText Editor',
+            plantumlServer: 'PlantUML Web Server',
+            mindmapTool: 'Online Mind Map Tool',
+            diagramsTool: 'Online Flowchart Drawing',
+            svgEditor: 'Cainiao SVG Image Editor',
+            drawTool: 'Cainiao Drawing Tool',
+            html: 'HTML',
+            python: 'Python',
+            c: 'C',
+            go: 'Go',
+            excalidraw: 'Excalidraw',
+            drawio: 'draw.io',
+            codesandbox: 'CodeSandbox'
+        },
+        // 综合工具站
+        station: {
             cainiaoTools: 'Cainiao Tools',
             w3cschoolTools: 'W3CSchool Tools',
             baibaoxiang: 'Baibaoxiang Toolbox',
             toolfk: 'ToolFK',
-            bejson: 'BeJson JSON Toolbox',
             tool67: '67tool Instant Tools',
             toollu: 'ToolLu Online Tools',
-            sojson: 'SoJSON Online Parser',
-            latexEditor: 'LaTeX Formula Editor',
-            mermaidEditor: 'Mermaid Live Editor',
-            planttextEditor: 'PlantText Editor',
-            mindmapTool: 'Online Mind Map Tool',
-            diagramsTool: 'Online Flowchart Drawing',
-            plantumlServer: 'PlantUML Web Server',
             chuiziTools: 'ToolHelper Online Tools'
         },
-        cainiao: {
-            svgEditor: 'Cainiao SVG Image Editor',
-            drawTool: 'Cainiao Drawing Tool',
-            officeTools: 'Cainiao Online Office Tools',
-            tableGenerator: 'Cainiao Online Table Generator'
-        },
-        w3school: {
-            csvToHtml: 'CSV to HTML',
-            sqlFormatter: 'SQL Formatter',
-            fullwidthHalfwidth: 'Full-width/Half-width Converter'
-        },
-        encode: {
-            qrcodeGenerator: 'Online QR Code Generator',
-            qrcodeDecoder: 'Online QR Code Decoder',
-            encodingConverter: 'Online URL Encode/Decode'
-        },
-        ide: {
-            html: 'HTML',
-            python: 'Python',
-            c: 'C',
-            go: 'Go'
-        },
-        dev: {
-            prettyQrcode: 'Beautiful QR Code Generator',
-            qrcodeDecoder: 'QR Code Decoder',
-            imageFormatConverter: 'Image Format Converter',
-            linuxCrontab: 'Linux Crontab',
-            jwtDecoder: 'JWT Online Decoder'
-        },
+        // 团队与资源
         team: {
             taobaoFed: 'Taobao FED Team',
             tmallFe: 'Tmall Frontend',
             aliNodejs: 'Alibaba Node.js Performance Platform',
-            baiduFex: 'Baidu FEX'
+            baiduFex: 'Baidu FEX',
+            // 1.5.7 新增：京东凹凸实验室
+            aotu: 'JDC Aotu Lab'
         },
+        // 云与部署
         cloud: {
             aliyun: 'Alibaba Cloud',
             tencent: 'Tencent Cloud',
             huawei: 'Huawei Cloud',
             tianyi: 'Tianyi Cloud',
-            jinshan: 'Kingsoft Cloud'
+            jinshan: 'Kingsoft Cloud',
+            // 1.5.7 新增：百度智能云 / 火山引擎
+            baiduCloud: 'Baidu AI Cloud',
+            volcengine: 'Volcengine'
         }
     },
     ai: {

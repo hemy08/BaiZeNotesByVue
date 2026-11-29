@@ -17,6 +17,11 @@ const menuMocks = vi.hoisted(() => ({
     insertFromFileJson: vi.fn(),
     toolsMermaid: vi.fn(),
     onlineCainiaoTools: vi.fn(),
+    onlineDocsDocsmall: vi.fn(),
+    onlineEditorCodesandbox: vi.fn(),
+    onlineDevRegex101: vi.fn(),
+    onlineTeamAotu: vi.fn(),
+    onlineCloudVolcengine: vi.fn(),
     aiChatgpt: vi.fn(),
     githubItTools: vi.fn(),
     helpAbout: vi.fn(),
@@ -55,7 +60,14 @@ vi.mock('../../src/main/ipc/menu-view', () => ({
 
 vi.mock('../../src/main/ipc/menu-tools', () => ({
     toolsMenuHandlers: { mermaid: menuMocks.toolsMermaid },
-    onlineMenuHandlers: { tools: { 'cainiao-tools': menuMocks.onlineCainiaoTools } },
+    onlineMenuHandlers: {
+        tools: { 'cainiao-tools': menuMocks.onlineCainiaoTools },
+        docs: { docsmall: menuMocks.onlineDocsDocsmall },
+        editor: { codesandbox: menuMocks.onlineEditorCodesandbox },
+        dev: { regex101: menuMocks.onlineDevRegex101 },
+        team: { aotu: menuMocks.onlineTeamAotu },
+        cloud: { volcengine: menuMocks.onlineCloudVolcengine }
+    },
     aiMenuHandlers: { hot: { chatgpt: menuMocks.aiChatgpt } },
     githubMenuHandlers: { 'it-tools': menuMocks.githubItTools }
 }))
@@ -126,6 +138,21 @@ describe('HandleBaiZeMenuAction routing', () => {
         HandleBaiZeMenuAction('baize:menu:github:it-tools', {} as never)
         expect(menuMocks.onlineCainiaoTools).toHaveBeenCalled()
         expect(menuMocks.githubItTools).toHaveBeenCalled()
+    })
+
+    // 1.5.7（用户需求）：在线菜单重构为 6 个用途域后，新分组段（docs/editor）与既有段内
+    // 新增 slug 的动作 id 都必须按 <group>:<slug> 命中 handler（menu-handle 分发零改动）。
+    it('should route new purpose-domain online actions (1.5.7)', () => {
+        HandleBaiZeMenuAction('baize:menu:online:docs:docsmall', {} as never)
+        HandleBaiZeMenuAction('baize:menu:online:editor:codesandbox', {} as never)
+        HandleBaiZeMenuAction('baize:menu:online:dev:regex101', {} as never)
+        HandleBaiZeMenuAction('baize:menu:online:team:aotu', {} as never)
+        HandleBaiZeMenuAction('baize:menu:online:cloud:volcengine', {} as never)
+        expect(menuMocks.onlineDocsDocsmall).toHaveBeenCalled()
+        expect(menuMocks.onlineEditorCodesandbox).toHaveBeenCalled()
+        expect(menuMocks.onlineDevRegex101).toHaveBeenCalled()
+        expect(menuMocks.onlineTeamAotu).toHaveBeenCalled()
+        expect(menuMocks.onlineCloudVolcengine).toHaveBeenCalled()
     })
 
     // task-50：AI 导航域深度为 3（ai:<group>:<tool-id>），复用同一 IPC.MENU.ACTION 通道，
