@@ -47,7 +47,20 @@
 - **测试**：新增 10 文件 138 例（runner 23 / mcp-client 22 / mcp-client-ipc 9 / ai-plugin-tools 15 / ai-agent-ipc-wave3 8 / fallback 12 / loop-wave3 26 / file-tools 9 / 设置 UI 14）；契约/白名单/工具数断言同步（103→108、70→75、15→34 工具）。
 - **未完成（Wave 4）**：AI 编辑动作 30 项（配置化框架 + 4 类校验器 + 分组菜单）、知识库收尾（断链修复/增量编译/孤儿页面/raw 受控管理）、PDF 工具、帮助文档与 E2E 收尾。
 
-### 📋 规划（Wave 4 待实施）
+### ✅ Wave 4a：AI 原生编辑 30 项动作（2026-11-29）
+
+> 质量口径：**473 测试文件 / 9,055 用例**（9,050 通过 + 5 跳过）｜覆盖率 **91.98 / 85.68 / 93.78 / 92.34**（S/B/F/L）｜源码 **174,218 行**
+> 契约口径：IPC **144 通道 / 23 域**（无新增）｜preload **send 108 + receive 30**｜IpcResponses 75
+> 构建口径：ProductVersion **1.5.8**｜budget 9/9｜portable **102.90/104.00 MiB**｜NSIS **113.79/116.00 MiB**｜asar **45.25/47.00 MiB**
+
+- **动作配置化框架**（`shared/constants/ai-edit-actions.ts`）：30 项动作单一定义（id/分类/nameKey/descriptionKey/promptTemplate/inputScope/outputKind/validator/priority/defaultEnabled/insertPosition）；分布 改写 7 / 翻译 4 / 结构 7 / 生成 6 / 分析 6；优先级 P0 8 / P1 10 / P2 12（全部实现并展开，P0 为默认启用子集）；统一系统提示（只输出结果/保持 Markdown/不编造/工具结果防注入）+ 输出形态约束（table/mermaid/yaml-front-matter 规则）。
+- **通用校验器**（`shared/utils/ai-edit-validator.ts`）：markdown（围栏配平）/ table（表头+分隔行+列数一致）/ mermaid（图类型关键字）/ yaml-front-matter（包裹+键值）；含归一化（代码围栏脱壳/补 mermaid 围栏/补 front matter 包裹）；校验失败结构化提示并可重试。
+- **执行链路**（`renderer/llm-wiki/ai-edit/**`）：选区/全文 → `AI.CHAT`（复用既有通道，**未新增 IPC**）→ 校验 → 行级 diff 预览（复用 AiToolDiffView）→ 应用（Monaco 事务 pushUndoStop+executeEdits，可撤销）/ 重试 / 取消；120s 超时、取消（AbortSignal）、最多 3 次尝试、全局防重复触发、raw 只读守卫（渲染层预检 + 主进程最终权威）；文档级动作插入位置 start（front matter 后）/end。
+- **入口**：Monaco 原生右键菜单单入口「AI 编辑」（新增 `Markdown/ai-edit-editor-action.ts`；Monaco 0.57 不支持原生子菜单 → 弹出 5 分类分组菜单，P0→P1→P2 排序，raw/无模型/执行中置灰）；命令面板新增 30 条「AI 编辑」命令（单一定义复用、支持搜索、懒加载桥）。
+- **测试**：新增 9 文件 176 例（动作定义不变量/校验器 40/执行链路 32/应用 24/菜单 15/对话框 19/入口 12/宿主 8/raw 守卫 6）；既有命令面板/编辑器相关断言适配。
+- **未完成（Wave 4b）**：知识库收尾（断链自动修复/增量编译/孤儿页面/raw 受控管理）、PDF 工具、帮助文档与 E2E 收尾。
+
+### 📋 规划（Wave 4b 待实施）
 
 > 需求清单与方案（待确认）：[1.5.8 需求清单与方案](docs/wiki/04-优化与专项报告/1.5.8-需求清单与方案.md)
 
