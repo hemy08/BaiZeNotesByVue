@@ -217,7 +217,9 @@ export default {
             search: '搜索',
             knowledge: '知识库',
             // 1.5.2 E6：日常记录（今日日记 / 快速收件箱）
-            capture: '日常记录'
+            capture: '日常记录',
+            // 1.5.8 Wave 4a：AI 编辑动作（30 项命令按此分组展示）
+            aiEdit: 'AI 编辑'
         }
     },
     /** 1.5.2 E6 今日日记 / 快速收件箱（工具菜单 + 命令面板共用入口与失败提示） */
@@ -1346,5 +1348,197 @@ export default {
         kindOtherBadge: '他',
         refresh: '刷新列表',
         close: '关闭'
+    },
+    /**
+     * 1.5.8 Wave 4a：AI 原生编辑（REQ-AI-EDIT-01/02/03）。
+     *
+     * 30 项动作元数据唯一真源在 `src/shared/constants/ai-edit-actions.ts`：
+     * - `categories.*` 与 `actions.<id>.name/description` 由动作注册表的 nameKey/descriptionKey
+     *   动态解析（本词典只提供文案，不复制动作清单）；
+     * - 右键菜单分组 / 命令面板「AI 编辑」命令 / diff 预览对话框 / 状态与校验提示共用。
+     */
+    aiEdit: {
+        /** Monaco 原生右键菜单入口项 + 对话框标题前缀 */
+        menuTitle: 'AI 编辑',
+        categories: {
+            rewrite: '改写',
+            translate: '翻译',
+            structure: '结构',
+            generate: '生成',
+            analyze: '分析'
+        },
+        actions: {
+            rewrite: {
+                name: '改写',
+                description: '重写为更清晰的表达，保留原意与 Markdown 结构'
+            },
+            polish: {
+                name: '润色',
+                description: '优化语法与用词，使文字更自然流畅'
+            },
+            proofread: {
+                name: '纠错',
+                description: '修正错别字、标点与语法错误'
+            },
+            condense: {
+                name: '缩写',
+                description: '压缩为更简洁的表达，保留关键要点'
+            },
+            expand: {
+                name: '扩写',
+                description: '补充细节与例子，使内容更完整'
+            },
+            tone: {
+                name: '语气调整',
+                description: '调整为正式、专业的中文书面语气'
+            },
+            'remove-redundancy': {
+                name: '去重精简',
+                description: '删除重复与冗余表述，保留有效信息'
+            },
+            'translate-en': {
+                name: '翻译为英文',
+                description: '翻译为英文并保留 Markdown 结构'
+            },
+            'translate-zh': {
+                name: '翻译为中文',
+                description: '翻译为简体中文并保留 Markdown 结构'
+            },
+            bilingual: {
+                name: '双语对照',
+                description: '按段落生成中英双语对照'
+            },
+            glossary: {
+                name: '术语表提取',
+                description: '抽取术语并生成建议译法表格'
+            },
+            table: {
+                name: '转表格',
+                description: '把文本内容转换为 Markdown 表格'
+            },
+            flowchart: {
+                name: '转 Mermaid 流程图',
+                description: '把流程/步骤转换为 Mermaid 流程图'
+            },
+            'sequence-mindmap': {
+                name: '转时序图/思维导图',
+                description: '把交互或层级关系转换为 Mermaid 图'
+            },
+            'list-todo': {
+                name: '转列表/待办',
+                description: '把文本整理为列表或任务清单'
+            },
+            'code-block': {
+                name: '转代码块',
+                description: '推断语言并用带语言标识的代码围栏包裹'
+            },
+            'format-snippet': {
+                name: '格式化片段',
+                description: '规范化 JSON/YAML/XML/SQL 等片段格式'
+            },
+            'front-matter': {
+                name: '生成 front matter',
+                description: '为当前笔记生成 YAML front matter'
+            },
+            summary: {
+                name: '摘要',
+                description: '生成总述与要点摘要，可插入到页首'
+            },
+            title: {
+                name: '标题生成',
+                description: '为内容生成候选标题'
+            },
+            outline: {
+                name: '大纲生成',
+                description: '生成分层大纲与每节要点'
+            },
+            'continue-writing': {
+                name: '续写',
+                description: '基于已有上下文继续写作'
+            },
+            'qa-pairs': {
+                name: '问答对生成',
+                description: '生成知识卡片问答对'
+            },
+            'table-data': {
+                name: '表格数据生成',
+                description: '根据描述生成表格数据'
+            },
+            keywords: {
+                name: '提取关键词/标签',
+                description: '建议关键词与标签集合'
+            },
+            todos: {
+                name: '提取待办事项',
+                description: '从正文提取可执行待办清单'
+            },
+            'reading-outline': {
+                name: '阅读笔记提纲',
+                description: '生成结构化阅读笔记提纲'
+            },
+            critique: {
+                name: '批判性审阅',
+                description: '指出逻辑漏洞、事实存疑与改进建议'
+            },
+            backlinks: {
+                name: '双链建议',
+                description: '建议可建立的双向链接'
+            },
+            'style-check': {
+                name: '写作风格检查',
+                description: '基于写作规则给出问题与改写建议'
+            }
+        },
+        /** diff 预览 / 应用 / 校验失败对话框（AiEditDiffDialog.vue） */
+        dialog: {
+            title: 'AI 编辑：{action}',
+            genericTitle: 'AI 编辑',
+            actionLabel: '动作',
+            inputSelection: '选中文本（{chars} 字符）',
+            inputDocument: '整篇文档（{chars} 字符）',
+            attempt: '第 {attempt}/{max} 次生成',
+            inputTruncated: '输入内容过长，已截断为前 {chars} 个字符',
+            outputTruncated: '生成结果过长，已截断',
+            generating: '正在生成…',
+            generatingHint: '长文本动作可能需要较长时间，可随时取消',
+            replaceSelection: '应用方式：替换选中文本',
+            insertAtStart: '应用方式：插入到文档开头（front matter 之后）',
+            insertAtEnd: '应用方式：插入到文档末尾',
+            applyHint: '应用后可在编辑器中撤销（Ctrl+Z）；取消不会修改文档。',
+            invalidHint: '可以重试让模型重新生成，或取消（不会修改文档）。',
+            applying: '正在应用修改…',
+            cancel: '取消',
+            retry: '重试',
+            apply: '应用',
+            close: '关闭',
+            success: '已应用 AI 编辑（可用 Ctrl+Z 撤销）'
+        },
+        /** 执行链路状态提示（无模型 / raw 只读 / 空输入 / 超时 / 取消 / 失败等） */
+        status: {
+            busy: '已有 AI 编辑动作进行中，请稍候再试',
+            rawReadonly: 'raw/ 原始资料为只读，禁止 AI 编辑；请编辑 wiki/ 下的页面。',
+            noModel: '尚未配置可用的 AI 模型，请先在「设置 → AI 助手」中添加并启用模型。',
+            openAiSettings: '前往 AI 设置',
+            noSelection: '该动作需要先选中文本，请选择要处理的段落。',
+            inputEmpty: '没有可处理的内容：请先选中文本，或打开一篇包含内容的笔记。',
+            editorUnavailable: '当前编辑器不可用，无法应用修改。',
+            timeout: 'AI 请求超时，请重试或稍后再试。',
+            canceled: '已取消 AI 编辑。',
+            requestFailed: 'AI 请求失败：{error}',
+            unknownAction: '未知的 AI 编辑动作。',
+            retryLimit: '已达到最大重试次数，请稍后再试。',
+            invalidInput: 'AI 编辑参数无效。',
+            oldTextNotFound: '原文已发生变化，无法定位要替换的片段（未修改文档）。',
+            oldTextAmbiguous: '原文片段在文档中不唯一，为避免误改已取消（未修改文档）。'
+        },
+        /** 输出通用校验器提示（4 类校验失败） */
+        validation: {
+            empty: '模型返回为空，请重试。',
+            markdownFence: 'Markdown 代码围栏不配对，结果可能不完整，请重试。',
+            tableInvalid: '未识别到合法的 Markdown 表格（需要表头行、分隔行且至少 2 列），请重试。',
+            mermaidInvalid:
+                '未识别到合法的 Mermaid 图（首行需为 graph/flowchart/sequenceDiagram/mindmap 等图类型关键字），请重试。',
+            yamlInvalid: '未识别到合法的 YAML front matter（需要 --- 包裹的键值对），请重试。'
+        }
     }
 }

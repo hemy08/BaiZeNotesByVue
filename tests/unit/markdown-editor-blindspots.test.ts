@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Markdown 编辑器 glue 模块补测（0% 盲区）：
  * 1. src/renderer/src/components/Markdown/hemy-editor-actions.ts（25 语句/3 函数）
  *    - MonacoEditorAddActions 注册的自定义 Enter 动作契约（id / keybinding / run）
@@ -112,8 +112,8 @@ async function getEnterAction(): Promise<(editor: FakeEditor) => void> {
         await import('../../src/renderer/src/components/Markdown/hemy-editor-actions')
     const editor = makeEditor()
     MonacoEditorAddActions(editor as never)
-    // P0：Enter + 编辑当前表格 + A8 复制为 Markdown / HTML，共 4 个动作
-    expect(editor.addAction).toHaveBeenCalledTimes(4)
+    // P0：Enter + 编辑当前表格 + A8 复制为 Markdown / HTML + AI 编辑入口，共 5 个动作
+    expect(editor.addAction).toHaveBeenCalledTimes(5)
     const actions = (editor.addAction as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
         (call) => call[0]
     ) as Array<{ id: string; keybindings?: number[]; run: (e: FakeEditor) => void }>

@@ -219,7 +219,9 @@ export default {
             search: 'Search',
             knowledge: 'Knowledge base',
             // 1.5.2 E6: daily entries (daily note / quick inbox)
-            capture: 'Daily entries'
+            capture: 'Daily entries',
+            // 1.5.8 Wave 4a: AI edit actions (the 30 commands are grouped under it)
+            aiEdit: 'AI Edit'
         }
     },
     /** 1.5.2 E6 daily note / quick inbox (shared entry + failure prompts for the Tools menu and command palette) */
@@ -1448,5 +1450,203 @@ export default {
         kindOtherBadge: 'O',
         refresh: 'Refresh list',
         close: 'Close'
+    },
+    /**
+     * 1.5.8 Wave 4a: AI native editing (REQ-AI-EDIT-01/02/03).
+     *
+     * The single source of truth for the 30 action metadata entries lives in
+     * `src/shared/constants/ai-edit-actions.ts`; this dictionary only provides copy
+     * for `categories.*` and `actions.<id>.name/description` keys resolved from it.
+     */
+    aiEdit: {
+        menuTitle: 'AI Edit',
+        categories: {
+            rewrite: 'Rewrite',
+            translate: 'Translate',
+            structure: 'Structure',
+            generate: 'Generate',
+            analyze: 'Analyze'
+        },
+        actions: {
+            rewrite: {
+                name: 'Rewrite',
+                description: 'Rewrite more clearly while keeping the original meaning'
+            },
+            polish: {
+                name: 'Polish',
+                description: 'Improve grammar and wording for smoother, more natural text'
+            },
+            proofread: {
+                name: 'Proofread',
+                description: 'Fix typos, punctuation and grammar mistakes'
+            },
+            condense: {
+                name: 'Condense',
+                description: 'Compress the text while keeping the key points'
+            },
+            expand: {
+                name: 'Expand',
+                description: 'Add details and examples to make the content complete'
+            },
+            tone: {
+                name: 'Adjust tone',
+                description: 'Rewrite in a formal, professional written style'
+            },
+            'remove-redundancy': {
+                name: 'Remove redundancy',
+                description: 'Delete repeated or redundant wording while keeping useful information'
+            },
+            'translate-en': {
+                name: 'Translate to English',
+                description: 'Translate to English while preserving Markdown structure'
+            },
+            'translate-zh': {
+                name: 'Translate to Chinese',
+                description: 'Translate to Simplified Chinese while preserving Markdown structure'
+            },
+            bilingual: {
+                name: 'Bilingual layout',
+                description: 'Produce a paragraph-by-paragraph bilingual layout'
+            },
+            glossary: {
+                name: 'Extract glossary',
+                description: 'Extract terms into a table with suggested translations'
+            },
+            table: {
+                name: 'Convert to table',
+                description: 'Convert the text into a Markdown table'
+            },
+            flowchart: {
+                name: 'Convert to Mermaid flowchart',
+                description: 'Convert processes or steps into a Mermaid flowchart'
+            },
+            'sequence-mindmap': {
+                name: 'Convert to sequence/mind map',
+                description: 'Convert interactions or hierarchy into a Mermaid diagram'
+            },
+            'list-todo': {
+                name: 'Convert to list/todo',
+                description: 'Turn the text into a list or task checklist'
+            },
+            'code-block': {
+                name: 'Convert to code block',
+                description: 'Infer the language and wrap the content in a fenced code block'
+            },
+            'format-snippet': {
+                name: 'Format snippet',
+                description: 'Format JSON/YAML/XML/SQL snippets consistently'
+            },
+            'front-matter': {
+                name: 'Generate front matter',
+                description: 'Generate YAML front matter for the current note'
+            },
+            summary: {
+                name: 'Summary',
+                description: 'Generate an overview and key-point summary (insertable at the top)'
+            },
+            title: {
+                name: 'Generate titles',
+                description: 'Suggest candidate titles for the content'
+            },
+            outline: {
+                name: 'Generate outline',
+                description: 'Generate a hierarchical outline with section highlights'
+            },
+            'continue-writing': {
+                name: 'Continue writing',
+                description: 'Continue writing based on the existing context'
+            },
+            'qa-pairs': {
+                name: 'Generate Q&A pairs',
+                description: 'Generate knowledge-card question and answer pairs'
+            },
+            'table-data': {
+                name: 'Generate table data',
+                description: 'Generate table data from the description'
+            },
+            keywords: {
+                name: 'Extract keywords/tags',
+                description: 'Suggest keywords and tags'
+            },
+            todos: {
+                name: 'Extract todos',
+                description: 'Extract an actionable todo list from the content'
+            },
+            'reading-outline': {
+                name: 'Reading notes outline',
+                description: 'Generate a structured reading-notes outline'
+            },
+            critique: {
+                name: 'Critical review',
+                description: 'Point out logic gaps, questionable facts and improvements'
+            },
+            backlinks: {
+                name: 'Backlink suggestions',
+                description: 'Suggest bidirectional links to create'
+            },
+            'style-check': {
+                name: 'Writing style check',
+                description: 'Report style issues with rewrite suggestions'
+            }
+        },
+        dialog: {
+            title: 'AI Edit: {action}',
+            genericTitle: 'AI Edit',
+            actionLabel: 'Action',
+            inputSelection: 'Selected text ({chars} chars)',
+            inputDocument: 'Whole document ({chars} chars)',
+            attempt: 'Attempt {attempt}/{max}',
+            inputTruncated: 'The input was too long and has been truncated to {chars} characters',
+            outputTruncated: 'The generated result was too long and has been truncated',
+            generating: 'Generating…',
+            generatingHint: 'Long-text actions may take a while; you can cancel at any time',
+            replaceSelection: 'Apply mode: replace the selected text',
+            insertAtStart: 'Apply mode: insert at the document start (after front matter)',
+            insertAtEnd: 'Apply mode: append to the document end',
+            applyHint:
+                'You can undo the applied change with Ctrl+Z in the editor; canceling leaves the document untouched.',
+            invalidHint:
+                'Retry to let the model generate again, or cancel (the document will not be modified).',
+            applying: 'Applying changes…',
+            cancel: 'Cancel',
+            retry: 'Retry',
+            apply: 'Apply',
+            close: 'Close',
+            success: 'AI edit applied (press Ctrl+Z to undo)'
+        },
+        status: {
+            busy: 'Another AI edit action is running. Please try again later.',
+            rawReadonly:
+                'Files under raw/ are read-only and cannot be AI-edited. Edit pages under wiki/ instead.',
+            noModel:
+                'No AI model is configured. Add and enable a model in Settings → AI Assistant first.',
+            openAiSettings: 'Open AI settings',
+            noSelection:
+                'This action requires selected text. Select the paragraph to process first.',
+            inputEmpty:
+                'Nothing to process: select some text or open a note that contains content.',
+            editorUnavailable: 'The editor is not available, so the change cannot be applied.',
+            timeout: 'The AI request timed out. Please retry.',
+            canceled: 'AI edit canceled.',
+            requestFailed: 'AI request failed: {error}',
+            unknownAction: 'Unknown AI edit action.',
+            retryLimit: 'The retry limit has been reached. Please try again later.',
+            invalidInput: 'Invalid AI edit input.',
+            oldTextNotFound:
+                'The original text has changed and could not be located (the document was not modified).',
+            oldTextAmbiguous:
+                'The original text appears more than once, so the change was canceled to avoid editing the wrong place (the document was not modified).'
+        },
+        validation: {
+            empty: 'The model returned an empty result. Please retry.',
+            markdownFence:
+                'Markdown code fences are unbalanced, so the result may be incomplete. Please retry.',
+            tableInvalid:
+                'No valid Markdown table found (a header row, an alignment row and at least 2 columns are required). Please retry.',
+            mermaidInvalid:
+                'No valid Mermaid diagram found (the first line must be a diagram keyword such as graph/flowchart/sequenceDiagram/mindmap). Please retry.',
+            yamlInvalid:
+                'No valid YAML front matter found (key/value lines wrapped by ---). Please retry.'
+        }
     }
 }

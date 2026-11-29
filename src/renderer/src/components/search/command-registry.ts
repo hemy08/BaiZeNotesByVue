@@ -18,6 +18,8 @@
 
 import type { OptionalFeatureFlagId } from '../../../../shared/constants/feature-flags'
 import type { DailyEntryKind } from '../../../../shared/constants/daily-entries'
+import { AI_EDIT_ACTIONS } from '../../../../shared/constants/ai-edit-actions'
+import { runAiEditActionFromCommandPalette } from '../llm-wiki/ai-edit/ai-edit-command-bridge'
 import { compareCommandUsage, type CommandUsageMap } from './command-palette-storage'
 import { isSubsequenceMatch } from './workspace-search-utils'
 
@@ -87,6 +89,43 @@ export interface PaletteCommand {
     closeOnRun?: boolean
     /** 可选能力开关（E6 起）：开关关闭时该命令不注册（buildPaletteCommands 过滤） */
     featureFlag?: OptionalFeatureFlagId
+}
+
+/**
+ * 1.5.8 Wave 4a：AI 编辑命令 id 前缀（`ai-edit:<actionId>`，稳定可测）
+ *
+ * 命令显示名直接复用动作注册表的 `editorUi.aiEdit.actions.<id>.name`（单一真源，
+ * 不复制 30 份 name）；分类固定为命令面板「AI 编辑」分组。
+ */
+export const AI_EDIT_PALETTE_COMMAND_ID_PREFIX = 'ai-edit:'
+
+/** AI 编辑命令分类 i18n key（命令面板「AI 编辑」分组显示名） */
+const AI_EDIT_PALETTE_CATEGORY_KEY = 'editorUi.commandPalette.category.aiEdit'
+
+/**
+ * 构建「AI 编辑：<动作名>」命令（30 项，支持按动作名/分类/id 搜索）。
+ *
+ * 执行经 `ai-edit-command-bridge.ts` 懒加载（对话框/执行链路独立 chunk），
+ * 无模型配置 / raw 只读 / 有动作执行中时由执行链路给出可读提示。
+ */
+export function buildAiEditPaletteCommands(): PaletteCommand[] {
+    return AI_EDIT_ACTIONS.map((action) => ({
+        id: `${AI_EDIT_PALETTE_COMMAND_ID_PREFIX}${action.id}`,
+        labelKey: action.nameKey,
+        categoryKey: AI_EDIT_PALETTE_CATEGORY_KEY,
+        keywords: [
+            'ai',
+            'edit',
+            'ai edit',
+            'ai 编辑',
+            action.category,
+            action.id,
+            action.priority.toLowerCase()
+        ],
+        run: () => {
+            void runAiEditActionFromCommandPalette(action.id)
+        }
+    }))
 }
 
 /**
@@ -373,7 +412,11 @@ export function buildPaletteCommands(
             ],
             featureFlag: 'imageOcr',
             run: () => handlers.ocrClipboardToClipboard()
-        }
+        },
+        // ========== 1.5.8 Wave 4a：AI 编辑动作（30 项；按分类分组展示、支持搜索） ==========
+        // 显示名复用共享动作注册表（`editorUi.aiEdit.actions.<id>.name`），执行链路懒加载；
+        // 无模型配置 / raw 只读 / 动作执行中由执行链路给出可读提示，不在命令面板重复判定。
+        ...buildAiEditPaletteCommands()
     ]
     // 可选能力开关过滤：关闭时命令**不注册**（命令面板不出现入口，也无执行副作用）。
     const isFeatureEnabled = options.isFeatureEnabled

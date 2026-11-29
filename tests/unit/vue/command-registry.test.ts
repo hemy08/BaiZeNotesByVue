@@ -97,14 +97,54 @@ describe('buildPaletteCommands：命令清单', () => {
             'clip-to-note',
             'clip-to-editor',
             'ocr-insert',
-            'ocr-copy'
+            'ocr-copy',
+            // 1.5.8 Wave 4a：AI 编辑 30 项动作命令（labelKey 复用动作注册表 nameKey）
+            'ai-edit:rewrite',
+            'ai-edit:polish',
+            'ai-edit:proofread',
+            'ai-edit:condense',
+            'ai-edit:expand',
+            'ai-edit:tone',
+            'ai-edit:remove-redundancy',
+            'ai-edit:translate-en',
+            'ai-edit:translate-zh',
+            'ai-edit:bilingual',
+            'ai-edit:glossary',
+            'ai-edit:table',
+            'ai-edit:flowchart',
+            'ai-edit:sequence-mindmap',
+            'ai-edit:list-todo',
+            'ai-edit:code-block',
+            'ai-edit:format-snippet',
+            'ai-edit:front-matter',
+            'ai-edit:summary',
+            'ai-edit:title',
+            'ai-edit:outline',
+            'ai-edit:continue-writing',
+            'ai-edit:qa-pairs',
+            'ai-edit:table-data',
+            'ai-edit:keywords',
+            'ai-edit:todos',
+            'ai-edit:reading-outline',
+            'ai-edit:critique',
+            'ai-edit:backlinks',
+            'ai-edit:style-check'
         ])
         expect(new Set(ids).size).toBe(ids.length)
     })
 
     it('所有命令提供 labelKey/categoryKey，且命名空间统一', () => {
+        const AI_EDIT_NAME_PREFIX = 'editorUi.aiEdit.actions.'
         for (const command of commands) {
-            expect(command.labelKey.startsWith('editorUi.commandPalette.command.')).toBe(true)
+            // 1.5.8 Wave 4a：「AI 编辑：<动作名>」命令的 labelKey 直接复用动作注册表
+            // 的 nameKey（`editorUi.aiEdit.actions.<id>.name`，单一真源），其余命令仍走
+            // `editorUi.commandPalette.command.*`
+            const isAiEditLabel = command.labelKey.startsWith(AI_EDIT_NAME_PREFIX)
+            if (!isAiEditLabel) {
+                expect(command.labelKey.startsWith('editorUi.commandPalette.command.')).toBe(true)
+            } else {
+                expect(command.labelKey.endsWith('.name')).toBe(true)
+            }
             expect(command.categoryKey.startsWith('editorUi.commandPalette.category.')).toBe(true)
             expect(command.keywords.length).toBeGreaterThan(0)
         }

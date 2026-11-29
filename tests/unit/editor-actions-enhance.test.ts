@@ -69,6 +69,7 @@ import {
     EDIT_TABLE_ACTION_ID,
     MonacoEditorAddActions
 } from '../../src/renderer/src/components/Markdown/hemy-editor-actions'
+import { AI_EDIT_MENU_ACTION_ID } from '../../src/renderer/src/components/Markdown/ai-edit-editor-action'
 
 /* ==================== 编辑器替身 ==================== */
 
@@ -248,7 +249,9 @@ describe('MonacoEditorAddActions 注册契约', () => {
             'hemy-custom-enter-action',
             EDIT_TABLE_ACTION_ID,
             COPY_AS_MARKDOWN_ACTION_ID,
-            COPY_AS_HTML_ACTION_ID
+            COPY_AS_HTML_ACTION_ID,
+            // 1.5.8 Wave 4a：AI 编辑入口（原生右键菜单分组菜单）
+            AI_EDIT_MENU_ACTION_ID
         ])
         expect(findAction(actions, COPY_AS_MARKDOWN_ACTION_ID).keybindings).toEqual([
             monacoMocks.KeyMod.CtrlCmd | monacoMocks.KeyMod.Shift | monacoMocks.KeyCode.KeyM

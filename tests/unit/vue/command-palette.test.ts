@@ -81,8 +81,9 @@ describe('CommandPalette：命令模式', () => {
         await flushPromises()
         // 1.5.7 LLM Wiki L1 起为 19 条（新增「初始化 LLM Wiki」）；
         // L3 新增「AI 编译（raw → wiki）」后为 20 条；
-        // L4 新增「关系图谱」「嵌入 raw 资料」后为 22 条
-        expect(wrapper.findAll('.palette-option')).toHaveLength(22)
+        // L4 新增「关系图谱」「嵌入 raw 资料」后为 22 条；
+        // 1.5.8 Wave 4a 新增 30 条「AI 编辑：<动作名>」命令后为 52 条
+        expect(wrapper.findAll('.palette-option')).toHaveLength(52)
         expect(wrapper.findAll('.palette-group-title').length).toBeGreaterThanOrEqual(4)
     })
 
@@ -91,8 +92,11 @@ describe('CommandPalette：命令模式', () => {
         await wrapper.find('input.palette-input').setValue('mermaid')
         await nextTick()
         const options = wrapper.findAll('.palette-option')
-        expect(options).toHaveLength(1)
-        expect(options[0].text()).toContain('Mermaid')
+        // 1.5.8 Wave 4a：AI 编辑动作名「转 Mermaid 流程图」同样命中（插入 Mermaid + AI 编辑）
+        expect(options).toHaveLength(2)
+        expect(options.map((option) => option.text())).toEqual(
+            expect.arrayContaining([expect.stringContaining('Mermaid')])
+        )
     })
 
     // 1.5.7 LLM Wiki L1：命令面板可按关键词命中「初始化 LLM Wiki」并复用菜单动作链路

@@ -14,6 +14,7 @@ import {
     writeClipboardPayload
 } from './editor-paste-enhance'
 import { logger } from '../../common/logger'
+import { registerAiEditEditorAction } from './ai-edit-editor-action'
 
 /**
  * A8 复制增强命令 id（固定，供命令面板/菜单/快捷键统一引用，勿改）：
@@ -448,6 +449,13 @@ export function MonacoEditorAddActions(
         },
         disposables
     )
+
+    // 1.5.8 Wave 4a：AI 编辑入口（原生右键菜单「AI 编辑」→ 5 分类分组菜单）。
+    // 菜单分组/动作执行在 `components/llm-wiki/ai-edit/**`（动态 import，不占编辑器主 chunk）。
+    const aiEditDisposable = registerAiEditEditorAction(editor)
+    if (aiEditDisposable) {
+        disposables.push(aiEditDisposable as monaco.IDisposable)
+    }
 
     // A8：粘贴增强（Ctrl+V 命令 + 原生 paste 事件兜底）
     registerClipboardPasteCommand(editor)
