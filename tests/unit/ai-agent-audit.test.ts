@@ -92,6 +92,41 @@ describe('agent-audit：文件名与参数摘要', () => {
         ).toEqual({})
     })
 
+    it('Wave 2 写工具参数摘要：只记录路径/标题/位置，正文与替换片段绝不进审计', () => {
+        expect(
+            summarizeAiToolArguments('write_file', {
+                path: 'wiki/topics/topic.md',
+                content: '不应进入审计的完整正文'
+            })
+        ).toEqual({ path: 'wiki/topics/topic.md' })
+        expect(
+            summarizeAiToolArguments('create_page', {
+                path: 'wiki/new.md',
+                title: '新主题',
+                content: '正文'
+            })
+        ).toEqual({ path: 'wiki/new.md', title: '新主题' })
+        expect(
+            summarizeAiToolArguments('apply_edit', {
+                path: 'wiki/topics/topic.md',
+                oldText: '旧片段正文',
+                newText: '新片段正文'
+            })
+        ).toEqual({ path: 'wiki/topics/topic.md' })
+        expect(
+            summarizeAiToolArguments('insert_generated', {
+                target: 'wiki/topics/topic.md',
+                content: '表格正文',
+                position: 'end'
+            })
+        ).toEqual({ target: 'wiki/topics/topic.md', position: 'end' })
+        // 执行类工具：命令摘要截断记录（D2 可审计），不记录输出
+        const commandSummary = summarizeAiToolArguments('run_terminal_command', {
+            command: 'npm run build'
+        })
+        expect(commandSummary).toEqual({ command: 'npm run build' })
+    })
+
     it('路径摘要：绝对路径只保留文件名，相对路径原样保留', () => {
         const summary = summarizeAiToolArguments('read_file', {
             path: 'C:\\Users\\me\\secret\\notes.md'
@@ -137,6 +172,43 @@ describe('agent-audit：追加写入与失败安全', () => {
             ok: false,
             code: 'NO_WORKSPACE'
         })
+    })
+
+    it('Wave 2 写操作/回滚字段（actionId/target/bytes/snapshotPath/created/rollbackOf）原样落盘', async () => {
+        const logDir = path.join(tempDir, 'logs-write')
+        const nowSource = (): Date => new Date(2026, 10, 29, 8, 0, 0)
+        const entry = makeEntry({
+            toolId: 'write_file',
+            args: { path: 'wiki/a.md' },
+            actionId: 'action-1',
+            target: 'wiki/a.md',
+            bytes: 32,
+            snapshotPath: 'C:/Users/me/.baizenotes/backups/ai-agent/1-abcd.bak',
+            created: false
+        })
+        expect(await appendAiAgentAuditLog(entry, { logDir, now: nowSource })).toBe(true)
+        expect(
+            await appendAiAgentAuditLog(
+                makeEntry({
+                    toolId: 'rollback_action',
+                    args: { actionId: 'action-1' },
+                    rollbackOf: 'action-1'
+                }),
+                { logDir, now: nowSource }
+            )
+        ).toBe(true)
+        const lines = fs
+            .readFileSync(path.join(logDir, 'ai-agent-audit-20261129.jsonl'), 'utf8')
+            .trim()
+            .split('\n')
+        expect(JSON.parse(lines[0])).toMatchObject({
+            actionId: 'action-1',
+            target: 'wiki/a.md',
+            bytes: 32,
+            created: false
+        })
+        expect(JSON.parse(lines[0]).snapshotPath).toContain('backups')
+        expect(JSON.parse(lines[1])).toMatchObject({ rollbackOf: 'action-1' })
     })
 
     it('日志目录不可用（路径被文件占用）→ 返回 false 且不抛异常', async () => {

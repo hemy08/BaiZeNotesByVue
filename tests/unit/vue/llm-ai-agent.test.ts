@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
     buildReadToolDefinitions,
     buildToolCallKey,
+    buildToolDefinitions,
     parseToolCallArguments,
     runAgentLoop,
     summarizeText,
@@ -606,6 +607,21 @@ describe('Agent Loop：工具描述与参数辅助', () => {
         expect(String(readFile.parameters.properties.path.description)).toContain('相对路径')
     })
 
+    it('buildToolDefinitions 缺省生成全部 15 个工具描述（只读 + 写 + 执行）', () => {
+        const tools = buildToolDefinitions()
+        expect(tools).toHaveLength(15)
+        const names = tools.map((tool) => tool.name)
+        expect(names).toContain('write_file')
+        expect(names).toContain('create_page')
+        expect(names).toContain('apply_edit')
+        expect(names).toContain('insert_generated')
+        expect(names).toContain('run_terminal_command')
+        for (const tool of tools) {
+            expect(tool.description).not.toContain('editorUi.aiAgent')
+            expect(tool.parameters.type).toBe('object')
+        }
+    })
+
     it('parseToolCallArguments：对象/空串/非法 JSON/数组', () => {
         expect(parseToolCallArguments('{"a":1}')).toEqual({ a: 1 })
         expect(parseToolCallArguments('')).toEqual({})
@@ -618,5 +634,410 @@ describe('Agent Loop：工具描述与参数辅助', () => {
         const long = summarizeText('x'.repeat(200), 20)
         expect(long.endsWith('…')).toBe(true)
         expect(long.length).toBe(21)
+    })
+})
+
+/* ============================ 1.5.8 Wave 2：审批矩阵 ============================ */
+
+/** 构造写工具调用响应 */
+function chatWithWriteCall(
+    name: string,
+    args: Record<string, unknown>,
+    toolCallId = 'write-call-1'
+): Record<string, unknown> {
+    return {
+        ok: true,
+        content: '',
+        model: 'qwen2.5',
+        supportsTools: true,
+        toolCalls: [{ id: toolCallId, name, arguments: JSON.stringify(args) }]
+    }
+}
+
+/** 构造 read_file 成功结果（审批预览读取现有内容） */
+function readFileResult(content: string, path = 'wiki/a.md'): Record<string, unknown> {
+    return { ok: true, toolId: 'read_file', result: JSON.stringify({ ok: true, path, content }) }
+}
+
+/** 模型最终文本响应 */
+function finalText(content = '已完成'): Record<string, unknown> {
+    return { ok: true, content, model: 'qwen2.5', supportsTools: true }
+}
+
+describe('Agent Loop：写工具审批（approval）', () => {
+    it('审批通过 write_file → 先读取现有内容 → EXECUTE_TOOL 携带 approved:true；轨迹含审批权限', async () => {
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('write_file', { path: 'wiki/a.md', content: '# 新内容' }),
+                finalText()
+            ],
+            executeTool: [
+                readFileResult('# 旧内容'),
+                { ok: true, toolId: 'write_file', result: '{"ok":true,"path":"wiki/a.md"}' }
+            ]
+        })
+        const { events, onEvent } = collectEvents()
+        const approvals: unknown[] = []
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            onEvent,
+            requestToolApproval: async (request) => {
+                approvals.push(request)
+                return 'approved'
+            }
+        })
+        expect(result).toMatchObject({ ok: true, content: '已完成', toolsCalled: 1 })
+        // 审批请求内容：目标路径 + 现有内容 + 写入后内容 + 大小
+        expect(approvals).toHaveLength(1)
+        expect(approvals[0]).toMatchObject({
+            toolId: 'write_file',
+            permission: 'approval',
+            targetPath: 'wiki/a.md',
+            isNew: false,
+            oldContent: '# 旧内容',
+            newContent: '# 新内容'
+        })
+        const executeCalls = calls.filter((call) => call.channel === IPC.AI.EXECUTE_TOOL)
+        // 第一次：为审批预览读取现有内容（只读 read_file，不带 approved）
+        expect(executeCalls[0].payload).toMatchObject({
+            toolId: 'read_file',
+            input: { path: 'wiki/a.md' }
+        })
+        expect(executeCalls[0].payload.approved).toBeUndefined()
+        // 第二次：用户批准后写盘（携带 approved:true）
+        expect(executeCalls[1].payload).toMatchObject({
+            toolId: 'write_file',
+            input: { path: 'wiki/a.md', content: '# 新内容' },
+            approved: true
+        })
+        const start = events.find((event) => event.type === 'tool-call-start')
+        expect(start).toMatchObject({ permission: 'approval' })
+        const done = events.find((event) => event.type === 'tool-call-result')
+        expect(done).toMatchObject({ ok: true, permission: 'approval' })
+    })
+
+    it('用户拒绝写操作 → 不写盘、结果回填「用户拒绝」、轨迹状态 rejected、循环继续', async () => {
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('write_file', { path: 'wiki/a.md', content: '# 新内容' }),
+                finalText('用户拒绝了写入')
+            ],
+            executeTool: [readFileResult('# 旧内容')]
+        })
+        const { events, onEvent } = collectEvents()
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            onEvent,
+            requestToolApproval: async () => 'rejected'
+        })
+        expect(result).toMatchObject({ ok: true, content: '用户拒绝了写入', toolsCalled: 1 })
+        expect(
+            calls
+                .filter((call) => call.channel === IPC.AI.EXECUTE_TOOL)
+                .some((call) => call.payload.approved === true)
+        ).toBe(false)
+        const failed = events.find(
+            (event) => event.type === 'tool-call-result' && event.ok === false
+        )
+        expect(failed).toMatchObject({ code: 'USER_REJECTED', rejected: true })
+        // 拒绝结果回填模型（tool 消息），模型据此继续
+        const secondRequest = calls.filter((call) => call.channel === IPC.AI.CHAT_WITH_TOOLS)[1]
+            ?.payload
+        const toolMessage = (secondRequest?.messages as Array<Record<string, unknown>>).find(
+            (message) => message.role === 'tool'
+        )
+        expect(JSON.stringify(toolMessage)).toContain('USER_REJECTED')
+    })
+
+    it('未注入审批回调 → APPROVAL_UNAVAILABLE（不写盘，循环继续）', async () => {
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('write_file', { path: 'wiki/a.md', content: '# 新内容' }),
+                finalText('无法写入')
+            ],
+            executeTool: [readFileResult('# 旧内容')]
+        })
+        const { events, onEvent } = collectEvents()
+        const result = await runAgentLoop({ messages: USER_MESSAGES, invoke, onEvent })
+        expect(result).toMatchObject({ ok: true, content: '无法写入' })
+        const failed = events.find(
+            (event) => event.type === 'tool-call-result' && event.ok === false
+        )
+        expect(failed).toMatchObject({ code: 'APPROVAL_UNAVAILABLE' })
+        expect(
+            calls
+                .filter((call) => call.channel === IPC.AI.EXECUTE_TOOL)
+                .some((call) => call.payload.approved === true)
+        ).toBe(false)
+    })
+
+    it('create_page 审批预览：title 自动补 front matter + isNew 标记', async () => {
+        const { invoke } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('create_page', {
+                    path: 'wiki/new.md',
+                    title: '新主题',
+                    content: '# 正文'
+                }),
+                finalText()
+            ],
+            executeTool: [
+                // 目标不存在：read_file 返回 NOT_FOUND
+                { ok: false, toolId: 'read_file', code: 'NOT_FOUND', error: '目标不存在' },
+                { ok: true, toolId: 'create_page', result: '{"ok":true,"path":"wiki/new.md"}' }
+            ]
+        })
+        const approvals: Array<Record<string, unknown>> = []
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            requestToolApproval: async (request) => {
+                approvals.push(request as unknown as Record<string, unknown>)
+                return 'approved'
+            }
+        })
+        expect(result.ok).toBe(true)
+        expect(approvals[0]).toMatchObject({
+            toolId: 'create_page',
+            isNew: true,
+            oldContent: '',
+            newContent: '---\ntitle: 新主题\n---\n\n# 正文'
+        })
+    })
+
+    it('apply_edit 审批通过 → 由注入的编辑器执行器应用（不调用主进程写盘）', async () => {
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('apply_edit', {
+                    path: 'wiki/current.md',
+                    oldText: '旧片段',
+                    newText: '新片段'
+                }),
+                finalText()
+            ]
+        })
+        const editorCalls: Array<{ toolId: string; input: Record<string, unknown> }> = []
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            requestToolApproval: async () => 'approved',
+            editorExecutor: async (call) => {
+                editorCalls.push(call)
+                return { ok: true, result: '{"ok":true,"toolId":"apply_edit"}' }
+            }
+        })
+        expect(result).toMatchObject({ ok: true, content: '已完成' })
+        expect(editorCalls).toHaveLength(1)
+        expect(editorCalls[0]).toMatchObject({
+            toolId: 'apply_edit',
+            input: { path: 'wiki/current.md', oldText: '旧片段', newText: '新片段' }
+        })
+        // 编辑器内操作不调用主进程 EXECUTE_TOOL
+        expect(calls.some((call) => call.channel === IPC.AI.EXECUTE_TOOL)).toBe(false)
+    })
+
+    it('insert_generated（current-document）审批通过 → 编辑器执行器；wiki 目标 → 主进程追加写', async () => {
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('insert_generated', {
+                    target: 'current-document',
+                    content: '摘要'
+                }),
+                chatWithWriteCall(
+                    'insert_generated',
+                    { target: 'wiki/a.md', content: '追加内容' },
+                    'write-call-2'
+                ),
+                finalText()
+            ],
+            executeTool: [
+                readFileResult('# 旧内容'),
+                { ok: true, toolId: 'insert_generated', result: '{"ok":true}' }
+            ]
+        })
+        const approvals: Array<Record<string, unknown>> = []
+        const editorCalls: string[] = []
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            requestToolApproval: async (request) => {
+                approvals.push(request as unknown as Record<string, unknown>)
+                return 'approved'
+            },
+            editorExecutor: async (call) => {
+                editorCalls.push(call.toolId)
+                return { ok: true, result: '{"ok":true}' }
+            }
+        })
+        expect(result.ok).toBe(true)
+        expect(editorCalls).toEqual(['insert_generated'])
+        expect(approvals).toHaveLength(2)
+        expect(approvals[0]).toMatchObject({
+            targetPath: 'current-document',
+            position: 'end'
+        })
+        // wiki 目标：审批预览包含追加后的完整内容（旧内容 + 空行 + 追加内容）
+        expect(approvals[1]).toMatchObject({
+            targetPath: 'wiki/a.md',
+            newContent: '# 旧内容\n\n追加内容'
+        })
+        const writeCall = calls
+            .filter((call) => call.channel === IPC.AI.EXECUTE_TOOL)
+            .find((call) => call.payload.toolId === 'insert_generated')
+        expect(writeCall?.payload).toMatchObject({ approved: true })
+    })
+})
+
+describe('Agent Loop：执行类工具确认（confirm）与终端执行', () => {
+    it('确认通过 → 注入的终端执行器在可见终端执行，输出回填（超长截断 8 KiB）', async () => {
+        const longOutput = 'x'.repeat(10_000)
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('run_terminal_command', { command: 'echo hello' }),
+                finalText()
+            ]
+        })
+        const confirmations: Array<Record<string, unknown>> = []
+        const terminalCommands: string[] = []
+        const { events, onEvent } = collectEvents()
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            onEvent,
+            requestExecConfirm: async (request) => {
+                confirmations.push(request as unknown as Record<string, unknown>)
+                return true
+            },
+            terminalExecutor: async (command) => {
+                terminalCommands.push(command)
+                return { ok: true, output: longOutput }
+            }
+        })
+        expect(result.ok).toBe(true)
+        expect(confirmations[0]).toMatchObject({
+            toolId: 'run_terminal_command',
+            command: 'echo hello'
+        })
+        expect(terminalCommands).toEqual(['echo hello'])
+        // 主进程不执行命令（不调用 EXECUTE_TOOL）
+        expect(calls.some((call) => call.channel === IPC.AI.EXECUTE_TOOL)).toBe(false)
+        // 结果回填模型：output 已截断并带 truncated 标记
+        const secondRequest = calls.filter((call) => call.channel === IPC.AI.CHAT_WITH_TOOLS)[1]
+            ?.payload
+        const toolMessage = (secondRequest?.messages as Array<Record<string, unknown>>).find(
+            (message) => message.role === 'tool'
+        )
+        const feedback = JSON.parse(String(toolMessage?.content)) as Record<string, unknown>
+        expect(feedback).toMatchObject({ ok: true, truncated: true })
+        expect(String(feedback.output).length).toBeLessThanOrEqual(8 * 1024 + 120)
+        const start = events.find((event) => event.type === 'tool-call-start')
+        expect(start).toMatchObject({ permission: 'confirm' })
+    })
+
+    it('用户取消命令 → 不执行、结果回填「用户取消」、轨迹 rejected、循环继续', async () => {
+        const { invoke, calls } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('run_terminal_command', { command: 'rm -rf /' }),
+                finalText('已取消执行')
+            ]
+        })
+        const terminalCommands: string[] = []
+        const { events, onEvent } = collectEvents()
+        const result = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            onEvent,
+            requestExecConfirm: async () => false,
+            terminalExecutor: async (command) => {
+                terminalCommands.push(command)
+                return { ok: true, output: '' }
+            }
+        })
+        expect(result).toMatchObject({ ok: true, content: '已取消执行' })
+        expect(terminalCommands).toEqual([])
+        const failed = events.find(
+            (event) => event.type === 'tool-call-result' && event.ok === false
+        )
+        expect(failed).toMatchObject({ code: 'USER_CANCELED', rejected: true })
+        const secondRequest = calls.filter((call) => call.channel === IPC.AI.CHAT_WITH_TOOLS)[1]
+            ?.payload
+        const toolMessage = (secondRequest?.messages as Array<Record<string, unknown>>).find(
+            (message) => message.role === 'tool'
+        )
+        expect(JSON.stringify(toolMessage)).toContain('USER_CANCELED')
+    })
+
+    it('未注入确认回调 / 终端执行器 → 结构化失败（不执行命令）', async () => {
+        const { invoke } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('run_terminal_command', { command: 'echo hi' }),
+                finalText()
+            ]
+        })
+        const noConfirm = await runAgentLoop({ messages: USER_MESSAGES, invoke })
+        expect(noConfirm.ok).toBe(true)
+        const { invoke: invoke2 } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('run_terminal_command', { command: 'echo hi' }),
+                finalText()
+            ]
+        })
+        const calls: string[] = []
+        const { events, onEvent } = collectEvents()
+        const noExecutor = await runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke: invoke2,
+            onEvent,
+            requestExecConfirm: async () => true
+        })
+        expect(noExecutor.ok).toBe(true)
+        expect(calls).toEqual([])
+        expect(
+            events.some(
+                (event) =>
+                    event.type === 'tool-call-result' &&
+                    event.ok === false &&
+                    event.code === 'EXEC_CONFIRM_UNAVAILABLE'
+            )
+        ).toBe(false)
+        expect(
+            events.some(
+                (event) =>
+                    event.type === 'tool-call-result' &&
+                    event.ok === false &&
+                    event.code === 'EXEC_UNSUPPORTED'
+            )
+        ).toBe(true)
+    })
+
+    it('等待审批期间取消 → canceled（审批 Promise 悬挂也会被取消信号终止）', async () => {
+        const controller = new AbortController()
+        const { invoke } = makeInvoke({
+            chatWithTools: [
+                chatWithWriteCall('write_file', { path: 'wiki/a.md', content: '# 新内容' })
+            ],
+            executeTool: [readFileResult('# 旧内容')]
+        })
+        const { events, onEvent } = collectEvents()
+        const runPromise = runAgentLoop({
+            messages: USER_MESSAGES,
+            invoke,
+            onEvent,
+            requestToolApproval: () => new Promise(() => undefined),
+            signal: controller.signal
+        })
+        // 等待审批读取现有内容 + 进入审批等待
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+        controller.abort()
+        const result = await runPromise
+        expect(result).toMatchObject({ stoppedReason: 'canceled' })
+        expect(events.some((event) => event.type === 'notice' && event.code === 'canceled')).toBe(
+            true
+        )
     })
 })

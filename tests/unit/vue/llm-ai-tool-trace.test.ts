@@ -28,6 +28,7 @@ import {
 } from '../../../src/renderer/src/components/llm-wiki/llm-wiki-context'
 import { getConfigStore } from '../../../src/renderer/src/common/useConfigStore'
 import { t } from '../../../src/renderer/src/common/i18n'
+import { IPC } from '../../../src/shared/ipc-channels'
 
 /** 构造轨迹条目 */
 function makeEntry(overrides: Partial<LlmAiToolTraceEntry> = {}): LlmAiToolTraceEntry {
@@ -132,6 +133,43 @@ describe('LlmAiToolTrace：轨迹卡片渲染', () => {
         expect(wrapper.text()).toContain(t('editorUi.aiAgent.trace.failed'))
         expect(wrapper.text()).toContain(t('editorUi.aiAgent.trace.stopped'))
         expect(wrapper.text()).toContain('文件不存在')
+    })
+
+    it('1.5.8 Wave 2：已拒绝状态文案 + 审批/确认权限徽标', () => {
+        const wrapper = mount(LlmAiToolTrace, {
+            props: {
+                entries: [
+                    makeEntry({
+                        id: 'rejected',
+                        toolId: 'write_file',
+                        toolName: t('editorUi.aiAgent.tools.write_file.name'),
+                        status: 'rejected',
+                        permission: 'approval',
+                        error: '用户拒绝执行该工具调用，未做任何修改。',
+                        rejected: true
+                    }),
+                    makeEntry({
+                        id: 'confirm',
+                        toolId: 'run_terminal_command',
+                        toolName: t('editorUi.aiAgent.tools.run_terminal_command.name'),
+                        status: 'running',
+                        permission: 'confirm'
+                    })
+                ]
+            }
+        })
+        expect(wrapper.text()).toContain(t('editorUi.aiAgent.trace.rejected'))
+        expect(wrapper.find('[data-status="rejected"]').exists()).toBe(true)
+        const badges = wrapper.findAll('[data-testid="llm-ai-tool-trace-permission"]')
+        expect(badges).toHaveLength(2)
+        expect(badges[0].text()).toBe(t('editorUi.aiAgent.trace.approvalBadge'))
+        expect(badges[0].attributes('data-permission')).toBe('approval')
+        expect(badges[1].text()).toBe(t('editorUi.aiAgent.trace.confirmBadge'))
+        // 只读工具（auto）不渲染权限徽标
+        const readOnly = mount(LlmAiToolTrace, {
+            props: { entries: [makeEntry({ status: 'done' })] }
+        })
+        expect(readOnly.find('[data-testid="llm-ai-tool-trace-permission"]').exists()).toBe(false)
     })
 
     it('点击展开显示参数与结果详情（<pre> 纯文本，不解析 HTML）', async () => {
@@ -369,6 +407,223 @@ describe('LlmAiPanel：Agent Loop 事件与轨迹集成', () => {
         expect(wrapper.find('[data-testid="llm-ai-tool-trace"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="llm-ai-agent-note"]').exists()).toBe(false)
         expect(wrapper.findAll('.llm-ai-message')).toHaveLength(0)
+    })
+})
+
+/* ============================ 1.5.8 Wave 2：审批矩阵面板集成 ============================ */
+
+/** BaseDialog 默认 Teleport 到 body；stub 成内联渲染便于断言审批框内容 */
+const DIALOG_MOUNT_OPTIONS = { global: { stubs: { teleport: true } } }
+
+/** 构造写审批请求（面板回调入参） */
+function makeWriteApprovalRequest(): Parameters<
+    NonNullable<LlmAiSendPayload['requestToolApproval']>
+>[0] {
+    return {
+        toolId: 'write_file',
+        toolName: t('editorUi.aiAgent.tools.write_file.name'),
+        permission: 'approval',
+        targetPath: 'wiki/topics/topic.md',
+        isNew: false,
+        oldContent: '# 旧标题\n\n旧正文',
+        newContent: '# 新标题\n\n新正文',
+        input: { path: 'wiki/topics/topic.md', content: '# 新标题\n\n新正文' },
+        contentChars: 12
+    }
+}
+
+describe('LlmAiPanel：Wave 2 写工具审批 / 执行确认 / 操作历史入口', () => {
+    /** 在输入框输入并回车发送 */
+    async function typeAndSend(wrapper: ReturnType<typeof mount>, text: string): Promise<void> {
+        const textarea = wrapper.find('textarea')
+        await textarea.setValue(text)
+        await textarea.trigger('keydown', { key: 'Enter' })
+        await flushPromises()
+    }
+
+    it('写工具审批：打开「AI 请求写入」框（diff/目标/大小）→ 点击应用 resolve approved', async () => {
+        const decisions: string[] = []
+        const transport = vi.fn<LlmAiTransport>(async (payload) => {
+            const decision = await payload.requestToolApproval!(makeWriteApprovalRequest())
+            decisions.push(decision)
+            return decision === 'approved' ? '已按审批应用写入' : '已拒绝写入'
+        })
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        await typeAndSend(wrapper, '帮我写一个页面')
+
+        const dialog = wrapper.find('[data-testid="ai-tool-approval"]')
+        expect(dialog.exists()).toBe(true)
+        expect(wrapper.text()).toContain(t('editorUi.aiAgent.approval.writeTitle'))
+        expect(wrapper.find('[data-testid="ai-tool-approval-target"]').text()).toBe(
+            'wiki/topics/topic.md'
+        )
+        expect(wrapper.find('[data-testid="ai-tool-approval-diff-view"]').exists()).toBe(true)
+        await wrapper.find('[data-testid="ai-tool-approval-confirm"]').trigger('click')
+        await flushPromises()
+        expect(decisions).toEqual(['approved'])
+        expect(wrapper.find('[data-testid="ai-tool-approval"]').exists()).toBe(false)
+        expect(wrapper.find('.llm-ai-message--assistant').text()).toContain('已按审批应用写入')
+    })
+
+    it('写工具审批：点击拒绝 → resolve rejected，面板展示拒绝后的模型回复', async () => {
+        const decisions: string[] = []
+        const transport = vi.fn<LlmAiTransport>(async (payload) => {
+            const decision = await payload.requestToolApproval!(makeWriteApprovalRequest())
+            decisions.push(decision)
+            return decision === 'approved' ? '已应用' : '已拒绝写入'
+        })
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        await typeAndSend(wrapper, '写入')
+        await wrapper.find('[data-testid="ai-tool-approval-cancel"]').trigger('click')
+        await flushPromises()
+        expect(decisions).toEqual(['rejected'])
+        expect(wrapper.find('.llm-ai-message--assistant').text()).toContain('已拒绝写入')
+    })
+
+    it('执行类命令确认：打开「AI 请求执行命令」框（命令原文 + 风险提示）→ 点击执行 resolve true', async () => {
+        const confirmations: boolean[] = []
+        const transport = vi.fn<LlmAiTransport>(async (payload) => {
+            const confirmed = await payload.requestExecConfirm!({
+                toolId: 'run_terminal_command',
+                toolName: t('editorUi.aiAgent.tools.run_terminal_command.name'),
+                command: 'npm run typecheck'
+            })
+            confirmations.push(confirmed)
+            return confirmed ? '命令已执行' : '命令已取消'
+        })
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        await typeAndSend(wrapper, '执行构建')
+        expect(wrapper.text()).toContain(t('editorUi.aiAgent.approval.execTitle'))
+        expect(wrapper.find('[data-testid="ai-tool-approval-command"]').text()).toBe(
+            'npm run typecheck'
+        )
+        expect(wrapper.find('[data-testid="ai-tool-approval-risk"]').text()).toBe(
+            t('editorUi.aiAgent.approval.execRisk')
+        )
+        await wrapper.find('[data-testid="ai-tool-approval-confirm"]').trigger('click')
+        await flushPromises()
+        expect(confirmations).toEqual([true])
+        expect(wrapper.find('.llm-ai-message--assistant').text()).toContain('命令已执行')
+    })
+
+    it('执行类命令确认：点击取消 → resolve false', async () => {
+        const confirmations: boolean[] = []
+        const transport = vi.fn<LlmAiTransport>(async (payload) => {
+            const confirmed = await payload.requestExecConfirm!({
+                toolId: 'run_terminal_command',
+                toolName: t('editorUi.aiAgent.tools.run_terminal_command.name'),
+                command: 'rm -rf build'
+            })
+            confirmations.push(confirmed)
+            return ''
+        })
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        await typeAndSend(wrapper, '删除构建产物')
+        await wrapper.find('[data-testid="ai-tool-approval-cancel"]').trigger('click')
+        await flushPromises()
+        expect(confirmations).toEqual([false])
+    })
+
+    it('等待审批时点击停止 → 待审批 Promise 以 rejected 结束、审批框关闭', async () => {
+        const decisions: string[] = []
+        const transport = vi.fn<LlmAiTransport>(async (payload) => {
+            const decision = await payload.requestToolApproval!(makeWriteApprovalRequest())
+            decisions.push(decision)
+            return '迟到的回复'
+        })
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        await typeAndSend(wrapper, '写入页面')
+        expect(wrapper.find('[data-testid="ai-tool-approval"]').exists()).toBe(true)
+        await wrapper.find('.llm-ai-stop').trigger('click')
+        await flushPromises()
+        expect(decisions).toEqual(['rejected'])
+        expect(wrapper.find('[data-testid="ai-tool-approval"]').exists()).toBe(false)
+        expect(wrapper.text()).not.toContain('迟到的回复')
+    })
+
+    it('发送载荷携带 Wave 2 回调（审批/确认/编辑器/终端）；编辑器执行器在无编辑器时结构化失败', async () => {
+        let captured: LlmAiSendPayload | null = null
+        const transport = vi.fn<LlmAiTransport>(async (payload) => {
+            captured = payload
+            return '回复'
+        })
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        await typeAndSend(wrapper, '你好')
+        const payload = captured as LlmAiSendPayload | null
+        expect(payload).not.toBeNull()
+        expect(typeof payload!.requestToolApproval).toBe('function')
+        expect(typeof payload!.requestExecConfirm).toBe('function')
+        expect(typeof payload!.editorExecutor).toBe('function')
+        expect(typeof payload!.terminalExecutor).toBe('function')
+        // jsdom 环境未注册活动编辑器 → 结构化 EDITOR_UNAVAILABLE（不抛异常）
+        const editorResult = await payload!.editorExecutor!({
+            toolId: 'apply_edit',
+            input: { path: 'wiki/a.md', oldText: 'a', newText: 'b' }
+        })
+        expect(editorResult).toMatchObject({ ok: false, code: 'EDITOR_UNAVAILABLE' })
+    })
+
+    it('头部「操作历史」入口打开历史面板并按通道查询', async () => {
+        const historyActions = [
+            {
+                actionId: 'action-1',
+                ts: '2026-11-29T02:00:00.000Z',
+                toolId: 'write_file',
+                target: 'wiki/history.md',
+                bytes: 42,
+                kind: 'updated' as const,
+                rollbackable: true,
+                rolledBack: false
+            }
+        ]
+        invokeMock.mockImplementation(async (channel: string) => {
+            if (channel === IPC.AI.QUERY_AGENT_HISTORY) {
+                return { ok: true, actions: historyActions }
+            }
+            return configuredSnapshot()
+        })
+        const transport = vi.fn<LlmAiTransport>().mockResolvedValue('回复')
+        const wrapper = mount(LlmAiPanel, {
+            props: { transport },
+            ...DIALOG_MOUNT_OPTIONS
+        })
+        await flushPromises()
+        expect(wrapper.find('[data-testid="llm-ai-panel-history-open"]').exists()).toBe(true)
+        await wrapper.find('[data-testid="llm-ai-panel-history-open"]').trigger('click')
+        await flushPromises()
+        const panel = wrapper.find('[data-testid="ai-agent-history"]')
+        expect(panel.exists()).toBe(true)
+        expect(panel.text()).toContain('wiki/history.md')
+        expect(panel.text()).toContain('42')
+        expect(invokeMock).toHaveBeenCalledWith(IPC.AI.QUERY_AGENT_HISTORY, { limit: 20 })
+        // 关闭历史面板
+        await wrapper.find('[data-testid="ai-agent-history-close"]').trigger('click')
+        await flushPromises()
+        expect(wrapper.find('[data-testid="ai-agent-history"]').exists()).toBe(false)
     })
 })
 

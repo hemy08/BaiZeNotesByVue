@@ -19,7 +19,7 @@ import {
     AI_AGENT_TOOL_DEFINITIONS_MAX,
     AI_TOOL_CALL_ARGUMENTS_MAX_CHARS,
     AI_TOOL_DESCRIPTION_MAX_CHARS,
-    isReadOnlyAutoTool
+    getAiToolById
 } from '../../shared/constants/ai-tools'
 import type {
     AiAgentContext,
@@ -209,7 +209,7 @@ function normalizeAgentChatMessage(value: unknown, index: number): AiChatMessage
     return message
 }
 
-/** 校验工具描述数组（工具名必须在共享注册表内且为只读工具） */
+/** 校验工具描述数组（工具名必须在共享注册表内；Wave 2 起含写/执行类工具） */
 function normalizeToolDefinitions(value: unknown): AiToolDefinitionLite[] | undefined {
     if (value === undefined || value === null) {
         return undefined
@@ -230,7 +230,7 @@ function normalizeToolDefinitions(value: unknown): AiToolDefinitionLite[] | unde
             invalid(`第 ${index + 1} 个工具描述必须是对象`)
         }
         const name = readIdentifier(item.name, '工具名（tools[].name）')
-        if (!isReadOnlyAutoTool(name)) {
+        if (getAiToolById(name) === undefined) {
             invalid(`第 ${index + 1} 个工具不在允许列表内：${name}`)
         }
         if (seen.has(name)) {
@@ -274,7 +274,7 @@ function normalizeToolDefinitions(value: unknown): AiToolDefinitionLite[] | unde
  *
  * - `messages`：最多 {@link AI_AGENT_MESSAGES_MAX} 条、总字符 ≤
  *   {@link AI_AGENT_MESSAGES_TOTAL_MAX_CHARS}；支持 tool 角色与 assistant.toolCalls；
- * - `tools`：可选；出现时每个 name 必须在注册表内且为只读工具（Wave 1）；
+ * - `tools`：可选；出现时每个 name 必须在注册表内（Wave 2 起含只读/写/执行类工具）；
  * - `context`：可选 Agent 上下文（当前文档快照，长度受限）；
  * - `modelId`：可选合法模型 id（不存在由 Provider 层返回 AI_MODEL_NOT_FOUND）。
  */
@@ -322,7 +322,8 @@ export function normalizeAiChatWithToolsRequest(payload: unknown): AiChatWithToo
  * 校验 `AI.EXECUTE_TOOL` 载荷。
  *
  * 只校验结构/长度；工具白名单与入参 schema 由 `agent-tools.ts` 执行器按注册表复核
- * （未知/写工具返回 UNSUPPORTED_TOOL / UNKNOWN_TOOL，不在此处抛错，便于结构化返回）。
+ * （未知工具返回 UNKNOWN_TOOL，写工具未审批返回 APPROVAL_REQUIRED，不在此处抛错，
+ * 便于结构化返回）。`approved` 可选，仅接受布尔值（写工具必须为 true 才允许落盘）。
  */
 export function normalizeAiExecuteToolRequest(payload: unknown): AiExecuteToolRequest {
     if (!isPlainObject(payload)) {
@@ -339,5 +340,14 @@ export function normalizeAiExecuteToolRequest(payload: unknown): AiExecuteToolRe
         invalid('工具入参（input）必须是对象')
     }
     const context = normalizeAiAgentContext(payload.context)
-    return { toolId, input, ...(context ? { context } : {}) }
+    const rawApproved = payload.approved
+    if (rawApproved !== undefined && rawApproved !== null && typeof rawApproved !== 'boolean') {
+        invalid('审批标记（approved）必须是布尔值')
+    }
+    return {
+        toolId,
+        input,
+        ...(context ? { context } : {}),
+        ...(rawApproved === true ? { approved: true } : {})
+    }
 }

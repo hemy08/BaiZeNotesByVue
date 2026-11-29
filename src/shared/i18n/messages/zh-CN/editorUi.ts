@@ -675,7 +675,11 @@ export default {
             common: {
                 pathDescription: '工作区相对路径（如 wiki/topics/topic.md）；禁止绝对路径与 ..',
                 queryDescription: '检索关键词（1~512 字符）',
-                limitDescription: '返回条数上限（默认 20，最大 50）'
+                limitDescription: '返回条数上限（默认 20，最大 50）',
+                writePathDescription:
+                    '要写入的 wiki 页面路径（工作区相对路径，必须位于 wiki/ 下，仅 .md/.markdown；raw/ 只读）',
+                contentDescription:
+                    '要写入的完整内容（Markdown 正文，最多 32768 字符；不会记录到审计日志）'
             },
             search_workspace: {
                 name: '搜索工作区',
@@ -718,6 +722,43 @@ export default {
             get_current_document: {
                 name: '读取当前文档',
                 description: '读取用户当前打开的文档内容与选中文本（来自本次会话上下文）。只读。'
+            },
+            // 1.5.8 Wave 2：写工具（需用户 diff 审批后生效，仅 wiki/ 下 Markdown）
+            write_file: {
+                name: '写入 Wiki 页面',
+                description:
+                    '写入（新建或覆盖）wiki/ 下的一个 Markdown 页面。会先向用户展示 diff 审批，用户同意后才生效；raw/ 永久只读。'
+            },
+            create_page: {
+                name: '创建 Wiki 页面',
+                description:
+                    '在 wiki/ 下创建一个页面（可带标题）。会先向用户展示 diff 审批，用户同意后才生效。',
+                titleDescription:
+                    '页面标题（可选；正文没有 front matter 时会自动补 title，最多 200 字符）'
+            },
+            apply_edit: {
+                name: '编辑当前文档片段',
+                description:
+                    '把当前打开文档中的一段原文替换为新文本（原文片段必须在该文档中唯一出现）。会先向用户展示替换对比审批，应用后可在编辑器中撤销。',
+                oldTextDescription:
+                    '要被替换的原文精确片段（最多 4096 字符；必须在当前文档中唯一出现）',
+                newTextDescription: '替换后的新文本（最多 32768 字符）'
+            },
+            insert_generated: {
+                name: '插入生成内容',
+                description:
+                    '把生成的表格 / Mermaid 图 / 摘要插入当前文档（末尾或光标处），或追加到 wiki/ 页面末尾。会先向用户展示审批预览。',
+                targetDescription:
+                    '插入目标：current-document（当前文档）或 wiki/ 下的工作区相对路径（追加到页面末尾）',
+                positionDescription: '插入位置：end（文档末尾，默认）或 cursor（光标处）'
+            },
+            // 1.5.8 Wave 2：执行类工具（需用户确认后在可见终端执行）
+            run_terminal_command: {
+                name: '执行终端命令',
+                description:
+                    '在用户可见的终端面板中执行一条命令（会先向用户展示命令原文并确认；主进程不执行命令）。',
+                commandDescription:
+                    '要执行的单条命令（最多 2048 字符；在用户当前终端会话中执行，输出回传）'
             }
         },
         trace: {
@@ -726,6 +767,9 @@ export default {
             done: '完成',
             failed: '失败',
             stopped: '已停止',
+            rejected: '已拒绝',
+            approvalBadge: '待审批',
+            confirmBadge: '需确认',
             step: '第 {step} 步',
             arguments: '参数',
             result: '结果',
@@ -740,6 +784,95 @@ export default {
             canceled: '已停止本次任务',
             duplicate: '检测到重复调用同一工具且参数相同（超过 {max} 次），已停止',
             fallback: '当前模型不支持工具调用，已降级为普通对话'
+        },
+        /**
+         * 1.5.8 Wave 2：审批矩阵文案（写工具 diff 审批 / 执行类命令确认）。
+         * 审批框「应用 / 拒绝」与「执行 / 取消」的结果经 tool 消息回填模型。
+         */
+        approval: {
+            writeTitle: 'AI 请求写入',
+            execTitle: 'AI 请求执行命令',
+            toolLabel: '工具',
+            targetLabel: '目标',
+            currentDocument: '当前文档',
+            newBadge: '新建',
+            updateBadge: '覆盖',
+            sizeHint: '内容大小：{chars} 字符',
+            diffLabel: '行级改动',
+            replaceLabel: '原文片段 → 新文本',
+            insertLabel: '将插入以下内容',
+            positionEnd: '文档末尾',
+            positionCursor: '光标处',
+            expandDiff: '展开 diff',
+            collapseDiff: '收起 diff',
+            additions: '+{count} 行',
+            deletions: '-{count} 行',
+            diffTruncated: '（diff 已截断，另有 {count} 行未展示）',
+            diffEmpty: '没有可展示的行级改动',
+            apply: '应用',
+            reject: '拒绝',
+            execute: '执行',
+            cancel: '取消',
+            writeNote: '仅在你确认后才会应用；拒绝不会修改任何内容。',
+            editorHint: '该操作在编辑器中执行，应用后可随时撤销（Ctrl+Z）。',
+            execRisk: '命令将在终端执行，请确认可信。',
+            commandLabel: '命令原文',
+            /** 回填模型：用户拒绝写操作 */
+            rejectedResult: '用户拒绝执行该工具调用，未做任何修改。',
+            /** 回填模型：用户取消执行类命令 */
+            execCanceled: '用户取消了命令执行，命令未运行。',
+            /** 审批回调缺失（非面板环境） */
+            unavailable: '当前界面无法发起写操作审批，已取消本次写入。',
+            /** 命令确认回调缺失 */
+            execUnavailable: '当前界面无法发起命令执行确认，命令未执行。',
+            /** 编辑器执行器缺失 */
+            editorUnavailable: '编辑器不可用（未打开文档或编辑器未就绪），未做任何修改。',
+            /** 终端执行器缺失 */
+            terminalUnavailable: '终端不可用（无法打开终端面板），命令未执行。',
+            /** 编辑器执行：原文片段未找到 */
+            oldTextNotFound: '要替换的原文片段未在当前文档中找到，未做任何修改。',
+            /** 编辑器执行：原文片段出现多次 */
+            oldTextAmbiguous: '原文片段在当前文档中出现多次，请提供更长的唯一片段后重试。',
+            /** 编辑器执行：目标不是当前文档 */
+            targetNotCurrentDocument: 'apply_edit 只支持当前打开的文档，未做任何修改。',
+            /** 编辑器执行：入参不完整 */
+            invalidEditPayload: '替换参数不完整（path/oldText 不能为空）。',
+            /** 编辑器执行：插入内容为空 */
+            invalidInsertPayload: '插入内容不能为空。',
+            /** 编辑器执行：不支持的工具 */
+            unsupportedEditorTool: '工具「{toolId}」不支持在编辑器中执行。',
+            /** 执行命令长度非法 */
+            invalidCommand: '命令不能为空且长度不超过 {max} 个字符。'
+        },
+        /**
+         * 1.5.8 Wave 2：AI 操作历史与回滚（D1 差异化）。
+         * 入口在 AI 面板头部；列表来自主进程脱敏审计日志，撤销恢复写前快照/删除新建文件。
+         */
+        history: {
+            entryTitle: 'AI 操作历史（查看与撤销 AI 写操作）',
+            entryAria: '打开 AI 操作历史',
+            title: 'AI 操作历史',
+            count: '最近 {count} 条可回滚的写操作',
+            refresh: '刷新',
+            loading: '正在加载操作历史…',
+            loadFailed: '操作历史加载失败，请稍后重试',
+            ipcUnavailable: '当前环境无法访问操作历史通道',
+            empty: '暂无 AI 写操作记录',
+            kindCreated: '新建',
+            kindUpdated: '覆盖',
+            rolledBack: '已撤销',
+            size: '{bytes} 字节',
+            rollback: '撤销',
+            confirmRollback: '确认撤销',
+            confirmHint: '撤销后无法恢复本次 AI 写入（快照保留）。确认撤销？',
+            cancel: '取消',
+            rollbackSuccess: '已撤销 AI 操作：{target}',
+            errorActionNotFound: '找不到该 AI 操作（审计日志可能已被清理）',
+            errorNotRollbackable: '该操作已撤销过，或没有可用的写前快照',
+            errorSnapshotMissing: '写前快照已被清理，无法恢复原内容',
+            errorTargetNotAllowed: '目标路径未通过安全校验，已拒绝撤销',
+            errorNoWorkspace: '当前未打开工作区，无法撤销',
+            errorRollbackFailed: '撤销失败（IO/权限），目标文件可能未被修改'
         },
         error: {
             requestFailed: 'AI 请求失败，请稍后重试',

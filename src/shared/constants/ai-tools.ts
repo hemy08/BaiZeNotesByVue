@@ -1,5 +1,5 @@
 /**
- * 1.5.8 Wave 1：AI 助手内置工具注册表（跨进程唯一真源）
+ * 1.5.8 Wave 1/2：AI 助手内置工具注册表（跨进程唯一真源）
  *
  * ## 定位
  * AI 助手 Agent Loop 可调用的工具元数据只在本文件维护一次，三个消费方共享：
@@ -10,26 +10,29 @@
  * ## 本文件边界（ARCH-05 / ARCH-12）
  * - 纯数据 + 纯类型 + 纯函数：**不 import 任何进程层实现**（node/electron/vue/DOM 均无），
  *   也不 import i18n 词典（词典按语言动态加载，主进程/渲染层各自解析 key）；
- * - 不放执行逻辑（工具执行只在主进程 `agent-tools.ts`），避免 shared 变成能力层。
+ * - 不放执行逻辑（工具执行只在主进程 `agent-tools.ts` 与渲染层编辑器/终端链路），
+ *   只放跨进程必须一致的纯函数（如「创建页面时 title → front matter」内容拼装）。
  *
- * ## Wave 1 权限矩阵
- * 首批 10 个工具全部为**只读**（`category: 'read'` + `permission: 'auto'`）：
- * 模型可自主调用、无需人工审批，但每个执行入口仍受工作区根限定 + Path Guard（见需求 §2.1）。
- * 写工具（`permission: 'approval'`）与执行类工具（`permission: 'confirm'`）在 Wave 2/3
- * 追加；`AI_WRITE_TOOLS` / `AI_EXEC_TOOLS` 当前为空数组占位，保持注册表结构稳定。
+ * ## 权限矩阵（Wave 1 + Wave 2）
+ * - `read` + `auto`：只读工具，模型可自主调用、无需人工审批（10 个）；
+ * - `write` + `approval`：写工具，**必须**经渲染层 diff 审批（应用/拒绝）后携带
+ *   `approved: true` 才允许主进程落盘（4 个）；
+ * - `exec` + `confirm`：执行类工具，**必须**经渲染层确认后在用户可见终端面板执行（1 个）。
  *
  * ## 新增工具落地清单
- * 1. 本文件 `AiToolId` 联合类型 + `AI_READ_TOOLS` 条目（含 i18n key、schema）；
+ * 1. 本文件 `AiToolId` 联合类型 + 对应分类数组条目（含 i18n key、schema）；
  * 2. 中英词典 `editorUi.aiAgent.tools.<id>.name/description`（两语言同键）；
- * 3. 主进程 `agent-tools.ts` 执行分支（只读工具必须过工作区根 + Path Guard）；
- * 4. 单测：注册表不变量（`tests/unit/ai-tools-registry.test.ts`）+ 执行器用例。
+ * 3. 主进程 `agent-tools.ts` 执行分支（只读工具必须过工作区根 + Path Guard；
+ *    写工具必须过审批标记 + wiki/ 目录限定 + 原子写 + 快照）；
+ * 4. 渲染层 `llm-ai-agent.ts` 审批矩阵分支；
+ * 5. 单测：注册表不变量（`tests/unit/ai-tools-registry.test.ts`）+ 执行器用例。
  */
 
 /* ============================================================================
  * 一、注册表类型
  * ========================================================================== */
 
-/** 内置 AI 工具 id（模型 function calling 的 function name；Wave 1 仅只读 10 个） */
+/** 内置 AI 工具 id（模型 function calling 的 function name） */
 export type AiToolId =
     | 'search_workspace'
     | 'read_file'
@@ -41,25 +44,37 @@ export type AiToolId =
     | 'get_backlinks'
     | 'read_raw'
     | 'get_current_document'
+    | 'write_file'
+    | 'create_page'
+    | 'apply_edit'
+    | 'insert_generated'
+    | 'run_terminal_command'
 
 /** 工具权限级别：auto=只读直通；approval=写操作需 diff 审批；confirm=执行类需用户确认 */
 export type AiToolPermission = 'auto' | 'approval' | 'confirm'
 
-/** 工具分类：read=只读查询；write=写工作区（Wave 2）；exec=执行命令（Wave 2/3） */
+/** 工具分类：read=只读查询；write=写工作区；exec=执行命令 */
 export type AiToolCategory = 'read' | 'write' | 'exec'
 
 /** 工具入参属性类型（仅支持 JSON Schema 基础标量；对象/数组参数不开放给模型） */
 export type AiToolInputValueType = 'string' | 'number' | 'boolean'
 
-/** 单个工具入参属性（`descriptionKey` 指向 i18n 描述；`maxLength` 仅对字符串生效） */
+/**
+ * 单个工具入参属性（`descriptionKey` 指向 i18n 描述；`maxLength` 仅对字符串生效）。
+ *
+ * `allowMultiline=true`：字符串允许换行/制表（写入正文、替换片段等）；执行器只拒绝 NUL。
+ * 缺省 / false：单行字段（路径、命令、查询词），含任何控制字符（含换行）即拒绝。
+ */
 export interface AiToolInputProperty {
     type: AiToolInputValueType
     /** 入参描述的 i18n key（供模型工具描述与 UI 展示） */
     descriptionKey: string
     /** 是否必填（与 schema.required 等价，保留在属性上便于逐个描述渲染） */
     required?: boolean
-    /** 字符串长度上限（防超长载荷进入执行器） */
+    /** 字符串长度上限（字符数；防超长载荷进入执行器） */
     maxLength?: number
+    /** 是否允许换行/制表等多行文本（缺省 false = 单行字段） */
+    allowMultiline?: boolean
 }
 
 /** 工具入参 JSON Schema（严格 object；未知字段由执行器拒绝） */
@@ -98,7 +113,7 @@ export const AI_AGENT_MAX_STEPS = 8
 /** 单步超时（60s：一次 CHAT_WITH_TOOLS 或一次工具执行） */
 export const AI_AGENT_STEP_TIMEOUT_MS = 60_000
 
-/** 单次 Agent 任务总超时（5 分钟） */
+/** 单次 Agent 任务总超时（5 分钟；审批等待时间会顺延该预算，不计入用户思考时间） */
 export const AI_AGENT_TOTAL_TIMEOUT_MS = 5 * 60_000
 
 /** 重复调用检测阈值：同一工具 + 同一参数**超过**该次数（即第 3 次）即中止 */
@@ -110,8 +125,14 @@ export const AI_AGENT_MAX_TOOL_CALLS_PER_STEP = 8
 /** Agent 会话消息条数上限（含工具结果回填；AI.CHAT 的 50 条口径不够多步工具循环） */
 export const AI_AGENT_MESSAGES_MAX = 80
 
-/** Agent 会话消息总字符数上限（工具结果 8 KiB × 多步回填的内存保护线） */
-export const AI_AGENT_MESSAGES_TOTAL_MAX_CHARS = 256_000
+/**
+ * Agent 会话消息总字符数上限（工具结果 8 KiB × 多步回填的内存保护线）。
+ *
+ * Wave 2 上调到 480k：写工具单次正文上限 32 KiB，assistant.toolCalls.arguments 与
+ * 多步回填会累计保存完整正文（8 步 × 32 KiB + 历史 + 工具结果），256k 会在多步大写入时
+ * 误判超限；该上限仍远低于主进程内存风险线。
+ */
+export const AI_AGENT_MESSAGES_TOTAL_MAX_CHARS = 480_000
 
 /** Agent 上下文：当前文档正文最大字符数（渲染层读取后截断，主进程再校验一次） */
 export const AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS = 32_000
@@ -122,45 +143,141 @@ export const AI_AGENT_CONTEXT_SELECTION_MAX_CHARS = 4_000
 /** Agent 上下文：文档路径最大字符数 */
 export const AI_AGENT_CONTEXT_PATH_MAX_CHARS = 4_096
 
-/** CHAT_WITH_TOOLS 请求里工具描述数组上限（Wave 1 = 10；Wave 3 动态工具再放宽） */
+/** CHAT_WITH_TOOLS 请求里工具描述数组上限（Wave 2 = 15 个内置工具） */
 export const AI_AGENT_TOOL_DEFINITIONS_MAX = 16
 
 /** 模型工具描述文本最大字符数（防超长描述占满上下文） */
 export const AI_TOOL_DESCRIPTION_MAX_CHARS = 1_000
 
-/** 模型工具调用参数（arguments JSON 字符串）最大字符数 */
-export const AI_TOOL_CALL_ARGUMENTS_MAX_CHARS = 4_096
+/**
+ * 模型工具调用参数（arguments JSON 字符串）最大字符数。
+ *
+ * Wave 2 上调到 48 KiB：写工具正文上限 32 KiB，JSON 转义后仍需整体保留在
+ * assistant.toolCalls.arguments 中随多步回填原样带回模型服务（否则 OpenAI 兼容协议
+ * 无法还原工具调用）。
+ */
+export const AI_TOOL_CALL_ARGUMENTS_MAX_CHARS = 48 * 1024
 
-/** 工具入参整体 JSON 序列化后最大字符数（执行器入口防超大载荷） */
+/** 只读工具入参整体 JSON 序列化后最大字符数（执行器入口防超大载荷） */
 export const AI_TOOL_INPUT_MAX_CHARS = 16_000
 
+/** 写/执行类工具入参整体 JSON 序列化后最大字符数（正文 32 KiB + JSON 转义余量） */
+export const AI_TOOL_WRITE_INPUT_MAX_CHARS = 80 * 1024
+
 /* ============================================================================
- * 三、只读工具定义（Wave 1 首批 10 个）
+ * 二点五、Wave 2 写工具 / 执行工具限额
+ * ========================================================================== */
+
+/** 写工具正文上限（字符数；write_file / create_page / apply_edit.newText / insert_generated） */
+export const AI_TOOL_WRITE_CONTENT_MAX_CHARS = 32 * 1024
+
+/** apply_edit 原文精确片段上限（字符数；超出拒绝，要求模型给出更短片段） */
+export const AI_TOOL_WRITE_OLD_TEXT_MAX_CHARS = 4 * 1024
+
+/** create_page 标题上限（字符数；用于生成 front matter `title`） */
+export const AI_TOOL_WRITE_TITLE_MAX_CHARS = 200
+
+/** 终端命令上限（字符数；单行命令，不接受换行） */
+export const AI_TOOL_EXEC_COMMAND_MAX_CHARS = 2 * 1024
+
+/** `insert_generated` 的「当前文档」目标标识（与工作区相对路径区分） */
+export const AI_TOOL_CURRENT_DOCUMENT_TARGET = 'current-document'
+
+/** `insert_generated` 合法位置（文档末尾 / 光标处） */
+export const AI_TOOL_INSERT_POSITIONS = ['end', 'cursor'] as const
+
+/** `insert_generated` 插入位置类型 */
+export type AiToolInsertPosition = (typeof AI_TOOL_INSERT_POSITIONS)[number]
+
+/**
+ * AI 写操作快照保留数量上限（按 mtime 保留最新 N 个 .bak；超出清理）。
+ * 快照目录：`~/.baizenotes/backups/ai-agent/`。
+ */
+export const AI_TOOL_SNAPSHOT_MAX_COUNT = 100
+
+/** 写操作快照目录相对 `~/.baizenotes` 的路径（`backups/ai-agent`） */
+export const AI_TOOL_SNAPSHOT_DIR_SEGMENTS = ['backups', 'ai-agent'] as const
+
+/** 写操作快照文件扩展名 */
+export const AI_TOOL_SNAPSHOT_EXTENSION = '.bak'
+
+/** AI 操作历史默认条数 / 最大条数（历史面板与主进程查询共用） */
+export const AI_AGENT_HISTORY_DEFAULT_LIMIT = 20
+export const AI_AGENT_HISTORY_MAX_LIMIT = 100
+
+/** AI 操作历史：审计日志中回滚类条目的工具 id（不出现在历史动作列表） */
+export const AI_AGENT_ROLLBACK_TOOL_ID = 'rollback_action'
+
+/** 终端执行：总超时（30s，超时后返回已捕获输出） */
+export const AI_AGENT_TERMINAL_EXEC_TIMEOUT_MS = 30_000
+
+/** 终端执行：输出空闲判定（连续 800ms 无新输出视为命令结束） */
+export const AI_AGENT_TERMINAL_IDLE_MS = 800
+
+/** 终端执行：返回给模型的输出上限（字符数；超出截断并标注） */
+export const AI_AGENT_TERMINAL_OUTPUT_MAX_CHARS = 8 * 1024
+
+/** 终端执行：等待可见终端面板就绪的超时（面板异步加载 + 创建 pty） */
+export const AI_AGENT_TERMINAL_READY_TIMEOUT_MS = 10_000
+
+/* ============================================================================
+ * 三、工具定义构造（只读 / 写 / 执行三类统一工厂）
  * ========================================================================== */
 
 /** 工具 i18n key 前缀（`editorUi.aiAgent.tools.<id>.name` / `.description`） */
 const TOOL_I18N_PREFIX = 'editorUi.aiAgent.tools'
 
 /**
- * 构造只读工具定义（统一填充 permission='auto' / category='read'，减少手写重复）。
+ * 构造工具定义（统一填充 i18n key 前缀，减少手写重复）。
  *
  * @param id 工具 id
+ * @param category 工具分类
+ * @param permission 权限级别
  * @param properties 入参属性表
  * @param required 必填字段（必须都在 properties 中，单测守护）
  */
-function readTool(
+function buildToolDefinition(
     id: AiToolId,
+    category: AiToolCategory,
+    permission: AiToolPermission,
     properties: Record<string, AiToolInputProperty>,
-    required: string[] = []
+    required: string[]
 ): AiToolDefinition {
     return {
         id,
         nameKey: `${TOOL_I18N_PREFIX}.${id}.name`,
         descriptionKey: `${TOOL_I18N_PREFIX}.${id}.description`,
-        category: 'read',
-        permission: 'auto',
+        category,
+        permission,
         inputSchema: { type: 'object', properties, required }
     }
+}
+
+/** 构造只读工具定义（category=read / permission=auto） */
+function readTool(
+    id: AiToolId,
+    properties: Record<string, AiToolInputProperty>,
+    required: string[] = []
+): AiToolDefinition {
+    return buildToolDefinition(id, 'read', 'auto', properties, required)
+}
+
+/** 构造写工具定义（category=write / permission=approval） */
+function writeTool(
+    id: AiToolId,
+    properties: Record<string, AiToolInputProperty>,
+    required: string[]
+): AiToolDefinition {
+    return buildToolDefinition(id, 'write', 'approval', properties, required)
+}
+
+/** 构造执行类工具定义（category=exec / permission=confirm） */
+function execTool(
+    id: AiToolId,
+    properties: Record<string, AiToolInputProperty>,
+    required: string[]
+): AiToolDefinition {
+    return buildToolDefinition(id, 'exec', 'confirm', properties, required)
 }
 
 /** 工作区相对路径参数（read_file / list_dir / read_wiki_page / get_backlinks / read_raw 共用） */
@@ -185,6 +302,27 @@ const LIMIT_PROPERTY: AiToolInputProperty = {
     descriptionKey: 'editorUi.aiAgent.tools.common.limitDescription'
 }
 
+/** 写工具目标路径参数（write_file / create_page / apply_edit 共用；仅接受 wiki/ 下） */
+const WRITE_PATH_PROPERTY: AiToolInputProperty = {
+    type: 'string',
+    descriptionKey: 'editorUi.aiAgent.tools.common.writePathDescription',
+    required: true,
+    maxLength: 4_096
+}
+
+/** 写工具正文参数（可多行；上限 32 KiB） */
+const WRITE_CONTENT_PROPERTY: AiToolInputProperty = {
+    type: 'string',
+    descriptionKey: 'editorUi.aiAgent.tools.common.contentDescription',
+    required: true,
+    maxLength: AI_TOOL_WRITE_CONTENT_MAX_CHARS,
+    allowMultiline: true
+}
+
+/* ============================================================================
+ * 四、只读工具定义（Wave 1 首批 10 个）
+ * ========================================================================== */
+
 /**
  * 首批只读工具注册表（顺序即模型 tool 定义顺序 / 轨迹 UI 展示顺序）。
  *
@@ -194,7 +332,7 @@ const LIMIT_PROPERTY: AiToolInputProperty = {
  *   `security.isPathAllowed`（Path Guard 受信根）；
  * - `read_wiki_page` / `read_schema` / `list_tags` / `get_backlinks` / `read_raw` 复用
  *   MCP 只读实现（目录白名单：wiki/、raw/、工作区根 schema.md）；
- * - 不写盘、不执行命令、不访问网络（Wave 1 全部只读）。
+ * - 不写盘、不执行命令、不访问网络。
  */
 export const AI_READ_TOOLS: readonly AiToolDefinition[] = [
     readTool(
@@ -232,24 +370,130 @@ export const AI_READ_TOOLS: readonly AiToolDefinition[] = [
     readTool('get_current_document', {})
 ]
 
-/** 写工具（Wave 2 提供：write_file / create_page / apply_edit / insert_generated） */
-export const AI_WRITE_TOOLS: readonly AiToolDefinition[] = []
+/* ============================================================================
+ * 五、写工具定义（Wave 2：wiki/ 内写操作，全部需 diff 审批）
+ * ========================================================================== */
 
-/** 执行类工具（Wave 2/3 提供：run_terminal_command 等） */
-export const AI_EXEC_TOOLS: readonly AiToolDefinition[] = []
+/**
+ * 写工具注册表（permission='approval'，category='write'）。
+ *
+ * 审批矩阵约定（渲染层 `llm-ai-agent.ts` + `AiToolApprovalDialog.vue`）：
+ * - `write_file` / `create_page` / `insert_generated`（wiki/ 目标）→ 审批通过后携带
+ *   `approved: true` 调 `AI.EXECUTE_TOOL`，由主进程原子写入 wiki/；
+ * - `apply_edit` / `insert_generated`（current-document 目标）→ 审批通过后由**渲染层
+ *   Monaco 编辑事务**执行（可撤销），主进程不写盘。
+ *
+ * 安全约束（主进程落实）：
+ * - 只接受 `wiki/` 下的工作区相对路径 + `.md/.markdown` 扩展名；
+ * - `raw/` 永久只读（Path Guard + `assertWorkspaceWritable` 双重守卫）；
+ * - 写入前快照旧内容（存在时）到 `~/.baizenotes/backups/ai-agent/`，原子写（临时文件 + rename）；
+ * - 未携带 `approved: true` 时返回 `APPROVAL_REQUIRED`，不落盘。
+ */
+export const AI_WRITE_TOOLS: readonly AiToolDefinition[] = [
+    writeTool(
+        'write_file',
+        {
+            path: WRITE_PATH_PROPERTY,
+            content: WRITE_CONTENT_PROPERTY
+        },
+        ['path', 'content']
+    ),
+    writeTool(
+        'create_page',
+        {
+            path: WRITE_PATH_PROPERTY,
+            title: {
+                type: 'string',
+                descriptionKey: 'editorUi.aiAgent.tools.create_page.titleDescription',
+                maxLength: AI_TOOL_WRITE_TITLE_MAX_CHARS
+            },
+            content: WRITE_CONTENT_PROPERTY
+        },
+        ['path', 'content']
+    ),
+    writeTool(
+        'apply_edit',
+        {
+            path: WRITE_PATH_PROPERTY,
+            oldText: {
+                type: 'string',
+                descriptionKey: 'editorUi.aiAgent.tools.apply_edit.oldTextDescription',
+                required: true,
+                maxLength: AI_TOOL_WRITE_OLD_TEXT_MAX_CHARS,
+                allowMultiline: true
+            },
+            newText: {
+                type: 'string',
+                descriptionKey: 'editorUi.aiAgent.tools.apply_edit.newTextDescription',
+                required: true,
+                maxLength: AI_TOOL_WRITE_CONTENT_MAX_CHARS,
+                allowMultiline: true
+            }
+        },
+        ['path', 'oldText', 'newText']
+    ),
+    writeTool(
+        'insert_generated',
+        {
+            target: {
+                type: 'string',
+                descriptionKey: 'editorUi.aiAgent.tools.insert_generated.targetDescription',
+                required: true,
+                maxLength: 4_096
+            },
+            content: WRITE_CONTENT_PROPERTY,
+            position: {
+                type: 'string',
+                descriptionKey: 'editorUi.aiAgent.tools.insert_generated.positionDescription',
+                maxLength: 16
+            }
+        },
+        ['target', 'content']
+    )
+]
 
-/** 全部已登记工具（Wave 1 = 只读 10 个；按 id 全局唯一，测试守护） */
+/* ============================================================================
+ * 六、执行类工具定义（Wave 2：用户可见终端内执行，需确认）
+ * ========================================================================== */
+
+/**
+ * 执行类工具注册表（permission='confirm'，category='exec'）。
+ *
+ * 执行链路（渲染层 `ai-terminal-exec.ts`）：用户确认 → 打开右侧终端面板 →
+ * 复用可见 pty 会话写入命令 → 累积 `TERMINAL.DATA` 输出（空闲 800ms / 总 30s）→
+ * 截断 8 KiB 回填模型；**主进程不执行命令**（`AI.EXECUTE_TOOL` 对 exec 类返回
+ * `EXEC_UNSUPPORTED_BY_MAIN`，仅作为「由渲染层终端链路处理」的标记）。
+ */
+export const AI_EXEC_TOOLS: readonly AiToolDefinition[] = [
+    execTool(
+        'run_terminal_command',
+        {
+            command: {
+                type: 'string',
+                descriptionKey: 'editorUi.aiAgent.tools.run_terminal_command.commandDescription',
+                required: true,
+                maxLength: AI_TOOL_EXEC_COMMAND_MAX_CHARS
+            }
+        },
+        ['command']
+    )
+]
+
+/** 全部已登记工具（Wave 2 = 只读 10 + 写 4 + 执行 1；按 id 全局唯一，测试守护） */
 export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition[] = [
     ...AI_READ_TOOLS,
     ...AI_WRITE_TOOLS,
     ...AI_EXEC_TOOLS
 ]
 
-/** 只读工具数量（轨迹/测试断言共用） */
+/** 只读工具数量（轨迹/测试断言共用；保持 Wave 1 语义不变） */
 export const AI_TOOL_COUNT = AI_READ_TOOLS.length
 
+/** 全部内置工具数量（只读 + 写 + 执行） */
+export const AI_TOOL_TOTAL_COUNT = AI_TOOL_DEFINITIONS.length
+
 /* ============================================================================
- * 四、查询函数
+ * 七、查询函数
  * ========================================================================== */
 
 /** 按 id 查询工具定义（未登记返回 undefined） */
@@ -271,7 +515,113 @@ export function isReadOnlyAutoTool(id: unknown): boolean {
     return tool !== undefined && tool.category === 'read' && tool.permission === 'auto'
 }
 
+/** 是否为写工具（category=write 且 permission=approval，需要 diff 审批） */
+export function isWriteApprovalTool(id: unknown): boolean {
+    const tool = getAiToolById(id)
+    return tool !== undefined && tool.category === 'write' && tool.permission === 'approval'
+}
+
+/** 是否为执行类工具（category=exec 且 permission=confirm，需要用户确认） */
+export function isTerminalExecTool(id: unknown): boolean {
+    const tool = getAiToolById(id)
+    return tool !== undefined && tool.category === 'exec' && tool.permission === 'confirm'
+}
+
+/**
+ * 是否为「只能由渲染层编辑器执行」的写工具（主进程不落盘）：
+ * - `apply_edit`：替换编辑器当前文档片段（Monaco 编辑事务，可撤销）；
+ * - `insert_generated` 且 target=current-document：插入到当前编辑文档。
+ *
+ * 说明：`insert_generated` 的 wiki/ 路径目标仍由主进程写盘，因此需要结合入参判断。
+ */
+export function isEditorOnlyWriteTool(id: unknown, input?: Record<string, unknown>): boolean {
+    if (id === 'apply_edit') {
+        return true
+    }
+    if (id !== 'insert_generated') {
+        return false
+    }
+    const target = typeof input?.target === 'string' ? input.target.trim() : ''
+    return target === AI_TOOL_CURRENT_DOCUMENT_TARGET
+}
+
 /** 取全部只读工具的 id 列表（主进程默认工具白名单 / 渲染层工具描述构造共用） */
 export function getReadOnlyToolIds(): AiToolId[] {
     return AI_READ_TOOLS.map((tool) => tool.id)
+}
+
+/** 取全部写工具的 id 列表（审批矩阵/测试断言共用） */
+export function getWriteToolIds(): AiToolId[] {
+    return AI_WRITE_TOOLS.map((tool) => tool.id)
+}
+
+/** 取全部执行类工具的 id 列表 */
+export function getExecToolIds(): AiToolId[] {
+    return AI_EXEC_TOOLS.map((tool) => tool.id)
+}
+
+/** 取全部内置工具 id（模型工具描述构造/契约测试共用） */
+export function getAllToolIds(): AiToolId[] {
+    return AI_TOOL_DEFINITIONS.map((tool) => tool.id)
+}
+
+/* ============================================================================
+ * 八、跨进程共享的纯内容拼装函数（主进程写盘与渲染层审批预览共用同一实现）
+ * ========================================================================== */
+
+/** front matter 分隔符（Markdown 文件头） */
+const FRONT_MATTER_DELIMITER = '---'
+
+/**
+ * 判断内容是否已带 front matter（以 `---` 行开头）。
+ *
+ * @param content Markdown 正文
+ */
+export function hasFrontMatter(content: string): boolean {
+    const normalized = content.replace(/\r\n/g, '\n')
+    return normalized.startsWith(`${FRONT_MATTER_DELIMITER}\n`)
+}
+
+/**
+ * 为 `create_page` 生成最终写入内容：标题非空且正文尚无 front matter 时，
+ * 在正文前追加 `---\ntitle: <标题>\n---\n\n`。
+ *
+ * 纯函数（主进程执行器与渲染层审批预览共用，保证「预览内容 = 实际写入内容」）。
+ *
+ * @param title 页面标题（可空；空串 = 不注入）
+ * @param content 模型给出的正文
+ */
+export function buildCreatePageContent(title: unknown, content: string): string {
+    const normalizedTitle = typeof title === 'string' ? title.trim() : ''
+    const body = typeof content === 'string' ? content : ''
+    if (normalizedTitle.length === 0 || hasFrontMatter(body)) {
+        return body
+    }
+    // 标题为单行字段（schema 已禁止控制字符），这里再做一次防御性清洗
+    const safeTitle = normalizedTitle.replace(/[\r\n]+/g, ' ').trim()
+    return `${FRONT_MATTER_DELIMITER}\ntitle: ${safeTitle}\n${FRONT_MATTER_DELIMITER}\n\n${body}`
+}
+
+/**
+ * 为 `insert_generated`（wiki/ 目标）生成追加后的完整文件内容：
+ * 目标末尾与插入内容之间保证恰好一个空行分隔，不破坏既有 front matter 与正文。
+ *
+ * 纯函数（主进程执行器与渲染层审批预览共用）。
+ *
+ * @param oldContent 目标现有内容（新建时为空串）
+ * @param content 要插入的内容
+ */
+export function buildWikiAppendContent(oldContent: string, content: string): string {
+    const base = typeof oldContent === 'string' ? oldContent : ''
+    const addition = typeof content === 'string' ? content : ''
+    if (base.length === 0) {
+        return addition
+    }
+    const normalizedBase = base.replace(/\r\n/g, '\n').replace(/\s+$/, '')
+    return `${normalizedBase}\n\n${addition}`
+}
+
+/** 归一化 `insert_generated` 的 position 入参（非法值回落 'end'） */
+export function normalizeInsertPosition(value: unknown): AiToolInsertPosition {
+    return value === 'cursor' ? 'cursor' : 'end'
 }

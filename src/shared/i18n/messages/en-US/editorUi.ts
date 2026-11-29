@@ -716,7 +716,11 @@ export default {
                 pathDescription:
                     'Workspace-relative path (e.g. wiki/topics/topic.md); absolute paths and .. are rejected',
                 queryDescription: 'Search keyword (1-512 characters)',
-                limitDescription: 'Maximum number of results (default 20, max 50)'
+                limitDescription: 'Maximum number of results (default 20, max 50)',
+                writePathDescription:
+                    'Wiki page path to write (workspace-relative, must be under wiki/, .md/.markdown only; raw/ is read-only)',
+                contentDescription:
+                    'Full content to write (Markdown body, at most 32768 characters; never recorded in audit logs)'
             },
             search_workspace: {
                 name: 'Search workspace',
@@ -768,6 +772,43 @@ export default {
                 name: 'Read current document',
                 description:
                     'Read the document currently open in the editor and the selected text (provided by this session context). Read-only.'
+            },
+            // 1.5.8 Wave 2: write tools (require user diff approval; wiki/ Markdown only)
+            write_file: {
+                name: 'Write wiki page',
+                description:
+                    'Write (create or overwrite) a Markdown page under wiki/. A diff approval is shown first and changes apply only after the user accepts; raw/ stays read-only.'
+            },
+            create_page: {
+                name: 'Create wiki page',
+                description:
+                    'Create a page under wiki/ (optionally with a title). A diff approval is shown first and changes apply only after the user accepts.',
+                titleDescription:
+                    'Page title (optional; a front matter title is added when missing, at most 200 characters)'
+            },
+            apply_edit: {
+                name: 'Edit current document snippet',
+                description:
+                    'Replace an exact snippet in the currently open document with new text (the snippet must occur exactly once). A replacement comparison approval is shown first; applying can be undone in the editor.',
+                oldTextDescription:
+                    'Exact original snippet to replace (at most 4096 characters; must occur exactly once in the current document)',
+                newTextDescription: 'New replacement text (at most 32768 characters)'
+            },
+            insert_generated: {
+                name: 'Insert generated content',
+                description:
+                    'Insert generated tables / Mermaid diagrams / summaries into the current document (end or cursor) or append them to a wiki/ page. An approval preview is shown first.',
+                targetDescription:
+                    'Insertion target: current-document or a workspace-relative path under wiki/ (appended to the end of the page)',
+                positionDescription: 'Insertion position: end (document end, default) or cursor'
+            },
+            // 1.5.8 Wave 2: exec tool (runs in the visible terminal after user confirmation)
+            run_terminal_command: {
+                name: 'Run terminal command',
+                description:
+                    'Run one command in the user-visible terminal panel (the exact command is confirmed by the user first; the main process never executes commands).',
+                commandDescription:
+                    'Single command to run (at most 2048 characters; executed in the current terminal session, output returned)'
             }
         },
         trace: {
@@ -776,6 +817,9 @@ export default {
             done: 'Done',
             failed: 'Failed',
             stopped: 'Stopped',
+            rejected: 'Rejected',
+            approvalBadge: 'Needs approval',
+            confirmBadge: 'Needs confirmation',
             step: 'Step {step}',
             arguments: 'Arguments',
             result: 'Result',
@@ -792,6 +836,92 @@ export default {
                 'Detected repeated calls of the same tool with identical arguments (more than {max} times); stopped',
             fallback:
                 'The current model does not support tool calling; fell back to a normal conversation'
+        },
+        /**
+         * 1.5.8 Wave 2: approval matrix copy (write-tool diff approval / exec-tool confirmation).
+         * The apply/reject and execute/cancel results are fed back to the model as tool messages.
+         */
+        approval: {
+            writeTitle: 'AI requests a write',
+            execTitle: 'AI requests to run a command',
+            toolLabel: 'Tool',
+            targetLabel: 'Target',
+            currentDocument: 'Current document',
+            newBadge: 'New',
+            updateBadge: 'Overwrite',
+            sizeHint: 'Content size: {chars} characters',
+            diffLabel: 'Line changes',
+            replaceLabel: 'Original snippet → new text',
+            insertLabel: 'Content to insert',
+            positionEnd: 'End of document',
+            positionCursor: 'At cursor',
+            expandDiff: 'Show diff',
+            collapseDiff: 'Hide diff',
+            additions: '+{count} lines',
+            deletions: '-{count} lines',
+            diffTruncated: ' (diff truncated; {count} more lines not shown)',
+            diffEmpty: 'No line changes to show',
+            apply: 'Apply',
+            reject: 'Reject',
+            execute: 'Run',
+            cancel: 'Cancel',
+            writeNote: 'Nothing is applied until you confirm; rejecting changes nothing.',
+            editorHint: 'This operation runs in the editor and can be undone at any time (Ctrl+Z).',
+            execRisk: 'The command will run in the terminal. Make sure you trust it.',
+            commandLabel: 'Command',
+            rejectedResult: 'The user rejected this tool call; nothing was modified.',
+            execCanceled: 'The user canceled command execution; the command did not run.',
+            unavailable: 'The current UI cannot request write approval; this write was canceled.',
+            execUnavailable:
+                'The current UI cannot request command confirmation; the command did not run.',
+            editorUnavailable:
+                'The editor is unavailable (no open document or editor not ready); nothing was modified.',
+            terminalUnavailable:
+                'The terminal is unavailable (cannot open the terminal panel); the command did not run.',
+            oldTextNotFound:
+                'The original snippet to replace was not found in the current document; nothing was modified.',
+            oldTextAmbiguous:
+                'The original snippet occurs multiple times in the current document; provide a longer unique snippet and retry.',
+            targetNotCurrentDocument:
+                'apply_edit only supports the currently open document; nothing was modified.',
+            invalidEditPayload:
+                'Replacement arguments are incomplete (path/oldText must not be empty).',
+            invalidInsertPayload: 'The content to insert must not be empty.',
+            unsupportedEditorTool: 'Tool "{toolId}" cannot run inside the editor.',
+            invalidCommand: 'The command must not be empty and must be at most {max} characters.'
+        },
+        /**
+         * 1.5.8 Wave 2: AI operation history and rollback (D1 differentiation).
+         * The entry lives in the AI panel header; the list comes from redacted main-process audit
+         * logs, and rollback restores the pre-write snapshot or deletes a newly created file.
+         */
+        history: {
+            entryTitle: 'AI operation history (view and undo AI writes)',
+            entryAria: 'Open AI operation history',
+            title: 'AI operation history',
+            count: 'Latest {count} rollbackable write operations',
+            refresh: 'Refresh',
+            loading: 'Loading operation history…',
+            loadFailed: 'Failed to load operation history. Try again later.',
+            ipcUnavailable: 'The operation history channel is unavailable in this environment',
+            empty: 'No AI write operations recorded yet',
+            kindCreated: 'New',
+            kindUpdated: 'Overwrite',
+            rolledBack: 'Undone',
+            size: '{bytes} bytes',
+            rollback: 'Undo',
+            confirmRollback: 'Confirm undo',
+            confirmHint: 'Undoing cannot restore this AI write (the snapshot is kept). Undo?',
+            cancel: 'Cancel',
+            rollbackSuccess: 'Undid AI operation: {target}',
+            errorActionNotFound: 'AI operation not found (audit logs may have been cleaned up)',
+            errorNotRollbackable: 'This operation was already undone or has no usable snapshot',
+            errorSnapshotMissing:
+                'The pre-write snapshot was cleaned up; the original content cannot be restored',
+            errorTargetNotAllowed: 'The target path failed security validation; undo rejected',
+            errorNoWorkspace: 'No workspace is open; cannot undo',
+            errorRollbackFailed:
+                'Undo failed (IO/permission); the target file may not have been modified'
         },
         error: {
             requestFailed: 'AI request failed. Try again later.',

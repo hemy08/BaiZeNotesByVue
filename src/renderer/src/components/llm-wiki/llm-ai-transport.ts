@@ -17,7 +17,14 @@
  */
 import type { InjectionKey } from 'vue'
 import { t } from '../../common/i18n'
-import type { LlmAiAgentEvent } from './llm-ai-agent'
+import type {
+    LlmAiAgentEvent,
+    LlmAiEditorExecutionResult,
+    LlmAiExecConfirmRequest,
+    LlmAiTerminalExecutionResult,
+    LlmAiToolApprovalDecision,
+    LlmAiToolApprovalRequest
+} from './llm-ai-agent'
 
 /** 一条 AI 对话消息（用户/助手） */
 export interface LlmAiMessage {
@@ -74,6 +81,18 @@ export interface LlmAiSendPayload {
     onAgentEvent?: (event: LlmAiAgentEvent) => void
     /** Agent 上下文（当前文档快照；提供 onAgentEvent 时生效） */
     agentContext?: LlmAiAgentRequestContext
+    /* ---------- 1.5.8 Wave 2：审批矩阵回调（面板注入 → Agent Loop 消费） ---------- */
+    /** 写工具 diff 审批回调（打开审批框，等待用户「应用 / 拒绝」） */
+    requestToolApproval?: (request: LlmAiToolApprovalRequest) => Promise<LlmAiToolApprovalDecision>
+    /** 执行类命令确认回调（打开确认框，返回 true = 执行） */
+    requestExecConfirm?: (request: LlmAiExecConfirmRequest) => Promise<boolean>
+    /** 渲染层编辑器执行器（apply_edit / insert_generated current-document） */
+    editorExecutor?: (call: {
+        toolId: string
+        input: Record<string, unknown>
+    }) => Promise<LlmAiEditorExecutionResult>
+    /** 用户可见终端执行器（run_terminal_command） */
+    terminalExecutor?: (command: string) => Promise<LlmAiTerminalExecutionResult>
 }
 
 /** AI transport：发一条消息并返回回复文本（失败应 reject） */

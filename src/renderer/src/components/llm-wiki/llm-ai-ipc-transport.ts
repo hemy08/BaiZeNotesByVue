@@ -123,6 +123,14 @@ async function sendWithAgentLoop(invoke: LlmAiInvoke, payload: LlmAiSendPayload)
         },
         ...(payload.signal ? { signal: payload.signal } : {}),
         ...(payload.onAgentEvent ? { onEvent: payload.onAgentEvent } : {}),
+        // 1.5.8 Wave 2：审批矩阵回调与渲染层执行器（写工具 diff 审批 / 命令确认 /
+        // 编辑器事务 / 用户可见终端），由面板注入后原样转发给 Agent Loop
+        ...(payload.requestToolApproval
+            ? { requestToolApproval: payload.requestToolApproval }
+            : {}),
+        ...(payload.requestExecConfirm ? { requestExecConfirm: payload.requestExecConfirm } : {}),
+        ...(payload.editorExecutor ? { editorExecutor: payload.editorExecutor } : {}),
+        ...(payload.terminalExecutor ? { terminalExecutor: payload.terminalExecutor } : {}),
         invoke
     })
     if (result.ok && result.content.trim().length > 0) {

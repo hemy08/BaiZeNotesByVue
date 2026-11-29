@@ -248,10 +248,10 @@ const DIALOG_USAGE = collectDialogUsage()
 const PRELOAD_API_USAGE = collectPreloadApiUsage()
 
 describe('preload 白名单：生成产物 ↔ shared 契约', () => {
-    it('主窗口 send/invoke 白名单应与 IpcRequests 契约完全一致（101，双向）', () => {
+    it('主窗口 send/invoke 白名单应与 IpcRequests 契约完全一致（103，双向）', () => {
         const generated = new Set(RENDERER_SEND_CHANNELS)
-        expect(generated.size).toBe(101)
-        expect(CONTRACT_REQUEST_KEYS.size).toBe(101)
+        expect(generated.size).toBe(103)
+        expect(CONTRACT_REQUEST_KEYS.size).toBe(103)
         expect(diff(generated, CONTRACT_REQUEST_KEYS)).toEqual([])
     })
 
@@ -294,8 +294,8 @@ describe('preload 白名单：生成产物 ↔ shared 契约', () => {
 })
 
 describe('preload 白名单：入口镜像 ↔ 生成产物（防两处产物漂移）', () => {
-    it('index.ts 两个生成块应可解析且与生成模块双向一致（101 / 30）', () => {
-        expect(INDEX_SEND_WHITELIST.size).toBe(101)
+    it('index.ts 两个生成块应可解析且与生成模块双向一致（103 / 30）', () => {
+        expect(INDEX_SEND_WHITELIST.size).toBe(103)
         expect(INDEX_RECEIVE_WHITELIST.size).toBe(30)
         expect(diff(INDEX_SEND_WHITELIST, new Set(RENDERER_SEND_CHANNELS))).toEqual([])
         expect(diff(INDEX_RECEIVE_WHITELIST, new Set(RENDERER_RECEIVE_CHANNELS))).toEqual([])

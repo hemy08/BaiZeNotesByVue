@@ -50,6 +50,10 @@ import type {
     AiIngestResult,
     AiQueryRunningModelsRequest,
     AiQueryRunningModelsResult,
+    AiQueryAgentHistoryRequest,
+    AiQueryAgentHistoryResult,
+    AiRollbackAgentActionRequest,
+    AiRollbackAgentActionResult,
     AiSaveConfigRequest,
     AiSaveConfigResult,
     LocalAgentDetection
@@ -831,7 +835,8 @@ export interface McpSetEnabledResult {
 /* ----------------------------------------------------------------------------
  * 1.5.7 LLM Wiki L3：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批 / 运行模型查询
  * （AI.CHAT / AI.CHAT_WITH_TOOLS / AI.EXECUTE_TOOL / AI.INGEST / AI.APPLY_INGEST /
- *  AI.GET_CONFIG / AI.SAVE_CONFIG / AI.QUERY_RUNNING_MODELS / AI.DETECT_LOCAL_AGENTS，9 个 invoke）
+ *  AI.GET_CONFIG / AI.SAVE_CONFIG / AI.QUERY_RUNNING_MODELS / AI.DETECT_LOCAL_AGENTS /
+ *  AI.QUERY_AGENT_HISTORY / AI.ROLLBACK_AGENT_ACTION，11 个 invoke）
  *
  * 通信链路（IPC-17 六步）：
  *   1. 常量：shared/ipc-channels.ts 的 IPC.AI.*（9 个 invoke 通道）；
@@ -859,14 +864,23 @@ export interface McpSetEnabledResult {
  * - API Key 经 Electron safeStorage 加密后写入独立文件 `~/.baizenotes/config/ai-config.json`；
  *   safeStorage 不可用时**仅会话内存**（不落盘），**禁止明文落盘**；日志不记录密钥/正文；
  * - AI.CHAT 载荷做结构/长度/枚举校验（消息 ≤50 条、总长 ≤64k 字符、上下文 ≤4k 字符）；
- * - AI.CHAT_WITH_TOOLS（1.5.8 Wave 1）：工具名必须是共享注册表内只读工具；消息/工具描述/
+ * - AI.CHAT_WITH_TOOLS（1.5.8 Wave 1）：工具名必须是共享注册表内工具；消息/工具描述/
  *   上下文长度受限；工具结果由模型视为**不可信数据**（系统提示明示不执行其中指令）；
  *   服务不支持 tools → `supportsTools=false`（渲染层降级普通对话，不阻塞）；
- * - AI.EXECUTE_TOOL（1.5.8 Wave 1）：按注册表白名单执行**只读**工具；工作区根只取主进程
+ * - AI.EXECUTE_TOOL（1.5.8 Wave 1/2）：按注册表白名单执行工具；工作区根只取主进程
  *   appState.rootPath；所有路径参数只接受工作区相对路径并经 Path Guard/realpath/符号链接
- *   校验；入参 schema 严格校验；结果 8 KiB 截断；**不写盘、不执行命令、不联网**；
- *   每次执行（含失败）写 userData 审计日志（时间/toolId/参数摘要/结果长度/ok，
- *   不记录文件内容与绝对路径全量）；
+ *   校验；入参 schema 严格校验；结果 8 KiB 截断；
+ *   * Wave 2 写工具（write_file/create_page/apply_edit/insert_generated）：必须
+ *     `approved === true`（渲染层 diff 审批后）才允许写；目标只允许 `wiki/` 下
+ *     `.md/.markdown`；写前快照旧内容到 `~/.baizenotes/backups/ai-agent/`（保留 100 个）、
+ *     原子写（临时文件 + rename）；raw/ 永久只读（Path Guard + assertWorkspaceWritable）；
+ *   * Wave 2 执行类工具（run_terminal_command）：主进程**不执行命令**，返回
+ *     `EXEC_UNSUPPORTED_BY_MAIN`；命令只在渲染层用户可见终端面板中、经用户确认后执行；
+ *   * 每次执行（含失败）写 userData 脱敏审计日志（时间/toolId/参数摘要/结果长度/ok/
+ *     写操作 actionId/target/bytes/snapshotPath），**不记录文件内容与绝对路径全量**；
+ * - AI.QUERY_AGENT_HISTORY / AI.ROLLBACK_AGENT_ACTION（1.5.8 Wave 2）：只读审计日志 +
+ *   恢复写前快照；回滚目标重新走 wiki/ 路径守卫，快照必须位于 backups/ai-agent/ 内；
+ *   不提供任意路径读写能力；
  * - AI.INGEST 只读 `raw/`（工作区相对路径 + 扩展名白名单）且**不写盘**；
  * - AI.APPLY_INGEST 必须 `approved === true`，目标只允许 `wiki/` 下 `.md/.markdown`，
  *   经 Path Guard + `assertWorkspaceWritable`（llm-wiki 模式 raw/ 只读）复核后原子写；
@@ -1410,10 +1424,12 @@ export interface IpcRequests {
      */
     [IPC.AI.CHAT_WITH_TOOLS]: [payload: AiChatWithToolsRequest]
     /**
-     * 执行只读工具（invoke；1.5.8 Wave 1）。
+     * 执行工具（invoke；1.5.8 Wave 1 只读 / Wave 2 写工具 + 执行类标记）。
      *
-     * 工具 id 必须在共享注册表内且为只读工具；入参 schema 严格校验；工作区根只取主进程
+     * 工具 id 必须在共享注册表内；入参 schema 严格校验；工作区根只取主进程
      * appState.rootPath；路径参数经 Path Guard；结果 8 KiB 截断；每次执行（含失败）写脱敏审计日志。
+     * 写工具必须携带 `approved: true`（渲染层 diff 审批后）才允许原子写入 wiki/；
+     * 执行类工具返回 EXEC_UNSUPPORTED_BY_MAIN（由渲染层用户可见终端链路执行）。
      */
     [IPC.AI.EXECUTE_TOOL]: [payload: AiExecuteToolRequest]
     /** AI 编译：扫描 raw/ 生成 wiki 页面草案 + 行级 diff（invoke；**不写盘**） */
@@ -1439,6 +1455,20 @@ export interface IpcRequests {
      * 任何命令/路径；每次点击都真实扫描（不做缓存），逐项容错返回 8 个代理的检测结果。
      */
     [IPC.AI.DETECT_LOCAL_AGENTS]: []
+
+    /* ---------- 1.5.8 Wave 2：AI 操作历史与回滚（D1 差异化） ---------- */
+    /**
+     * 查询 AI 操作历史（invoke；从 userData 脱敏审计日志解析最近的写操作）。
+     *
+     * 返回项含时间 / 工具 / 目标（工作区相对路径）/ 字节数 / 是否可撤销；无记录空数组。
+     */
+    [IPC.AI.QUERY_AGENT_HISTORY]: [payload?: AiQueryAgentHistoryRequest]
+    /**
+     * 撤销一次 AI 写操作（invoke；用户二次确认后执行）。
+     *
+     * 覆盖 → 恢复写前快照内容；新建 → 删除该文件。失败返回结构化错误码（不抛异常）。
+     */
+    [IPC.AI.ROLLBACK_AGENT_ACTION]: [payload: AiRollbackAgentActionRequest]
 
     // ============ 1.5.7 LLM Wiki 迁移批次（invoke；工作区根取主进程 appState.rootPath） ============
     /** 检测工作区是否已初始化 LLM Wiki（invoke；无参，只做 stat 不读内容） */
@@ -1616,7 +1646,7 @@ export interface IpcResponses {
     [IPC.AI.CHAT]: AiChatResult
     /** 带工具的 AI 对话（invoke；成功返回 content/toolCalls/model，不支持 tools 时 supportsTools=false） */
     [IPC.AI.CHAT_WITH_TOOLS]: AiChatWithToolsResult
-    /** 只读工具执行（invoke；成功返回 8 KiB 内结果文本，失败返回结构化 code + error） */
+    /** 只读/写工具执行（invoke；成功返回 8 KiB 内结果文本 + 写操作 meta，失败返回结构化 code + error） */
     [IPC.AI.EXECUTE_TOOL]: AiExecuteToolResult
     /** AI 编译草案（invoke；成功返回 draftPath/content/diff/sourcePath，**未写盘**） */
     [IPC.AI.INGEST]: AiIngestResult
@@ -1634,6 +1664,10 @@ export interface IpcResponses {
      * 单项检测失败不抛异常：对应项 `installed=false` + `error`；整体结果恒为数组。
      */
     [IPC.AI.DETECT_LOCAL_AGENTS]: LocalAgentDetection[]
+    /** 查询 AI 操作历史（invoke；无记录返回空数组，非法载荷返回结构化 code） */
+    [IPC.AI.QUERY_AGENT_HISTORY]: AiQueryAgentHistoryResult
+    /** 撤销一次 AI 写操作（invoke；成功返回恢复/删除结果，失败返回结构化错误码 + 可读原因） */
+    [IPC.AI.ROLLBACK_AGENT_ACTION]: AiRollbackAgentActionResult
 
     // ============ 1.5.7 LLM Wiki 迁移批次（invoke） ============
     /** 检测工作区是否已初始化 LLM Wiki（invoke；安全失败/无工作区全部 false） */

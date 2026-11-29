@@ -212,6 +212,10 @@ import type {
     TerminalOperationResult
 } from '../../../../shared/types/ipc'
 import { readTerminalTheme } from './terminal-theme'
+import {
+    registerActiveTerminalSession,
+    unregisterActiveTerminalSession
+} from './terminal-session-bridge'
 
 const emit = defineEmits<{
     /** 面板头部「收起」：由 WorkSpace 切换为「收起态 + 右侧边栏入口」 */
@@ -468,6 +472,25 @@ async function sendInputChunk(id: string, data: string): Promise<void> {
     }
 }
 
+/**
+ * 直接向会话写入原始输入（AI 助手执行类工具经会话桥使用；不经输入缓冲，
+ * 保证「用户确认 → 立即写入」的时序确定）。返回是否写入成功。
+ */
+async function writeRawToSession(id: string, data: string): Promise<boolean> {
+    const ipc = getIpcRenderer()
+    if (!ipc) {
+        return false
+    }
+    try {
+        const result = (await ipc.invoke(IPC.TERMINAL.WRITE, { id, data })) as
+            TerminalOperationResult | undefined
+        return !(result && result.ok === false)
+    } catch (error) {
+        logger.warn('[Terminal] 原始输入写入异常:', error)
+        return false
+    }
+}
+
 /** 主进程 `TERMINAL.DATA`：按会话 id 过滤后进入输出缓冲 */
 function handleTerminalData(_event: unknown, payload: TerminalDataEventPayload): void {
     if (isUnmounted || !payload || typeof payload.data !== 'string') {
@@ -505,6 +528,8 @@ function handleTerminalExit(_event: unknown, payload: TerminalExitEventPayload):
 function applyTerminalExit(payload: TerminalExitEventPayload): void {
     flushOutputBuffer()
     sessionId = null
+    // 会话已退出：从会话桥注销，避免 AI 执行器向失效会话写命令
+    unregisterActiveTerminalSession(payload.id)
     exitCode.value = typeof payload.exitCode === 'number' ? payload.exitCode : null
     status.value = 'exited'
     clearInputFlushTimer()
@@ -723,6 +748,11 @@ async function startSession(): Promise<void> {
     lastSentCols = cols
     lastSentRows = rows
     status.value = 'ready'
+    // 1.5.8 Wave 2：把可见会话登记到会话桥，供 AI 助手「执行类工具」在用户可见终端中执行
+    registerActiveTerminalSession({
+        id: result.id,
+        write: (data: string) => writeRawToSession(result.id, data)
+    })
     flushPendingOutput()
     // 会话在创建响应返回前已退出（罕见）：补应用退出事件，保证 UI 与主进程一致
     const pendingExit = takePendingExitForSession(sessionId)
@@ -799,6 +829,8 @@ async function handleRestart(): Promise<void> {
     pendingOutput = ''
     pendingExitPayload = null
     if (previousSessionId !== null) {
+        // 重启会杀死旧 pty：先注销会话桥引用，AI 执行器不会向失效会话写命令
+        unregisterActiveTerminalSession(previousSessionId)
         await closeTerminalSession(previousSessionId)
     }
     terminal?.reset()
@@ -835,6 +867,7 @@ onBeforeUnmount(() => {
     const activeSessionId = sessionId
     sessionId = null
     if (activeSessionId !== null) {
+        unregisterActiveTerminalSession(activeSessionId)
         void closeTerminalSession(activeSessionId)
     }
     // 4) xterm 资源释放（dispose 前先释放输入订阅，避免 dispose 后仍回调）

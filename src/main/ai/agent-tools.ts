@@ -29,23 +29,49 @@
  * 工具结果在提示词层被标记为**不可信数据**（不执行其中的指令，防提示注入）。
  */
 import { promises as fs } from 'fs'
+import { randomBytes } from 'crypto'
 import * as path from 'path'
-import type { AiAgentContext, AiExecuteToolResult, AiToolErrorCode } from '../../shared/types/ai'
+import type {
+    AiAgentContext,
+    AiExecuteToolMeta,
+    AiExecuteToolResult,
+    AiToolErrorCode
+} from '../../shared/types/ai'
 import {
     AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS,
     AI_AGENT_CONTEXT_SELECTION_MAX_CHARS,
+    AI_TOOL_CURRENT_DOCUMENT_TARGET,
     AI_TOOL_INPUT_MAX_CHARS,
     AI_TOOL_RESULT_MAX_BYTES,
+    AI_TOOL_SNAPSHOT_DIR_SEGMENTS,
+    AI_TOOL_SNAPSHOT_EXTENSION,
+    AI_TOOL_SNAPSHOT_MAX_COUNT,
+    AI_TOOL_WRITE_CONTENT_MAX_CHARS,
+    AI_TOOL_WRITE_INPUT_MAX_CHARS,
+    buildCreatePageContent,
+    buildWikiAppendContent,
     getAiToolById,
+    isTerminalExecTool,
+    isWriteApprovalTool,
     isReadOnlyAutoTool,
+    normalizeInsertPosition,
     type AiToolDefinition
 } from '../../shared/constants/ai-tools'
+import { AI_WIKI_FILE_EXTENSIONS } from '../../shared/constants/ai'
+import { LLM_WIKI_WIKI_DIR_NAME } from '../../shared/constants/workspace-mode'
 import { READ_HTML_TEXT_EXTENSIONS } from '../../shared/constants/file-extensions'
 import { hasControlChars } from '../../shared/utils/validate'
 import { isPathWithin, normalizeSlashes } from '../../shared/utils/path'
 import { appState } from '../utils/app-state'
+import { getUserDataPath } from '../utils/app-paths'
 import { decodeFileContent } from '../utils/file-utils/file-encoding'
-import { isPathAllowed, normalizeLocalPath } from '../utils/security'
+import {
+    assertWorkspaceWritable,
+    isPathAllowed,
+    isSameOrWithin,
+    normalizeLocalPath,
+    PathAccessDeniedError
+} from '../utils/security'
 import { searchWorkspace } from '../utils/workspace-search'
 import { executeMcpTool, type McpToolCallResult } from '../mcp/tools'
 import { MCP_MAX_TEXT_FILE_BYTES } from '../mcp/constants'
@@ -71,6 +97,12 @@ export const AGENT_TOOL_MAX_SEARCH_LIMIT = 50
 /** Windows 下路径比较大小写不敏感（与仓库其余路径判定口径一致） */
 const WIN32_CASE_INSENSITIVE = process.platform === 'win32'
 
+/** 写工具允许的扩展名（wiki 页面仅 Markdown；与 AI.APPLY_INGEST 同口径） */
+const WRITE_TOOL_ALLOWED_EXTENSIONS = AI_WIKI_FILE_EXTENSIONS
+
+/** 原子写临时文件后缀（失败清理；不落正式文件） */
+const ATOMIC_TEMP_SUFFIX = '.tmp'
+
 /* ============================ 类型 ============================ */
 
 /**
@@ -87,13 +119,29 @@ export interface AgentToolExecDeps {
     rootPath?: string
     /** MCP 只读工具执行入口（单测可注入替身，避免真实索引扫描） */
     executeMcp?: (name: string, rawArgs: unknown) => Promise<McpToolCallResult>
+    /**
+     * 用户是否已显式审批（Wave 2 写工具必填；渲染层 diff 审批通过后置 true）。
+     * 未审批时写工具返回 `APPROVAL_REQUIRED` 且不落盘。
+     */
+    approved?: boolean
+    /** 写操作快照目录（缺省 `~/.baizenotes/backups/ai-agent`；单测注入临时目录） */
+    backupDir?: string
+    /** 时间源（写操作快照时间戳/回合时间；单测固定） */
+    now?: () => Date
+    /** 随机后缀来源（快照文件名去重；单测固定） */
+    randomSuffix?: () => string
 }
+
+/** 写操作结果元信息（不进入工具结果文本，供 IPC 层写审计日志） */
+export type AgentToolExecutionMeta = AiExecuteToolMeta
 
 /** 成功执行结果（result 为 JSON 字符串） */
 export interface AgentToolExecutionSuccess {
     ok: true
     toolId: string
     result: string
+    /** 写操作审计元信息（只读工具缺省） */
+    meta?: AgentToolExecutionMeta
 }
 
 /** 失败执行结果（可预期失败，结构化 code） */
@@ -374,8 +422,13 @@ export function validateAgentToolInput(
     } catch {
         return { ok: false, error: '工具入参必须是可 JSON 序列化的对象。' }
     }
-    if (serialized.length > AI_TOOL_INPUT_MAX_CHARS) {
-        return { ok: false, error: `工具入参过大（上限 ${AI_TOOL_INPUT_MAX_CHARS} 字符）。` }
+    // 写/执行类工具允许携带 32 KiB 正文（JSON 转义后更大），只读工具仍按 16k 收口
+    const inputMaxChars =
+        definition.category === 'write' || definition.category === 'exec'
+            ? AI_TOOL_WRITE_INPUT_MAX_CHARS
+            : AI_TOOL_INPUT_MAX_CHARS
+    if (serialized.length > inputMaxChars) {
+        return { ok: false, error: `工具入参过大（上限 ${inputMaxChars} 字符）。` }
     }
     const { properties, required } = definition.inputSchema
     const allowedKeys = Object.keys(properties)
@@ -400,7 +453,13 @@ export function validateAgentToolInput(
                 return { ok: false, error }
             }
             if (hasControlChars(value)) {
-                return { ok: false, error: `参数「${key}」不能包含控制字符或换行` }
+                if (property.allowMultiline !== true) {
+                    return { ok: false, error: `参数「${key}」不能包含控制字符或换行` }
+                }
+                // 多行字段（正文/替换片段）：只拒绝 NUL，防止路径/字符串截断攻击
+                if ((value as string).includes('\u0000')) {
+                    return { ok: false, error: `参数「${key}」不能包含 NUL 字符` }
+                }
             }
         } else if (property.type === 'number') {
             if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -708,15 +767,468 @@ function getCurrentDocument(context: AgentToolExecContext, root: string): AgentT
     })
 }
 
+/* ============================ Wave 2：写工具执行 ============================ */
+
+/** 写工具目标解析结果 */
+export interface ResolvedWikiWriteTarget {
+    /** 工作区根（normalize 后） */
+    root: string
+    /** 目标绝对路径 */
+    absolutePath: string
+    /** 目标工作区相对路径（posix 分隔符） */
+    relativePath: string
+    /** 目标是否已存在（false = 新建） */
+    existed: boolean
+    /** 目标现有内容（不存在时为空串；按文件编码解码） */
+    oldContent: string
+}
+
+/** 目标解析失败 */
+export interface ResolvedWikiWriteTargetFailure {
+    ok: false
+    code: AiToolErrorCode
+    error: string
+}
+
+/** 判断文件名是否为允许写入的 wiki 页面扩展名 */
+function isSupportedWikiWriteTarget(relativePath: string): boolean {
+    const lower = relativePath.toLowerCase()
+    return WRITE_TOOL_ALLOWED_EXTENSIONS.some((extension) => lower.endsWith(extension))
+}
+
+/** 解析写工具目标时可注入的行为 */
+export interface ResolveWikiWriteTargetOptions {
+    /** 是否创建父目录并校验父目录 realpath（恢复写盘需要；删除文件时不需要） */
+    prepareParent?: boolean
+}
+
+/**
+ * 解析并校验写工具目标（wiki/ 限定 + 扩展名 + Path Guard + raw 只读守卫 + 符号链接）。
+ *
+ * 守卫链（任一失败即拒绝，绝不落盘）：
+ * 1. 工作区根必须已打开（NO_WORKSPACE）；
+ * 2. 目标只接受**工作区相对路径**（绝对路径/盘符/UNC/`..`/NUL/超长 → INVALID_INPUT）；
+ * 3. 目标必须位于 `wiki/` 下且扩展名为 `.md/.markdown`（PATH_DENIED）；
+ * 4. `path.resolve` 后在根内 + `security.isPathAllowed`（Path Guard）；
+ * 5. `assertWorkspaceWritable`（llm-wiki 模式 raw/ 只读，防御深度）；
+ * 6. 已存在目标必须是普通文件、非符号链接；父目录 realpath 必须在工作区根内。
+ *
+ * 该函数同时被 AI 操作回滚（`agent-history.ts`）复用，保证「写」与「回滚」同一套守卫。
+ *
+ * @param rootPath 工作区根（主进程 appState.rootPath）
+ * @param rawPath 工具入参中的目标路径（类型未知）
+ * @param options 父目录准备行为（删除场景传 prepareParent=false）
+ */
+export async function resolveWikiWriteTarget(
+    rootPath: unknown,
+    rawPath: unknown,
+    options: ResolveWikiWriteTargetOptions = {}
+): Promise<{ ok: true; target: ResolvedWikiWriteTarget } | ResolvedWikiWriteTargetFailure> {
+    const root = normalizeLocalPath(rootPath) ?? ''
+    if (root.length === 0) {
+        return {
+            ok: false,
+            code: 'NO_WORKSPACE',
+            error: '当前未打开工作区：请先在白泽笔记中打开一个工作区。'
+        }
+    }
+    const relativePath = normalizeRelativePathArgument(rawPath)
+    if (relativePath === null) {
+        return {
+            ok: false,
+            code: 'INVALID_INPUT',
+            error: `path 必须是工作区相对路径（不能是绝对路径/盘符/UNC，不能包含 ..，长度 ≤${MAX_RELATIVE_PATH_LENGTH}）。`
+        }
+    }
+    const wikiPrefix = `${LLM_WIKI_WIKI_DIR_NAME}/`
+    if (!relativePath.startsWith(wikiPrefix) || relativePath.length <= wikiPrefix.length) {
+        return {
+            ok: false,
+            code: 'PATH_DENIED',
+            error: `写操作只允许 wiki/ 目录下的页面（收到：${relativePath}）；raw/ 永久只读。`
+        }
+    }
+    if (!isSupportedWikiWriteTarget(relativePath)) {
+        return {
+            ok: false,
+            code: 'PATH_DENIED',
+            error: `写操作只支持 ${WRITE_TOOL_ALLOWED_EXTENSIONS.join(' / ')} 文件（收到：${relativePath}）。`
+        }
+    }
+    const absolutePath = path.resolve(root, relativePath)
+    if (!isPathWithin(absolutePath, root, { win32CaseInsensitive: WIN32_CASE_INSENSITIVE })) {
+        return { ok: false, code: 'PATH_DENIED', error: '目标路径不在当前工作区根内。' }
+    }
+    if (!isPathAllowed(absolutePath)) {
+        return {
+            ok: false,
+            code: 'PATH_DENIED',
+            error: 'Path Guard 已拒绝该路径（不在受信根内或存在符号链接逃逸）。'
+        }
+    }
+    try {
+        assertWorkspaceWritable(root, absolutePath)
+    } catch (error) {
+        if (error instanceof PathAccessDeniedError) {
+            return { ok: false, code: 'PATH_DENIED', error: '目标位于 raw/ 只读目录，已拒绝写入。' }
+        }
+        return {
+            ok: false,
+            code: 'WRITE_FAILED',
+            error: `写入守卫校验失败：${sanitizeToolErrorMessage((error as Error)?.message ?? error)}`
+        }
+    }
+    let existed = false
+    let oldContent = ''
+    try {
+        const stats = await fs.lstat(absolutePath)
+        if (stats.isSymbolicLink()) {
+            return { ok: false, code: 'PATH_DENIED', error: '目标为符号链接，已拒绝写入。' }
+        }
+        if (!stats.isFile()) {
+            return { ok: false, code: 'PATH_DENIED', error: '目标不是普通文件，已拒绝写入。' }
+        }
+        const buffer = await fs.readFile(absolutePath)
+        oldContent = decodeFileContent(buffer).content
+        existed = true
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+            return {
+                ok: false,
+                code: 'WRITE_FAILED',
+                error: `检查目标文件失败：${sanitizeToolErrorMessage((error as Error)?.message ?? error)}`
+            }
+        }
+    }
+    if (options.prepareParent !== false) {
+        const parent = path.dirname(absolutePath)
+        try {
+            await fs.mkdir(parent, { recursive: true })
+            const [realRoot, realParent] = await Promise.all([
+                fs.realpath(root),
+                fs.realpath(parent)
+            ])
+            if (!isSameOrWithin(realParent, realRoot)) {
+                return {
+                    ok: false,
+                    code: 'PATH_DENIED',
+                    error: '目标目录真实路径越出工作区，已拒绝写入。'
+                }
+            }
+        } catch (error) {
+            return {
+                ok: false,
+                code: 'WRITE_FAILED',
+                error: `准备目标目录失败：${sanitizeToolErrorMessage((error as Error)?.message ?? error)}`
+            }
+        }
+    }
+    return {
+        ok: true,
+        target: {
+            root,
+            absolutePath,
+            relativePath: normalizeSlashes(relativePath),
+            existed,
+            oldContent
+        }
+    }
+}
+
+/** 默认随机后缀（快照文件名/操作 id 去重） */
+function defaultRandomSuffix(): string {
+    return randomBytes(4).toString('hex')
+}
+
+/** 清洗随机后缀（只保留字母数字与连字符，防注入路径分隔符） */
+function sanitizeRandomSuffix(value: unknown): string {
+    const raw = typeof value === 'string' ? value : ''
+    const cleaned = raw.replace(/[^A-Za-z0-9-]/g, '').slice(0, 32)
+    return cleaned.length > 0 ? cleaned : defaultRandomSuffix()
+}
+
+/** 取快照目录（生产 `~/.baizenotes/backups/ai-agent`；单测注入 backupDir） */
+function resolveSnapshotDir(deps: AgentToolExecDeps): string {
+    const injected = typeof deps.backupDir === 'string' ? deps.backupDir.trim() : ''
+    if (injected.length > 0) {
+        return injected
+    }
+    return path.join(getUserDataPath(), ...AI_TOOL_SNAPSHOT_DIR_SEGMENTS)
+}
+
+/** 取时间源（单测固定） */
+function resolveNow(deps: AgentToolExecDeps): Date {
+    return deps.now ? deps.now() : new Date()
+}
+
+/**
+ * 写前快照：把目标旧内容写入 `<timestamp>-<rand>.bak`。
+ *
+ * 快照失败必须中止写入（否则操作不可回滚），由调用方转 `SNAPSHOT_FAILED`。
+ *
+ * @param backupDir 快照目录
+ * @param content 旧内容
+ * @param deps 可注入依赖（时间/随机后缀）
+ */
+async function createWriteSnapshot(
+    backupDir: string,
+    content: string,
+    deps: AgentToolExecDeps
+): Promise<string> {
+    await fs.mkdir(backupDir, { recursive: true })
+    const suffix = sanitizeRandomSuffix(deps.randomSuffix ? deps.randomSuffix() : undefined)
+    const snapshotPath = path.join(
+        backupDir,
+        `${resolveNow(deps).getTime()}-${suffix}${AI_TOOL_SNAPSHOT_EXTENSION}`
+    )
+    await fs.writeFile(snapshotPath, content, { encoding: 'utf-8' })
+    return snapshotPath
+}
+
+/**
+ * 原子写：同目录临时文件 + rename 替换（失败清理临时文件，不留半成品）。
+ *
+ * @param absoluteTarget 目标绝对路径（已过 resolver）
+ * @param content UTF-8 文本内容
+ */
+async function atomicWriteFile(absoluteTarget: string, content: string): Promise<void> {
+    const tempPath = `${absoluteTarget}${ATOMIC_TEMP_SUFFIX}-${process.pid}-${Date.now()}`
+    try {
+        await fs.writeFile(tempPath, content, { encoding: 'utf-8' })
+        await fs.rename(tempPath, absoluteTarget)
+    } catch (error) {
+        try {
+            await fs.rm(tempPath, { force: true })
+        } catch {
+            // 清理失败不覆盖原始错误
+        }
+        throw error
+    }
+}
+
+/**
+ * 清理过期写操作快照：按 mtime 保留最新 `max` 个 `.bak`，其余删除。
+ *
+ * 失败安全：目录不存在/权限异常时返回 0（不影响本次写入结果）。
+ *
+ * @param backupDir 快照目录
+ * @param max 保留数量（缺省 {@link AI_TOOL_SNAPSHOT_MAX_COUNT}）
+ * @returns 实际删除的文件数
+ */
+export async function pruneAgentSnapshots(
+    backupDir: unknown,
+    max: number = AI_TOOL_SNAPSHOT_MAX_COUNT
+): Promise<number> {
+    const dir = typeof backupDir === 'string' ? backupDir.trim() : ''
+    if (dir.length === 0) {
+        return 0
+    }
+    const keep = Math.max(0, Math.floor(max))
+    try {
+        const dirents = await fs.readdir(dir, { withFileTypes: true })
+        const files: Array<{ fullPath: string; name: string; mtimeMs: number }> = []
+        for (const dirent of dirents) {
+            if (!dirent.isFile() || !dirent.name.endsWith(AI_TOOL_SNAPSHOT_EXTENSION)) {
+                continue
+            }
+            const fullPath = path.join(dir, dirent.name)
+            try {
+                const stats = await fs.stat(fullPath)
+                files.push({ fullPath, name: dirent.name, mtimeMs: stats.mtimeMs })
+            } catch {
+                // 单个文件 stat 失败跳过（不影响其余清理）
+            }
+        }
+        files.sort(
+            (left, right) => right.mtimeMs - left.mtimeMs || right.name.localeCompare(left.name)
+        )
+        let removed = 0
+        for (const file of files.slice(keep)) {
+            try {
+                await fs.rm(file.fullPath, { force: true })
+                removed += 1
+            } catch {
+                // 删除失败跳过（下次写入时会再次尝试清理）
+            }
+        }
+        return removed
+    } catch {
+        return 0
+    }
+}
+
+/** 生成写操作 actionId（历史撤销键：时间戳 36 进制 + 随机后缀） */
+function buildActionId(deps: AgentToolExecDeps): string {
+    const suffix = sanitizeRandomSuffix(deps.randomSuffix ? deps.randomSuffix() : undefined)
+    return `${resolveNow(deps).getTime().toString(36)}-${suffix}`
+}
+
+/** 写工具内容构造器：入参现有内容 → 要写入的完整内容 */
+type WikiWriteContentBuilder = (oldContent: string) => string
+
+/** 校验写工具正文长度（schema 已限制，这里防御性复核） */
+function validateWriteContentLength(content: string): string | null {
+    if (content.length > AI_TOOL_WRITE_CONTENT_MAX_CHARS) {
+        return `写入内容超过 ${AI_TOOL_WRITE_CONTENT_MAX_CHARS} 字符上限。`
+    }
+    return null
+}
+
+/**
+ * `write_file` / `create_page` / `insert_generated`（wiki/ 目标）统一写盘实现。
+ *
+ * 流程：解析目标 → 构造最终内容 → 快照旧内容（存在时）→ 原子写 → 清理过期快照 → 返回
+ * 结果文本（不含绝对路径）+ 审计元信息（actionId/target/bytes/snapshotPath/created）。
+ *
+ * @param toolId 工具 id
+ * @param rawPath 目标路径（工具入参 path/target）
+ * @param buildContent 最终内容构造器
+ * @param root 工作区根
+ * @param deps 可注入依赖（approved 已由调用方校验）
+ */
+async function executeWikiWrite(
+    toolId: string,
+    rawPath: unknown,
+    buildContent: WikiWriteContentBuilder,
+    root: string,
+    deps: AgentToolExecDeps
+): Promise<AgentToolExecution> {
+    const resolved = await resolveWikiWriteTarget(root, rawPath)
+    if (!resolved.ok) {
+        return fail(toolId, resolved.code, resolved.error)
+    }
+    const { target } = resolved
+    const content = buildContent(target.oldContent)
+    const contentError = validateWriteContentLength(content)
+    if (contentError !== null) {
+        return fail(toolId, 'INVALID_INPUT', contentError)
+    }
+    const bytes = Buffer.byteLength(content, 'utf8')
+    const created = !target.existed
+    const actionId = buildActionId(deps)
+    let snapshotPath: string | undefined
+    if (target.existed) {
+        try {
+            snapshotPath = await createWriteSnapshot(
+                resolveSnapshotDir(deps),
+                target.oldContent,
+                deps
+            )
+        } catch (error) {
+            return fail(
+                toolId,
+                'SNAPSHOT_FAILED',
+                `写前快照失败，已取消写入：${sanitizeToolErrorMessage((error as Error)?.message ?? error)}`
+            )
+        }
+    }
+    try {
+        await atomicWriteFile(target.absolutePath, content)
+    } catch (error) {
+        return fail(
+            toolId,
+            'WRITE_FAILED',
+            `写入 wiki 页面失败：${sanitizeToolErrorMessage((error as Error)?.message ?? error)}`
+        )
+    }
+    // 快照保留上限清理：失败不影响本次写入（返回 0 即跳过）
+    await pruneAgentSnapshots(resolveSnapshotDir(deps))
+    const meta: AgentToolExecutionMeta = {
+        actionId,
+        target: target.relativePath,
+        bytes,
+        created,
+        ...(snapshotPath ? { snapshotPath } : {})
+    }
+    return {
+        ok: true,
+        toolId,
+        // 结果文本只含相对路径与大小：绝对路径（含用户主目录）绝不进入模型上下文
+        result: JSON.stringify({
+            ok: true,
+            toolId,
+            path: target.relativePath,
+            bytes,
+            created
+        }),
+        meta
+    }
+}
+
+/** `write_file`：写新文件或覆盖已有 wiki 页面（仅 wiki/） */
+async function writeFileTool(
+    input: Record<string, unknown>,
+    root: string,
+    deps: AgentToolExecDeps
+): Promise<AgentToolExecution> {
+    const content = typeof input.content === 'string' ? input.content : ''
+    return executeWikiWrite('write_file', input.path, () => content, root, deps)
+}
+
+/** `create_page`：新建（或覆盖）wiki 页面；title 非空且正文无 front matter 时自动补 `title` */
+async function createPageTool(
+    input: Record<string, unknown>,
+    root: string,
+    deps: AgentToolExecDeps
+): Promise<AgentToolExecution> {
+    const content = typeof input.content === 'string' ? input.content : ''
+    const title = input.title
+    return executeWikiWrite(
+        'create_page',
+        input.path,
+        () => buildCreatePageContent(title, content),
+        root,
+        deps
+    )
+}
+
+/** `insert_generated`：插入表格/Mermaid/摘要（current-document 由渲染层执行；wiki/ 追加写盘） */
+async function insertGeneratedTool(
+    input: Record<string, unknown>,
+    root: string,
+    deps: AgentToolExecDeps
+): Promise<AgentToolExecution> {
+    const target = typeof input.target === 'string' ? input.target.trim() : ''
+    if (target === AI_TOOL_CURRENT_DOCUMENT_TARGET) {
+        return fail(
+            'insert_generated',
+            'UNSUPPORTED_TOOL',
+            'insert_generated 的 current-document 目标由渲染层编辑器事务执行，主进程不写盘。'
+        )
+    }
+    if (input.position !== undefined && input.position !== null) {
+        const position = normalizeInsertPosition(input.position)
+        if (position !== input.position) {
+            return fail('insert_generated', 'INVALID_INPUT', 'position 仅支持 end / cursor。')
+        }
+    }
+    const content = typeof input.content === 'string' ? input.content : ''
+    return executeWikiWrite(
+        'insert_generated',
+        target,
+        (oldContent) => buildWikiAppendContent(oldContent, content),
+        root,
+        deps
+    )
+}
+
 /* ============================ 执行入口 ============================ */
 
 /**
- * 执行 AI 只读工具（唯一入口，导出便于单测直接断言）。
+ * 执行 AI 工具（唯一入口，导出便于单测直接断言）。
  *
- * @param toolId 工具 id（必须是注册表内只读工具）
+ * 权限矩阵（与共享注册表 `permission` 字段一致）：
+ * - 只读工具（`auto`）：直通执行（工作区根 + Path Guard + MCP 复用）；
+ * - 写工具（`approval`）：`deps.approved === true` 才允许执行；只读之外的写工具目标
+ *   必须是 `wiki/` 下 `.md/.markdown`，写前快照 + 原子写；`apply_edit` 与
+ *   `insert_generated(current-document)` 由渲染层编辑器事务执行（主进程返回 UNSUPPORTED_TOOL）；
+ * - 执行类工具（`confirm`）：主进程**不执行命令**，返回 `EXEC_UNSUPPORTED_BY_MAIN`
+ *   （实际执行由渲染层用户可见终端链路完成）。
+ *
+ * @param toolId 工具 id（必须是注册表内工具）
  * @param rawInput 渲染层传入的入参（类型未知，内部按 schema 严格校验）
  * @param context Agent 上下文（get_current_document 使用；其余工具忽略）
- * @param deps 可注入依赖（工作区根 / MCP 执行替身）
+ * @param deps 可注入依赖（工作区根 / MCP 执行替身 / 审批标记 / 快照目录）
  */
 export async function executeAgentTool(
     toolId: unknown,
@@ -731,19 +1243,74 @@ export async function executeAgentTool(
     if (definition === undefined) {
         return { ok: false, toolId, code: 'UNKNOWN_TOOL', error: `未知工具：${toolId}` }
     }
+    const root = normalizeLocalPath(resolveRootPath(deps)) ?? ''
+
+    // ---------- 执行类工具（confirm）：主进程不执行命令，仅返回标记 ----------
+    if (isTerminalExecTool(toolId)) {
+        const validated = validateAgentToolInput(definition, rawInput)
+        if (!validated.ok) {
+            return fail(toolId, 'INVALID_INPUT', validated.error)
+        }
+        return fail(
+            toolId,
+            'EXEC_UNSUPPORTED_BY_MAIN',
+            '终端命令由渲染层用户可见终端执行（需用户确认），主进程不执行。'
+        )
+    }
+
+    // ---------- 写工具（approval）：必须显式审批后才允许执行 ----------
+    if (isWriteApprovalTool(toolId)) {
+        if (deps.approved !== true) {
+            return fail(
+                toolId,
+                'APPROVAL_REQUIRED',
+                '写操作未获得用户审批（approved 必须为 true），已拒绝执行。'
+            )
+        }
+        const validated = validateAgentToolInput(definition, rawInput)
+        if (!validated.ok) {
+            return fail(toolId, 'INVALID_INPUT', validated.error)
+        }
+        const input = validated.input
+        try {
+            switch (definition.id) {
+                case 'write_file':
+                    return await writeFileTool(input, root, deps)
+                case 'create_page':
+                    return await createPageTool(input, root, deps)
+                case 'insert_generated':
+                    return await insertGeneratedTool(input, root, deps)
+                case 'apply_edit':
+                    return fail(
+                        'apply_edit',
+                        'UNSUPPORTED_TOOL',
+                        'apply_edit 由渲染层 Monaco 编辑器事务执行（可撤销），主进程不写盘。'
+                    )
+                default:
+                    return fail(toolId, 'UNSUPPORTED_TOOL', `工具「${toolId}」缺少执行实现。`)
+            }
+        } catch (error) {
+            return fail(
+                toolId,
+                'INTERNAL_ERROR',
+                `工具执行异常：${sanitizeToolErrorMessage((error as Error)?.message ?? error)}`
+            )
+        }
+    }
+
+    // ---------- 只读工具（auto）：Wave 1 白名单 ----------
     if (!isReadOnlyAutoTool(toolId)) {
         return {
             ok: false,
             toolId,
             code: 'UNSUPPORTED_TOOL',
-            error: `工具「${toolId}」当前版本不可执行（Wave 1 只开放只读工具）。`
+            error: `工具「${toolId}」当前版本不可执行。`
         }
     }
     const validated = validateAgentToolInput(definition, rawInput)
     if (!validated.ok) {
         return fail(toolId, 'INVALID_INPUT', validated.error)
     }
-    const root = normalizeLocalPath(resolveRootPath(deps)) ?? ''
     const input = validated.input
     try {
         switch (definition.id) {
@@ -777,6 +1344,9 @@ export async function executeAgentTool(
 /**
  * `AI.EXECUTE_TOOL` 业务入口（IPC 层使用）：执行 + 8 KiB 结果截断。
  *
+ * 写工具成功时把审计元信息（actionId/target/bytes/snapshotPath/created）随返回值带回
+ * IPC 层写审计日志；meta **不进入工具结果文本**（不向模型泄漏用户主目录绝对路径）。
+ *
  * @param toolId 工具 id
  * @param rawInput 入参
  * @param context Agent 上下文
@@ -800,6 +1370,7 @@ export async function runAgentToolExecution(
         toolId: execution.toolId,
         result: truncated.result,
         truncated: truncated.truncated,
-        durationMs
+        durationMs,
+        ...(execution.meta ? { meta: execution.meta } : {})
     }
 }

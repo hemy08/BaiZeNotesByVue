@@ -31,6 +31,28 @@
                 </label>
                 <button
                     type="button"
+                    class="llm-ai-panel-icon-btn llm-ai-panel-history"
+                    :title="t('editorUi.aiAgent.history.entryTitle')"
+                    :aria-label="t('editorUi.aiAgent.history.entryAria')"
+                    data-testid="llm-ai-panel-history-open"
+                    @click="openHistory"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <circle cx="12" cy="12" r="8" />
+                        <path d="M12 7v5l3 2" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
                     class="llm-ai-panel-icon-btn llm-ai-panel-reset-width"
                     :title="t('editorUi.llmWikiPanel.resetWidth')"
                     :aria-label="t('editorUi.llmWikiPanel.resetWidth')"
@@ -161,6 +183,28 @@
                 </div>
             </div>
         </template>
+
+        <!-- 1.5.8 Wave 2：写工具 diff 审批 / 执行类命令确认（BaseDialog 内部 Teleport） -->
+        <AiToolApprovalDialog
+            :visible="approvalVisible"
+            :kind="approvalKind"
+            :mode="approvalMode"
+            :tool-name="approvalToolName"
+            :target-path="approvalTargetPath"
+            :is-new="approvalIsNew"
+            :diff="approvalDiff.lines"
+            :diff-truncated="approvalDiff.truncated"
+            :content-chars="approvalContentChars"
+            :preview-content="approvalPreviewContent"
+            :position="approvalPosition"
+            :command="execCommand"
+            :editor-apply="approvalEditorApply"
+            @confirm="handleApprovalDialogConfirm"
+            @cancel="handleApprovalDialogCancel"
+        />
+
+        <!-- 1.5.8 Wave 2：AI 操作历史与回滚（D1 差异化） -->
+        <AiAgentHistoryPanel :visible="historyVisible" @close="historyVisible = false" />
     </section>
 </template>
 
@@ -209,10 +253,20 @@ import type { PropType } from 'vue'
 import { t } from '../../common/i18n'
 import { logger } from '../../common/logger'
 import { getConfigStore } from '../../common/useConfigStore'
+import { getActiveEditor } from '../../common/active-editor'
 import { IPC } from '../../../../shared/ipc-channels'
-import { AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS } from '../../../../shared/constants/ai-tools'
+import {
+    AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS,
+    AI_TOOL_CURRENT_DOCUMENT_TARGET
+} from '../../../../shared/constants/ai-tools'
 import LlmAiMessageList from './LlmAiMessageList.vue'
 import LlmAiToolTrace from './LlmAiToolTrace.vue'
+import AiToolApprovalDialog from './AiToolApprovalDialog.vue'
+import type { AiToolApprovalKind, AiToolApprovalMode } from './AiToolApprovalDialog.vue'
+import AiAgentHistoryPanel from './AiAgentHistoryPanel.vue'
+import { buildLineDiff, type AiToolDiffResult } from './ai-tool-diff'
+import { executeEditorTool } from './ai-editor-tools'
+import { runTerminalCommand } from '../terminal/ai-terminal-exec'
 import {
     LLM_AI_TRANSPORT_INJECTION_KEY,
     placeholderLlmAiTransport,
@@ -220,7 +274,15 @@ import {
     type LlmAiMessage,
     type LlmAiTransport
 } from './llm-ai-transport'
-import type { LlmAiAgentEvent, LlmAiToolTraceEntry } from './llm-ai-agent'
+import type {
+    LlmAiAgentEvent,
+    LlmAiEditorExecutionResult,
+    LlmAiExecConfirmRequest,
+    LlmAiTerminalExecutionResult,
+    LlmAiToolApprovalDecision,
+    LlmAiToolApprovalRequest,
+    LlmAiToolTraceEntry
+} from './llm-ai-agent'
 import { llmWikiEditorContext } from './llm-wiki-context'
 import { readActiveMarkdownContent } from '../../composables/useDocumentHistory'
 import {
@@ -278,6 +340,104 @@ const toolTrace = ref<LlmAiToolTraceEntry[]>([])
 const agentNotice = ref('')
 /** 当前选中的真实模型 id（空 = 未选择/降级为默认模型，发送时不传 modelId） */
 const selectedModelId = ref<string>('')
+
+// ================================ Wave 2：审批矩阵状态 ================================
+
+/** 写工具审批请求（null = 无待审批） */
+const approvalRequest = ref<LlmAiToolApprovalRequest | null>(null)
+/** 审批 Promise 的 resolve（面板停止/卸载/重复请求时按「拒绝」处理，避免循环悬挂） */
+let pendingApprovalResolve: ((decision: LlmAiToolApprovalDecision) => void) | null = null
+/** 执行类命令确认请求（null = 无待确认） */
+const execConfirmRequest = ref<LlmAiExecConfirmRequest | null>(null)
+/** 确认 Promise 的 resolve（面板停止/卸载时按「取消」处理） */
+let pendingExecConfirmResolve: ((confirmed: boolean) => void) | null = null
+/** AI 操作历史对话框显隐 */
+const historyVisible = ref(false)
+
+/** 审批对话框是否可见（写审批或执行确认任一） */
+const approvalVisible = computed(
+    () => approvalRequest.value !== null || execConfirmRequest.value !== null
+)
+
+/** 审批模式（执行确认 / 写审批） */
+const approvalKind = computed<AiToolApprovalKind>(() =>
+    execConfirmRequest.value !== null ? 'exec' : 'write'
+)
+
+/** 写审批展示形态：apply_edit=片段替换；insert_generated current-document=插入预览；其余=文件 diff */
+const approvalMode = computed<AiToolApprovalMode>(() => {
+    const request = approvalRequest.value
+    if (request === null) {
+        return 'file'
+    }
+    if (request.toolId === 'apply_edit') {
+        return 'snippet'
+    }
+    if (request.toolId === 'insert_generated') {
+        return request.targetPath === AI_TOOL_CURRENT_DOCUMENT_TARGET ? 'insert' : 'file'
+    }
+    return 'file'
+})
+
+/** 审批框工具名（执行确认优先） */
+const approvalToolName = computed(
+    () => execConfirmRequest.value?.toolName ?? approvalRequest.value?.toolName ?? ''
+)
+
+/** 审批框目标路径（current-document 显示为可读文案） */
+const approvalTargetPath = computed(() => {
+    const target = approvalRequest.value?.targetPath ?? ''
+    if (target === AI_TOOL_CURRENT_DOCUMENT_TARGET) {
+        return t('editorUi.aiAgent.approval.currentDocument')
+    }
+    return target
+})
+
+/** 是否新建文件（无现有内容） */
+const approvalIsNew = computed(() => approvalRequest.value?.isNew === true)
+
+/** 审批内容字符数（大小提示） */
+const approvalContentChars = computed(() => approvalRequest.value?.contentChars ?? 0)
+
+/** 插入位置（insert 模式） */
+const approvalPosition = computed(() => approvalRequest.value?.position ?? '')
+
+/** 插入预览内容（insert 模式） */
+const approvalPreviewContent = computed(() => approvalRequest.value?.newContent ?? '')
+
+/** 是否由渲染层编辑器事务执行（apply_edit / insert_generated current-document） */
+const approvalEditorApply = computed(() => {
+    const request = approvalRequest.value
+    if (request === null) {
+        return false
+    }
+    return (
+        request.toolId === 'apply_edit' ||
+        (request.toolId === 'insert_generated' &&
+            request.targetPath === AI_TOOL_CURRENT_DOCUMENT_TARGET)
+    )
+})
+
+/** 空 diff 结果（执行确认 / 插入模式） */
+const EMPTY_DIFF: AiToolDiffResult = { lines: [], truncated: false, additions: 0, deletions: 0 }
+
+/** 审批 diff（文件 diff / 片段替换 diff；插入模式为空） */
+const approvalDiff = computed<AiToolDiffResult>(() => {
+    const request = approvalRequest.value
+    if (request === null) {
+        return EMPTY_DIFF
+    }
+    if (request.toolId === 'apply_edit') {
+        return buildLineDiff(request.oldText ?? '', request.newText ?? '')
+    }
+    if (approvalMode.value !== 'file') {
+        return EMPTY_DIFF
+    }
+    return buildLineDiff(request.oldContent ?? '', request.newContent ?? '')
+})
+
+/** 执行确认命令原文 */
+const execCommand = computed(() => execConfirmRequest.value?.command ?? '')
 
 /** 消息 id 序号（仅渲染层 key，不发往主进程） */
 let messageSeq = 0
@@ -542,7 +702,8 @@ function applyAgentEvent(event: LlmAiAgentEvent, seq: number): void {
                     argumentSummary: event.argumentSummary,
                     argumentsText: event.argumentsText,
                     resultSummary: '',
-                    resultDetail: ''
+                    resultDetail: '',
+                    ...(event.permission ? { permission: event.permission } : {})
                 }
             ]
             return
@@ -553,12 +714,15 @@ function applyAgentEvent(event: LlmAiAgentEvent, seq: number): void {
                           ...entry,
                           toolId: event.toolId,
                           toolName: event.toolName,
-                          status: event.ok ? 'done' : 'failed',
+                          // Wave 2：用户拒绝/取消显示「已拒绝」，其余按成功/失败
+                          status: event.rejected ? 'rejected' : event.ok ? 'done' : 'failed',
                           resultSummary: event.resultSummary,
                           resultDetail: event.resultDetail,
                           durationMs: event.durationMs,
                           ...(event.error ? { error: event.error } : {}),
-                          ...(event.code ? { code: event.code } : {})
+                          ...(event.code ? { code: event.code } : {}),
+                          ...(event.permission ? { permission: event.permission } : {}),
+                          ...(event.rejected ? { rejected: true } : {})
                       }
                     : entry
             )
@@ -578,6 +742,127 @@ function applyAgentEvent(event: LlmAiAgentEvent, seq: number): void {
             return
         default:
             return
+    }
+}
+
+/* ================================ Wave 2：审批矩阵回调 ================================ */
+
+/**
+ * 处理写工具审批请求（Agent Loop 调用）：打开 diff 审批框并等待用户决策。
+ *
+ * 同一时刻只处理一个审批；重复请求按「拒绝」返回（防御模型同轮多写导致 UI 状态错乱）。
+ */
+function handleToolApprovalRequest(
+    request: LlmAiToolApprovalRequest
+): Promise<LlmAiToolApprovalDecision> {
+    return new Promise<LlmAiToolApprovalDecision>((resolve) => {
+        if (pendingApprovalResolve !== null || pendingExecConfirmResolve !== null) {
+            resolve('rejected')
+            return
+        }
+        pendingApprovalResolve = resolve
+        approvalRequest.value = request
+    })
+}
+
+/** 处理执行类命令确认请求（Agent Loop 调用）：打开确认框并等待用户确认 */
+function handleExecConfirmRequest(request: LlmAiExecConfirmRequest): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+        if (pendingExecConfirmResolve !== null || pendingApprovalResolve !== null) {
+            resolve(false)
+            return
+        }
+        pendingExecConfirmResolve = resolve
+        execConfirmRequest.value = request
+    })
+}
+
+/** 关闭审批框并 resolve（写审批：approved/rejected） */
+function finishToolApproval(decision: LlmAiToolApprovalDecision): void {
+    const resolve = pendingApprovalResolve
+    pendingApprovalResolve = null
+    approvalRequest.value = null
+    resolve?.(decision)
+}
+
+/** 关闭确认框并 resolve（执行确认：true/false） */
+function finishExecConfirm(confirmed: boolean): void {
+    const resolve = pendingExecConfirmResolve
+    pendingExecConfirmResolve = null
+    execConfirmRequest.value = null
+    resolve?.(confirmed)
+}
+
+/** 审批框「应用 / 执行」：按当前模式 resolve */
+function handleApprovalDialogConfirm(): void {
+    if (execConfirmRequest.value !== null) {
+        finishExecConfirm(true)
+        return
+    }
+    finishToolApproval('approved')
+}
+
+/** 审批框「拒绝 / 取消」：按当前模式 resolve（关闭 = 不放行） */
+function handleApprovalDialogCancel(): void {
+    if (execConfirmRequest.value !== null) {
+        finishExecConfirm(false)
+        return
+    }
+    finishToolApproval('rejected')
+}
+
+/** 停止/卸载时取消所有待审批请求（拒绝/取消，避免 Agent Loop 悬挂） */
+function cancelPendingApprovals(): void {
+    if (pendingApprovalResolve !== null) {
+        finishToolApproval('rejected')
+    }
+    if (pendingExecConfirmResolve !== null) {
+        finishExecConfirm(false)
+    }
+}
+
+/** 打开 AI 操作历史对话框 */
+function openHistory(): void {
+    historyVisible.value = true
+}
+
+/**
+ * 渲染层编辑器执行器（apply_edit / insert_generated current-document）：
+ * 通过 Monaco 编辑事务（可撤销）应用，不写盘、不改主进程状态。
+ */
+async function handleEditorExecution(call: {
+    toolId: string
+    input: Record<string, unknown>
+}): Promise<LlmAiEditorExecutionResult> {
+    try {
+        return executeEditorTool(call.toolId, call.input, {
+            editor: getActiveEditor(),
+            currentDocumentPath: llmWikiEditorContext.documentPath
+        })
+    } catch (error) {
+        logger.warn('[LLM AI] 编辑器写工具执行失败：', error)
+        return {
+            ok: false,
+            code: 'EDITOR_FAILED',
+            error: t('editorUi.aiAgent.approval.editorUnavailable')
+        }
+    }
+}
+
+/**
+ * 执行类工具执行器（run_terminal_command）：打开用户可见终端面板并在其中执行命令，
+ * 累积输出后回填模型。失败返回可读错误（不隐形执行、不抛异常）。
+ */
+async function handleTerminalExecution(command: string): Promise<LlmAiTerminalExecutionResult> {
+    try {
+        return await runTerminalCommand(command)
+    } catch (error) {
+        logger.warn('[LLM AI] 终端命令执行失败：', error)
+        return {
+            ok: false,
+            code: 'TERMINAL_UNAVAILABLE',
+            error: t('editorUi.aiAgent.approval.terminalUnavailable')
+        }
     }
 }
 
@@ -630,7 +915,13 @@ async function handleSend(): Promise<void> {
                 // 1.5.8 Wave 1：携带事件回调 → transport 走 Agent Loop（AI.CHAT_WITH_TOOLS +
                 // AI.EXECUTE_TOOL），工具调用/进度事件实时更新轨迹 UI
                 onAgentEvent: (event) => applyAgentEvent(event, seq),
-                agentContext
+                agentContext,
+                // 1.5.8 Wave 2：审批矩阵回调（写工具 diff 审批 / 命令确认）与渲染层执行器
+                //（编辑器事务 / 用户可见终端）——由 transport 原样转交 Agent Loop
+                requestToolApproval: handleToolApprovalRequest,
+                requestExecConfirm: handleExecConfirmRequest,
+                editorExecutor: handleEditorExecution,
+                terminalExecutor: handleTerminalExecution
             })
             // 已被「停止/清空」作废：丢弃迟到响应
             if (seq !== requestSeq) {
@@ -678,6 +969,8 @@ function handleStop(): void {
     isStreaming.value = false
     activeController?.abort()
     activeController = null
+    // 1.5.8 Wave 2：取消待审批/待确认请求（Agent Loop 收到拒绝/取消后按取消结束）
+    cancelPendingApprovals()
     // 1.5.8 Wave 1：把仍在运行的工具调用标记为已停止，并给出可读提示
     markRunningTraceStopped()
     if (agentNotice.value.length === 0) {
@@ -779,6 +1072,9 @@ onBeforeUnmount(() => {
     requestSeq += 1
     activeController?.abort()
     activeController = null
+    // 1.5.8 Wave 2：卸载时取消待审批/待确认请求，关闭审批框与历史面板（不残留 Teleport 内容）
+    cancelPendingApprovals()
+    historyVisible.value = false
     unsubscribeSystemSettingUpdate()
 })
 </script>
@@ -900,6 +1196,11 @@ onBeforeUnmount(() => {
     transition:
         background-color var(--ui-duration-fast, 120ms) var(--ui-ease-standard, ease),
         color var(--ui-duration-fast, 120ms) var(--ui-ease-standard, ease);
+}
+
+.llm-ai-panel-icon-btn svg {
+    width: 16px;
+    height: 16px;
 }
 
 .llm-ai-panel-icon-btn:hover:not(:disabled) {

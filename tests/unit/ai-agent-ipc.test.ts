@@ -51,10 +51,12 @@ vi.mock('../../src/main/utils/logger', () => ({ logger: mocks.logger }))
 
 import { IPC } from '../../src/shared/ipc-channels'
 import type { AiConfigSnapshot, AiModelConfig } from '../../src/shared/types/ai'
-import { AI_READ_TOOLS } from '../../src/shared/constants/ai-tools'
+import { AI_TOOL_DEFINITIONS } from '../../src/shared/constants/ai-tools'
 import {
     aiChatWithTools,
     aiExecuteTool,
+    aiQueryAgentHistory,
+    aiRollbackAgentAction,
     AI_IPC_COMPONENT_ID,
     registerAiIpc
 } from '../../src/main/ipc/ai-ipc'
@@ -469,7 +471,7 @@ describe('aiChatWithTools（IPC 业务入口）', () => {
         expect(result).toMatchObject({ ok: false, code: 'AI_NOT_CONFIGURED' })
     })
 
-    it('成功：注入 10 个只读工具描述 + 系统安全提示（工具结果不可信）', async () => {
+    it('成功：注入 15 个工具描述（只读 + 写 + 执行）+ 系统安全提示（工具结果不可信）', async () => {
         const captured: Array<Record<string, unknown>> = []
         const fetchImpl: AiFetchLike = async (_url, init) => {
             captured.push(JSON.parse(String(init.body)) as Record<string, unknown>)
@@ -492,13 +494,45 @@ describe('aiChatWithTools（IPC 业务入口）', () => {
         }
         const request = captured[0]
         const tools = request.tools as Array<{ function: { name: string } }>
-        expect(tools).toHaveLength(10)
+        expect(tools).toHaveLength(AI_TOOL_DEFINITIONS.length)
         expect(tools.map((tool) => tool.function.name)).toEqual(
-            AI_READ_TOOLS.map((tool) => tool.id)
+            AI_TOOL_DEFINITIONS.map((tool) => tool.id)
         )
+        // Wave 2：写工具/执行类工具也随注册表下发给模型（审批/确认由渲染层负责）
+        const toolNames = tools.map((tool) => tool.function.name)
+        expect(toolNames).toContain('write_file')
+        expect(toolNames).toContain('run_terminal_command')
         const messages = request.messages as Array<{ role: string; content: string }>
         expect(messages[0].role).toBe('system')
         expect(messages[0].content).toContain('不可信')
+        expect(messages[0].content).toContain('审批')
+    })
+
+    it('Agent 上下文（当前文档路径/选区）→ 系统提示附加上下文提示行（不泄漏绝对路径）', async () => {
+        const captured: Array<Record<string, unknown>> = []
+        const fetchImpl: AiFetchLike = async (_url, init) => {
+            captured.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+            return response(200, { message: { role: 'assistant', content: 'ok' } })
+        }
+        const result = await aiChatWithTools(
+            {
+                messages: [{ role: 'user', content: 'hi' }],
+                context: {
+                    documentPath: 'C:\\workspace\\wiki\\topic.md',
+                    documentContent: '当前正文',
+                    selection: '选中片段',
+                    workspaceMode: 'llm-wiki'
+                }
+            },
+            { store: makeStore(true), fetchImpl }
+        )
+        expect(result).toMatchObject({ ok: true, content: 'ok' })
+        const messages = captured[0].messages as Array<{ role: string; content: string }>
+        expect(messages[0].role).toBe('system')
+        expect(messages[0].content).toContain('topic.md')
+        expect(messages[0].content).toContain('选中了部分文本')
+        // 系统提示不包含用户主目录绝对路径（只提示文件名）
+        expect(messages[0].content).not.toContain('C:\\workspace')
     })
 
     it('渲染层传入 tools 子集时只使用子集（仍按注册表重建 schema）', async () => {
@@ -529,6 +563,28 @@ describe('aiChatWithTools（IPC 业务入口）', () => {
         expect(tools[0].function.parameters).toMatchObject({ type: 'object', required: ['path'] })
     })
 
+    it('Provider 失败（非 tools 不支持）→ AI_HTTP_ERROR；非 Provider 异常也结构化兜底', async () => {
+        const providerFailure = await aiChatWithTools(
+            { messages: [{ role: 'user', content: 'hi' }] },
+            {
+                store: makeStore(true),
+                fetchImpl: async () => response(500, { error: 'boom' })
+            }
+        )
+        expect(providerFailure).toMatchObject({ ok: false, code: 'AI_HTTP_ERROR' })
+        const throwingStore: AiConfigStore = {
+            ...makeStore(true),
+            getSnapshot: vi.fn(async () => {
+                throw new Error('config boom')
+            })
+        }
+        const unexpected = await aiChatWithTools(
+            { messages: [{ role: 'user', content: 'hi' }] },
+            { store: throwingStore }
+        )
+        expect(unexpected.ok).toBe(false)
+    })
+
     it('服务不支持 tools → supportsTools=false（渲染层据此降级普通对话）', async () => {
         const result = await aiChatWithTools(
             { messages: [{ role: 'user', content: 'hi' }] },
@@ -552,7 +608,7 @@ describe('aiChatWithTools（IPC 业务入口）', () => {
             aiChatWithTools(
                 {
                     messages: [{ role: 'user', content: 'hi' }],
-                    tools: [{ name: 'write_file', description: 'x', parameters: {} }]
+                    tools: [{ name: 'not_a_real_tool', description: 'x', parameters: {} }]
                 },
                 { store: makeStore(true) }
             )
@@ -658,6 +714,187 @@ describe('aiExecuteTool（IPC 业务入口，只读工具 + 审计）', () => {
     })
 })
 
+describe('aiExecuteTool（Wave 2 写工具 + 审计 meta + 历史回滚）', () => {
+    let workspaceRoot = ''
+    let backupDir = ''
+    let logDir = ''
+    let auditEntries: AiAgentAuditEntry[] = []
+
+    beforeEach(() => {
+        appState._resetForTesting()
+        workspaceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'baize-ai-agent-write-'))
+        fs.mkdirSync(path.join(workspaceRoot, 'wiki'), { recursive: true })
+        fs.writeFileSync(path.join(workspaceRoot, 'wiki', 'existing.md'), '# 旧版本\n')
+        appState.rootPath = workspaceRoot
+        backupDir = path.join(workspaceRoot, '..', `baize-ai-backup-${Date.now()}`)
+        backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baize-ai-write-backup-'))
+        logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baize-ai-write-logs-'))
+        auditEntries = []
+    })
+
+    afterEach(() => {
+        appState._resetForTesting()
+        fs.rmSync(workspaceRoot, { recursive: true, force: true })
+        fs.rmSync(backupDir, { recursive: true, force: true })
+        fs.rmSync(logDir, { recursive: true, force: true })
+    })
+
+    /** 采集审计日志的注入实现 */
+    const auditWriter = (entry: AiAgentAuditEntry): boolean => {
+        auditEntries.push(entry)
+        return true
+    }
+
+    it('未审批 → APPROVAL_REQUIRED（不写盘，审计记录失败）', async () => {
+        const result = await aiExecuteTool(
+            {
+                toolId: 'write_file',
+                input: { path: 'wiki/new.md', content: '# 新页面' }
+            },
+            { rootPath: workspaceRoot, auditWriter, agentBackupDir: backupDir }
+        )
+        expect(result).toMatchObject({ ok: false, code: 'APPROVAL_REQUIRED' })
+        expect(fs.existsSync(path.join(workspaceRoot, 'wiki', 'new.md'))).toBe(false)
+        expect(auditEntries).toHaveLength(1)
+        expect(auditEntries[0]).toMatchObject({ ok: false, code: 'APPROVAL_REQUIRED' })
+    })
+
+    it('审批通过 write_file 新建页面：写盘 + 审计 actionId/target/bytes/created（不记正文）', async () => {
+        const result = await aiExecuteTool(
+            {
+                toolId: 'write_file',
+                input: { path: 'wiki/new.md', content: '# 新页面正文' },
+                approved: true
+            },
+            { rootPath: workspaceRoot, auditWriter, agentBackupDir: backupDir }
+        )
+        expect(result.ok).toBe(true)
+        if (result.ok) {
+            expect(result.meta?.target).toBe('wiki/new.md')
+            expect(result.meta?.created).toBe(true)
+            expect(typeof result.meta?.actionId).toBe('string')
+            // 结果文本（回填模型）不含绝对路径
+            expect(result.result).not.toContain(workspaceRoot)
+        }
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki', 'new.md'), 'utf8')).toBe(
+            '# 新页面正文'
+        )
+        expect(auditEntries).toHaveLength(1)
+        expect(auditEntries[0]).toMatchObject({
+            toolId: 'write_file',
+            ok: true,
+            target: 'wiki/new.md',
+            created: true,
+            args: { path: 'wiki/new.md' }
+        })
+        expect(typeof auditEntries[0].actionId).toBe('string')
+        expect(typeof auditEntries[0].bytes).toBe('number')
+        // 审计不记录写入正文 / 绝对路径
+        expect(JSON.stringify(auditEntries[0])).not.toContain('新页面正文')
+        expect(JSON.stringify(auditEntries[0])).not.toContain(workspaceRoot)
+    })
+
+    it('审批通过覆盖已有页面：写前快照写入审计 snapshotPath 且内容为旧正文', async () => {
+        const result = await aiExecuteTool(
+            {
+                toolId: 'write_file',
+                input: { path: 'wiki/existing.md', content: '# 新版本' },
+                approved: true
+            },
+            { rootPath: workspaceRoot, auditWriter, agentBackupDir: backupDir }
+        )
+        expect(result.ok).toBe(true)
+        if (result.ok) {
+            expect(result.meta?.created).toBe(false)
+        }
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki', 'existing.md'), 'utf8')).toBe(
+            '# 新版本'
+        )
+        const snapshotPath = auditEntries[0].snapshotPath
+        expect(typeof snapshotPath).toBe('string')
+        expect(fs.existsSync(snapshotPath as string)).toBe(true)
+        expect(fs.readFileSync(snapshotPath as string, 'utf8')).toBe('# 旧版本\n')
+    })
+
+    it('QUERY_AGENT_HISTORY / ROLLBACK_AGENT_ACTION 业务入口：查询 → 撤销覆盖写 → 再次查询已撤销', async () => {
+        // 真实审计写文件（不用 auditWriter 替身），供历史查询解析
+        const writeResult = await aiExecuteTool(
+            {
+                toolId: 'write_file',
+                input: { path: 'wiki/existing.md', content: '# AI 写入版本' },
+                approved: true
+            },
+            {
+                rootPath: workspaceRoot,
+                auditLogDir: logDir,
+                agentBackupDir: backupDir,
+                now: () => new Date(2026, 10, 29, 12, 0, 0)
+            }
+        )
+        expect(writeResult.ok).toBe(true)
+        const history = await aiQueryAgentHistory(
+            {},
+            { rootPath: workspaceRoot, auditLogDir: logDir, agentBackupDir: backupDir }
+        )
+        expect(history.ok).toBe(true)
+        if (!history.ok) {
+            throw new Error('历史查询失败')
+        }
+        expect(history.actions).toHaveLength(1)
+        expect(history.actions[0]).toMatchObject({
+            toolId: 'write_file',
+            target: 'wiki/existing.md',
+            rollbackable: true,
+            rolledBack: false,
+            kind: 'updated'
+        })
+        const actionId = history.actions[0].actionId
+        const rollback = await aiRollbackAgentAction(
+            { actionId },
+            {
+                rootPath: workspaceRoot,
+                auditLogDir: logDir,
+                agentBackupDir: backupDir,
+                now: () => new Date(2026, 10, 29, 12, 1, 0)
+            }
+        )
+        expect(rollback).toMatchObject({
+            ok: true,
+            actionId,
+            target: 'wiki/existing.md',
+            kind: 'updated'
+        })
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki', 'existing.md'), 'utf8')).toBe(
+            '# 旧版本\n'
+        )
+        const after = await aiQueryAgentHistory(
+            {},
+            { rootPath: workspaceRoot, auditLogDir: logDir, agentBackupDir: backupDir }
+        )
+        expect(after.ok).toBe(true)
+        if (after.ok) {
+            expect(after.actions[0]).toMatchObject({ rolledBack: true, rollbackable: false })
+        }
+        // 二次撤销 → 结构化失败（不抛异常）
+        await expect(
+            aiRollbackAgentAction(
+                { actionId },
+                { rootPath: workspaceRoot, auditLogDir: logDir, agentBackupDir: backupDir }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'ACTION_NOT_ROLLBACKABLE' })
+    })
+
+    it('执行类工具经 AI.EXECUTE_TOOL 只返回 EXEC_UNSUPPORTED_BY_MAIN（主进程不执行命令）', async () => {
+        const result = await aiExecuteTool(
+            { toolId: 'run_terminal_command', input: { command: 'echo hi' }, approved: true },
+            { rootPath: workspaceRoot, auditWriter, agentBackupDir: backupDir }
+        )
+        expect(result).toMatchObject({ ok: false, code: 'EXEC_UNSUPPORTED_BY_MAIN' })
+        expect(auditEntries).toHaveLength(1)
+        expect(auditEntries[0].args).toMatchObject({ command: 'echo hi' })
+    })
+})
+
 describe('agent-validation：CHAT_WITH_TOOLS / EXECUTE_TOOL 载荷校验', () => {
     it('CHAT_WITH_TOOLS：上下文/工具描述/消息结构非法 → 抛 AI_INVALID_PAYLOAD', async () => {
         const baseMessages = [{ role: 'user', content: 'hi' }]
@@ -744,7 +981,13 @@ describe('agent-validation：CHAT_WITH_TOOLS / EXECUTE_TOOL 载荷校验', () =>
                             role: 'assistant',
                             content: '',
                             toolCalls: [
-                                { id: 'call-1', name: 'read_file', arguments: 'x'.repeat(5_000) }
+                                {
+                                    id: 'call-1',
+                                    // Wave 2：工具调用参数上限上调到 48 KiB（写工具正文 32 KiB），
+                                    // 超过该上限才拒绝
+                                    name: 'read_file',
+                                    arguments: 'x'.repeat(50_000)
+                                }
                             ]
                         }
                     ]
@@ -810,16 +1053,35 @@ describe('registerAiIpc：1.5.8 新通道接线', () => {
         resetTrustedSenderRegistry()
     })
 
-    it('CHAT_WITH_TOOLS / EXECUTE_TOOL 经 withSenderCheck 注册；非受信 sender 被拒绝', async () => {
+    it('CHAT_WITH_TOOLS / EXECUTE_TOOL / 历史回滚通道经 withSenderCheck 注册；非受信 sender 被拒绝', async () => {
         registerAiIpc()
         const chatWithTools = registered.find((item) => item.channel === IPC.AI.CHAT_WITH_TOOLS)
         const executeTool = registered.find((item) => item.channel === IPC.AI.EXECUTE_TOOL)
+        const queryHistory = registered.find((item) => item.channel === IPC.AI.QUERY_AGENT_HISTORY)
+        const rollback = registered.find((item) => item.channel === IPC.AI.ROLLBACK_AGENT_ACTION)
         expect(chatWithTools).toBeDefined()
         expect(executeTool).toBeDefined()
+        expect(queryHistory).toBeDefined()
+        expect(rollback).toBeDefined()
         expect(chatWithTools!.componentId).toBe(AI_IPC_COMPONENT_ID)
+        expect(queryHistory!.componentId).toBe(AI_IPC_COMPONENT_ID)
         const untrusted = { sender: { id: 999 } }
         expect(isUntrustedSenderResult(await chatWithTools!.listener(untrusted, {}))).toBe(true)
         expect(isUntrustedSenderResult(await executeTool!.listener(untrusted, {}))).toBe(true)
+        expect(isUntrustedSenderResult(await queryHistory!.listener(untrusted, {}))).toBe(true)
+        expect(isUntrustedSenderResult(await rollback!.listener(untrusted, {}))).toBe(true)
+    })
+
+    it('受信 sender 可调用 AI.QUERY_AGENT_HISTORY（只读，返回动作列表）', async () => {
+        registerAiIpc()
+        const queryHistory = registered.find((item) => item.channel === IPC.AI.QUERY_AGENT_HISTORY)!
+        const trusted = { sender: mainWindow.webContents }
+        const result = (await queryHistory.listener(trusted, { limit: 5 })) as {
+            ok: boolean
+            actions?: unknown[]
+        }
+        expect(result.ok).toBe(true)
+        expect(Array.isArray(result.actions)).toBe(true)
     })
 
     it('受信 sender 可调用 AI.EXECUTE_TOOL（handler 闭包接线到只读工具执行）', async () => {

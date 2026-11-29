@@ -2,10 +2,11 @@
  * 1.5.7 LLM Wiki L3 / 体验升级批次 C / 1.5.8 Wave 1：AI IPC 单测（`src/main/ipc/ai-ipc.ts`）
  *
  * 覆盖：
- * 1. 注册：9 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册（withSenderCheck），
+ * 1. 注册：11 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册（withSenderCheck），
  *    componentId 透传（缺省 `global-ai-ipc`），非受信 sender 返回统一拒绝对象且不执行业务；
  *    （1.5.8 Wave 1 新增通道 CHAT_WITH_TOOLS / EXECUTE_TOOL 的详细用例见
- *    `tests/unit/ai-agent-ipc.test.ts`）
+ *    `tests/unit/ai-agent-ipc.test.ts`；Wave 2 新增 QUERY_AGENT_HISTORY /
+ *    ROLLBACK_AGENT_ACTION 亦在该文件覆盖）
  * 2. AI.CHAT：载荷校验 / 未启用 → AI_NOT_CONFIGURED / 成功对话 / 空 messages 连接测试
  *    （**1.5.7 缺陷修复：空模型列表 → 失败透传；404/405 → 成功但文案标注「未校验模型」**）/
  *    **多模型 modelId（显式指定、缺省默认、不存在 → AI_MODEL_NOT_FOUND）** / 远程缺密钥；
@@ -244,9 +245,9 @@ function getRegisteredHandler(channel: string): (...args: unknown[]) => unknown 
 }
 
 describe('registerAiIpc：注册形状', () => {
-    it('注册 9 个 invoke 通道，缺省 componentId 为 global-ai-ipc', () => {
+    it('注册 11 个 invoke 通道，缺省 componentId 为 global-ai-ipc', () => {
         registerAiIpc()
-        expect(registered).toHaveLength(9)
+        expect(registered).toHaveLength(11)
         expect(registered.map((item) => item.channel)).toEqual([
             IPC.AI.CHAT,
             IPC.AI.CHAT_WITH_TOOLS,
@@ -256,7 +257,9 @@ describe('registerAiIpc：注册形状', () => {
             IPC.AI.GET_CONFIG,
             IPC.AI.SAVE_CONFIG,
             IPC.AI.QUERY_RUNNING_MODELS,
-            IPC.AI.DETECT_LOCAL_AGENTS
+            IPC.AI.DETECT_LOCAL_AGENTS,
+            IPC.AI.QUERY_AGENT_HISTORY,
+            IPC.AI.ROLLBACK_AGENT_ACTION
         ])
         expect(registered.every((item) => item.componentId === AI_IPC_COMPONENT_ID)).toBe(true)
         expect(AI_IPC_COMPONENT_ID).toBe('global-ai-ipc')

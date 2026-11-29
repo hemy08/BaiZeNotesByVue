@@ -118,10 +118,16 @@ function collectEventBusLiterals(files: string[]): Array<{ file: string; literal
     return found
 }
 
-function countReferences(files: string[], token: string): number {
+/**
+ * 批量统计引用次数（性能优化）：文件内容只读取一次，再对每个 token 单遍扫描。
+ *
+ * 原实现按「通道数 × 全量文件」反复 readFileSync（约 1.4 万次同步读），在 CI 全量
+ * 并行跑测时容易超过 15s 用例超时；本函数把磁盘 IO 收敛为 1 次/文件，语义不变
+ * （逐字符计数，重复 token 按出现次数累计）。
+ */
+function countReferencesInContents(contents: readonly string[], token: string): number {
     let count = 0
-    for (const file of files) {
-        const content = fs.readFileSync(file, 'utf-8')
+    for (const content of contents) {
         let idx = 0
         while ((idx = content.indexOf(token, idx)) !== -1) {
             count++
@@ -129,6 +135,14 @@ function countReferences(files: string[], token: string): number {
         }
     }
     return count
+}
+
+/** 单 token 引用统计（EventBus 常量量级小，保留按文件读取的简单实现） */
+function countReferences(files: string[], token: string): number {
+    return countReferencesInContents(
+        files.map((file) => fs.readFileSync(file, 'utf-8')),
+        token
+    )
 }
 
 describe('IPC 通道常量交叉核对（ARC-03）', () => {
@@ -166,9 +180,11 @@ describe('IPC 通道常量交叉核对（ARC-03）', () => {
     })
 
     it('常量表中的每个通道都必须在 src 中被 IPC.<组>.<键> 实际引用（无死常量）', () => {
+        // 性能：源码内容只读一次（原实现每个通道重新读全量文件，全量并行跑测时会超时）
+        const sourceContents = srcFiles.map((file) => fs.readFileSync(file, 'utf-8'))
         const dead: string[] = []
         for (const { group, key } of ipcEntries) {
-            if (countReferences(srcFiles, `IPC.${group}.${key}`) === 0) {
+            if (countReferencesInContents(sourceContents, `IPC.${group}.${key}`) === 0) {
                 dead.push(`IPC.${group}.${key}`)
             }
         }

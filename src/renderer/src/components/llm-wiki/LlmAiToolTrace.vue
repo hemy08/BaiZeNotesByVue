@@ -17,9 +17,22 @@
                 class="llm-ai-tool-trace-item"
                 :data-tool-id="entry.toolId"
                 :data-status="entry.status"
+                :data-permission="entry.permission ?? 'auto'"
             >
                 <div class="llm-ai-tool-trace-row">
                     <span class="llm-ai-tool-trace-name">{{ entry.toolName }}</span>
+                    <span
+                        v-if="entry.permission && entry.permission !== 'auto'"
+                        class="llm-ai-tool-trace-permission"
+                        :data-permission="entry.permission"
+                        data-testid="llm-ai-tool-trace-permission"
+                    >
+                        {{
+                            entry.permission === 'approval'
+                                ? t('editorUi.aiAgent.trace.approvalBadge')
+                                : t('editorUi.aiAgent.trace.confirmBadge')
+                        }}
+                    </span>
                     <span class="llm-ai-tool-trace-step">
                         {{ t('editorUi.aiAgent.trace.step', { step: entry.step }) }}
                     </span>
@@ -118,6 +131,8 @@ function statusText(status: LlmAiToolTraceStatus): string {
             return t('editorUi.aiAgent.trace.done')
         case 'failed':
             return t('editorUi.aiAgent.trace.failed')
+        case 'rejected':
+            return t('editorUi.aiAgent.trace.rejected')
         default:
             return t('editorUi.aiAgent.trace.stopped')
     }
@@ -215,6 +230,29 @@ function statusText(status: LlmAiToolTraceStatus): string {
 
 .llm-ai-tool-trace-status[data-status='failed'] {
     color: var(--ui-danger, var(--theme-danger-color, var(--theme-accent-color)));
+}
+
+.llm-ai-tool-trace-status[data-status='rejected'] {
+    color: var(--ui-warning, var(--theme-warning-color, var(--theme-secondary-text-color)));
+}
+
+/* 1.5.8 Wave 2：写工具/执行类工具的权限徽标（审批 / 确认） */
+.llm-ai-tool-trace-permission {
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 1.6;
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.llm-ai-tool-trace-permission[data-permission='approval'] {
+    color: var(--ui-accent, var(--theme-accent-color));
+    border-color: var(--ui-accent, var(--theme-accent-color));
+}
+
+.llm-ai-tool-trace-permission[data-permission='confirm'] {
+    color: var(--ui-warning, var(--theme-warning-color, var(--theme-secondary-text-color)));
+    border-color: var(--ui-warning, var(--theme-warning-color, var(--theme-border-color)));
 }
 
 .llm-ai-tool-trace-toggle {

@@ -332,8 +332,16 @@ export const IPC = {
     //   * CHAT_WITH_TOOLS：带工具描述的多步对话（模型返回原生 tool_calls；Ollama 原生
     //     /api/chat tools 与 OpenAI 兼容 /chat/completions tools 双协议归一化；服务不支持
     //     tools 时返回 supportsTools=false 供渲染层降级）；
-    //   * EXECUTE_TOOL：按工具注册表白名单执行**只读**工具（工作区根限定 + Path Guard +
+    //   * EXECUTE_TOOL：按工具注册表白名单执行工具（工作区根限定 + Path Guard +
     //     入参 schema 校验 + 结果 8 KiB 截断），每次执行（含失败）写脱敏审计日志。
+    //     Wave 2 起：只读工具直通；写工具必须携带 approved=true（渲染层 diff 审批后）
+    //     才允许原子写入 wiki/ 并写操作快照；执行类工具返回 EXEC_UNSUPPORTED_BY_MAIN
+    //     （由渲染层可见终端链路执行）。
+    // - QUERY_AGENT_HISTORY / ROLLBACK_AGENT_ACTION（1.5.8 Wave 2，D1 差异化）：
+    //   * QUERY_AGENT_HISTORY：从 userData 审计日志解析最近可回滚的写操作（时间/工具/目标/
+    //     大小/是否可撤销）；
+    //   * ROLLBACK_AGENT_ACTION：按操作 id 恢复写前快照（新建则删除文件），写回滚审计记录。
+    //   两个通道均为 invoke + 仅主窗口可信；不新增任何命令执行能力。
     AI: {
         CHAT: 'baize:ai:chat',
         CHAT_WITH_TOOLS: 'baize:ai:chat-with-tools',
@@ -343,7 +351,9 @@ export const IPC = {
         GET_CONFIG: 'baize:ai:get-config',
         SAVE_CONFIG: 'baize:ai:save-config',
         QUERY_RUNNING_MODELS: 'baize:ai:query-running-models',
-        DETECT_LOCAL_AGENTS: 'baize:ai:detect-local-agents'
+        DETECT_LOCAL_AGENTS: 'baize:ai:detect-local-agents',
+        QUERY_AGENT_HISTORY: 'baize:ai:query-agent-history',
+        ROLLBACK_AGENT_ACTION: 'baize:ai:rollback-agent-action'
     } as const,
 
     // ============ 1.5.7 LLM Wiki 迁移批次（传统工作区 → LLM Wiki，domain=llm-wiki） ============

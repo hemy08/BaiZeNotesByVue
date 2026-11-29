@@ -26,7 +26,7 @@ import { logger } from '../utils/logger'
 export interface AiAgentAuditEntry {
     /** ISO 时间戳（本地时区展示由 UI 处理） */
     ts: string
-    /** 工具 id（只读工具 id；未知工具也记录请求 id，便于发现误用） */
+    /** 工具 id（内置工具 id；未知工具也记录请求 id，便于发现误用） */
     toolId: string
     /** 是否执行成功 */
     ok: boolean
@@ -38,6 +38,19 @@ export interface AiAgentAuditEntry {
     args: Record<string, string | number>
     /** 失败错误码（成功时缺省） */
     code?: string
+    /* ---------- 1.5.8 Wave 2：写操作/回滚扩展（只增不改） ---------- */
+    /** 写操作唯一 id（历史面板撤销键；只读工具缺省） */
+    actionId?: string
+    /** 写入目标（工作区相对路径，位于 wiki/ 下） */
+    target?: string
+    /** 实际写入字节数（UTF-8） */
+    bytes?: number
+    /** 写前快照文件绝对路径（新建文件无快照；仅日志内部使用，不回传渲染层） */
+    snapshotPath?: string
+    /** 是否新建文件（回滚 = 删除） */
+    created?: boolean
+    /** 回滚类条目的原操作 id（toolId = rollback_action 时使用） */
+    rollbackOf?: string
 }
 
 /** 审计写入可注入依赖（单测注入临时目录/fs 替身，不触碰真实用户目录） */
@@ -57,7 +70,14 @@ const ARG_SUMMARY_KEYS: Readonly<Record<string, readonly string[]>> = {
     read_wiki_page: ['path'],
     get_backlinks: ['path'],
     read_raw: ['path'],
-    get_current_document: []
+    get_current_document: [],
+    // 1.5.8 Wave 2：写工具只记录路径/位置/标题（content/oldText/newText 属正文，绝不记录）
+    write_file: ['path'],
+    create_page: ['path', 'title'],
+    apply_edit: ['path'],
+    insert_generated: ['target', 'position'],
+    // 执行类工具：命令摘要截断到 64 字符（D2：命令可审计但不记录完整输出）
+    run_terminal_command: ['command']
 }
 
 /** 摘要字符串最大长度（字符；超出以 … 结尾） */
@@ -122,12 +142,20 @@ export function summarizeAiToolArguments(
     for (const key of allowedKeys) {
         const value = record[key]
         if (typeof value === 'string') {
-            summary[key] = key === 'path' ? sanitizePathSummary(value) : sanitizeArgValue(value)
+            summary[key] =
+                key === 'path' || key === 'target'
+                    ? sanitizePathSummary(value)
+                    : sanitizeArgValue(value)
         } else if (typeof value === 'number' && Number.isFinite(value)) {
             summary[key] = value
         }
     }
     return summary
+}
+
+/** 默认审计日志目录（`~/.baizenotes/logs`；生产路径，单测注入 logDir 覆盖） */
+export function getDefaultAiAgentLogDir(): string {
+    return path.join(getUserDataPath(), 'logs')
 }
 
 /**
@@ -143,7 +171,7 @@ export async function appendAiAgentAuditLog(
 ): Promise<boolean> {
     try {
         const now = deps.now ? deps.now() : new Date()
-        const logDir = deps.logDir ?? path.join(getUserDataPath(), 'logs')
+        const logDir = deps.logDir ?? getDefaultAiAgentLogDir()
         await fs.mkdir(logDir, { recursive: true })
         const filePath = path.join(logDir, buildAiAgentAuditFileName(now))
         await fs.appendFile(filePath, `${JSON.stringify(entry)}\n`, 'utf8')

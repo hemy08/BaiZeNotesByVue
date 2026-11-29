@@ -32,12 +32,17 @@ import {
     AGENT_TOOL_DEFAULT_READ_MAX_BYTES,
     AGENT_TOOL_MAX_DIR_ENTRIES,
     executeAgentTool,
+    pruneAgentSnapshots,
     runAgentToolExecution,
     truncateAgentToolResult,
     truncateTextToBytes,
     validateAgentToolInput
 } from '../../src/main/ai/agent-tools'
-import { getAiToolById, AI_TOOL_RESULT_MAX_BYTES } from '../../src/shared/constants/ai-tools'
+import {
+    getAiToolById,
+    AI_TOOL_RESULT_MAX_BYTES,
+    AI_TOOL_SNAPSHOT_MAX_COUNT
+} from '../../src/shared/constants/ai-tools'
 import type { McpToolCallResult } from '../../src/main/mcp/tools'
 import { appState } from '../../src/main/utils/app-state'
 
@@ -57,11 +62,19 @@ function run(
     options: {
         context?: Parameters<typeof executeAgentTool>[2]
         executeMcp?: (name: string, rawArgs: unknown) => Promise<McpToolCallResult>
+        approved?: boolean
+        backupDir?: string
+        now?: () => Date
+        randomSuffix?: () => string
     } = {}
 ) {
     return executeAgentTool(toolId, input, options.context ?? {}, {
         rootPath: workspaceRoot,
-        ...(options.executeMcp ? { executeMcp: options.executeMcp } : {})
+        ...(options.executeMcp ? { executeMcp: options.executeMcp } : {}),
+        ...(options.approved !== undefined ? { approved: options.approved } : {}),
+        ...(options.backupDir ? { backupDir: options.backupDir } : {}),
+        ...(options.now ? { now: options.now } : {}),
+        ...(options.randomSuffix ? { randomSuffix: options.randomSuffix } : {})
     })
 }
 
@@ -96,8 +109,12 @@ afterEach(() => {
 })
 
 describe('agent-tools：白名单与入参 schema', () => {
-    it('未知工具 → UNKNOWN_TOOL；非字符串 toolId → UNKNOWN_TOOL', async () => {
+    it('未知工具 → UNKNOWN_TOOL；写工具未审批 → APPROVAL_REQUIRED', async () => {
         await expect(run('write_file')).resolves.toMatchObject({
+            ok: false,
+            code: 'APPROVAL_REQUIRED'
+        })
+        await expect(run('delete_everything')).resolves.toMatchObject({
             ok: false,
             code: 'UNKNOWN_TOOL'
         })
@@ -436,5 +453,245 @@ describe('agent-tools：无工作区与截断工具', () => {
             expect(result.truncated).toBe(false)
             expect(typeof result.durationMs).toBe('number')
         }
+    })
+})
+
+describe('agent-tools：Wave 2 写工具（审批 + wiki 限定 + 原子写 + 快照）', () => {
+    let backupDir = ''
+    /** 固定时间源（快照文件名稳定） */
+    const fixedNow = (): Date => new Date(2026, 10, 29, 9, 30, 0)
+    /** 固定随机后缀（快照/操作 id 去重由测试控制） */
+    const fixedSuffix = (): string => 'abcd1234'
+
+    beforeEach(() => {
+        backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baize-ai-backup-'))
+    })
+
+    afterEach(() => {
+        fs.rmSync(backupDir, { recursive: true, force: true })
+    })
+
+    /** 读取备份目录中的快照文件列表 */
+    function listSnapshots(): string[] {
+        return fs.existsSync(backupDir)
+            ? fs.readdirSync(backupDir).filter((name) => name.endsWith('.bak'))
+            : []
+    }
+
+    it('未携带 approved=true：写工具全部 APPROVAL_REQUIRED 且不写盘', async () => {
+        for (const toolId of ['write_file', 'create_page', 'apply_edit', 'insert_generated']) {
+            const input: Record<string, unknown> =
+                toolId === 'apply_edit'
+                    ? { path: 'wiki/topics/topic.md', oldText: 'a', newText: 'b' }
+                    : toolId === 'insert_generated'
+                      ? { target: 'wiki/topics/topic.md', content: '追加' }
+                      : { path: 'wiki/new.md', content: '# 新' }
+            await expect(
+                run(toolId, input, { approved: false, backupDir, now: fixedNow })
+            ).resolves.toMatchObject({ ok: false, code: 'APPROVAL_REQUIRED' })
+        }
+        expect(fs.existsSync(path.join(workspaceRoot, 'wiki/new.md'))).toBe(false)
+        expect(listSnapshots()).toHaveLength(0)
+    })
+
+    it('write_file 新建 wiki 页面：原子写入、created=true、无快照、结果不含绝对路径', async () => {
+        const result = await run(
+            'write_file',
+            { path: 'wiki/new-page.md', content: '# 新页面\n\n正文' },
+            { approved: true, backupDir, now: fixedNow, randomSuffix: fixedSuffix }
+        )
+        expect(result.ok).toBe(true)
+        if (!result.ok) {
+            throw new Error(result.error)
+        }
+        const payload = JSON.parse(result.result) as Record<string, unknown>
+        expect(payload).toMatchObject({ ok: true, path: 'wiki/new-page.md', created: true })
+        expect(payload.bytes).toBe(Buffer.byteLength('# 新页面\n\n正文', 'utf8'))
+        // 不向模型泄漏工作区绝对路径
+        expect(result.result).not.toContain(workspaceRoot)
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki/new-page.md'), 'utf8')).toBe(
+            '# 新页面\n\n正文'
+        )
+        // 新建文件无快照；meta 携带 actionId/target/created
+        expect(listSnapshots()).toHaveLength(0)
+        expect(result.meta).toMatchObject({
+            target: 'wiki/new-page.md',
+            created: true,
+            bytes: payload.bytes
+        })
+        expect(typeof result.meta?.actionId).toBe('string')
+        expect(result.meta?.snapshotPath).toBeUndefined()
+        // 原子写：目录下不应残留临时文件
+        const dirEntries = fs.readdirSync(path.join(workspaceRoot, 'wiki'))
+        expect(dirEntries.some((name) => name.includes('.tmp-'))).toBe(false)
+    })
+
+    it('write_file 覆盖已有页面：写前快照旧内容 + meta.snapshotPath + created=false', async () => {
+        const oldContent = '---\ntitle: 主题\n---\n\n# 主题\n'
+        // 复用一个全新的目标，确保快照内容可断言
+        writeFixture('wiki/overwrite.md', oldContent)
+        const result = await run(
+            'write_file',
+            { path: 'wiki/overwrite.md', content: '# 新版本' },
+            { approved: true, backupDir, now: fixedNow, randomSuffix: fixedSuffix }
+        )
+        expect(result.ok).toBe(true)
+        if (!result.ok) {
+            throw new Error(result.error)
+        }
+        expect(JSON.parse(result.result)).toMatchObject({
+            ok: true,
+            path: 'wiki/overwrite.md',
+            created: false
+        })
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki/overwrite.md'), 'utf8')).toBe(
+            '# 新版本'
+        )
+        const snapshots = listSnapshots()
+        expect(snapshots).toHaveLength(1)
+        // 快照命名：`<timestamp>-<rand>.bak`（时间戳来自注入时间源）
+        expect(snapshots[0]).toBe(`${fixedNow().getTime()}-abcd1234.bak`)
+        expect(fs.readFileSync(path.join(backupDir, snapshots[0]), 'utf8')).toBe(oldContent)
+        expect(result.meta?.snapshotPath).toBe(path.join(backupDir, snapshots[0]))
+        expect(result.meta?.created).toBe(false)
+    })
+
+    it('路径守卫：非 wiki/、raw/、绝对路径、.. 越界、非 Markdown 扩展名一律拒绝且不写盘', async () => {
+        const candidates: Array<{ path: string; code: string }> = [
+            { path: 'notes/outside.md', code: 'PATH_DENIED' },
+            { path: 'raw/source.md', code: 'PATH_DENIED' },
+            // `..` 在词法归一化后会越出 wiki/ → PATH_DENIED（绝不写工作区外）
+            { path: 'wiki/../notes/escape.md', code: 'PATH_DENIED' },
+            { path: path.join(workspaceRoot, 'wiki/abs.md'), code: 'INVALID_INPUT' },
+            { path: 'wiki/table.csv', code: 'PATH_DENIED' }
+        ]
+        for (const candidate of candidates) {
+            const result = await run(
+                'write_file',
+                { path: candidate.path, content: '# x' },
+                { approved: true, backupDir, now: fixedNow }
+            )
+            expect(result.ok, `${candidate.path} 应被拒绝`).toBe(false)
+            if (!result.ok) {
+                expect(result.code, candidate.path).toBe(candidate.code as typeof result.code)
+            }
+        }
+        expect(fs.existsSync(path.join(workspaceRoot, 'notes/outside.md'))).toBe(false)
+        expect(fs.existsSync(path.join(workspaceRoot, 'raw/source.md'))).toBe(false)
+    })
+
+    it('目标为目录（非普通文件）→ PATH_DENIED，不覆盖目录', async () => {
+        fs.mkdirSync(path.join(workspaceRoot, 'wiki/folder.md'), { recursive: true })
+        await expect(
+            run(
+                'write_file',
+                { path: 'wiki/folder.md', content: '# x' },
+                { approved: true, backupDir, now: fixedNow }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'PATH_DENIED' })
+    })
+
+    it('create_page 带 title 自动补 front matter；insert_generated 追加到页面末尾', async () => {
+        const created = await run(
+            'create_page',
+            { path: 'wiki/create.md', title: '新主题', content: '# 正文' },
+            { approved: true, backupDir, now: fixedNow, randomSuffix: fixedSuffix }
+        )
+        expect(created.ok).toBe(true)
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki/create.md'), 'utf8')).toBe(
+            '---\ntitle: 新主题\n---\n\n# 正文'
+        )
+        const appended = await run(
+            'insert_generated',
+            { target: 'wiki/topics/topic.md', content: '```mermaid\ngraph TD;\n```' },
+            { approved: true, backupDir, now: fixedNow, randomSuffix: fixedSuffix }
+        )
+        expect(appended.ok).toBe(true)
+        const pageContent = fs.readFileSync(
+            path.join(workspaceRoot, 'wiki/topics/topic.md'),
+            'utf8'
+        )
+        expect(pageContent).toContain('# 主题')
+        expect(pageContent).toContain('```mermaid')
+        expect(pageContent.trimEnd().endsWith('```')).toBe(true)
+        // 追加到已有页面 → 有快照（旧内容可回滚）
+        expect(listSnapshots().length).toBeGreaterThan(0)
+    })
+
+    it('apply_edit / insert_generated current-document 由渲染层编辑器执行（主进程不写盘）', async () => {
+        const before = fs.readFileSync(path.join(workspaceRoot, 'wiki/topics/topic.md'), 'utf8')
+        await expect(
+            run(
+                'apply_edit',
+                { path: 'wiki/topics/topic.md', oldText: '# 主题', newText: '# 新主题' },
+                { approved: true, backupDir, now: fixedNow }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'UNSUPPORTED_TOOL' })
+        await expect(
+            run(
+                'insert_generated',
+                { target: 'current-document', content: '摘要', position: 'end' },
+                { approved: true, backupDir, now: fixedNow }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'UNSUPPORTED_TOOL' })
+        expect(fs.readFileSync(path.join(workspaceRoot, 'wiki/topics/topic.md'), 'utf8')).toBe(
+            before
+        )
+    })
+
+    it('入参 schema：非法 position / 控制字符路径 / 超长正文 → INVALID_INPUT', async () => {
+        await expect(
+            run(
+                'insert_generated',
+                { target: 'wiki/topics/topic.md', content: 'x', position: 'middle' },
+                { approved: true, backupDir, now: fixedNow }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' })
+        await expect(
+            run(
+                'write_file',
+                { path: 'wiki/bad\nname.md', content: 'x' },
+                { approved: true, backupDir, now: fixedNow }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' })
+        await expect(
+            run(
+                'write_file',
+                { path: 'wiki/big.md', content: 'x'.repeat(40_000) },
+                { approved: true, backupDir, now: fixedNow }
+            )
+        ).resolves.toMatchObject({ ok: false, code: 'INVALID_INPUT' })
+    })
+
+    it('pruneAgentSnapshots：按 mtime 保留最新 N 个，删除更旧快照', async () => {
+        const total = 8
+        for (let index = 0; index < total; index += 1) {
+            const filePath = path.join(backupDir, `snapshot-${index}.bak`)
+            fs.writeFileSync(filePath, `content-${index}`)
+            // 明确 mtime 顺序：index 越大越新
+            const time = new Date(2026, 0, 1, 0, 0, index)
+            fs.utimesSync(filePath, time, time)
+        }
+        // 非 .bak 文件不参与清理
+        fs.writeFileSync(path.join(backupDir, 'keep.txt'), 'x')
+        const removed = await pruneAgentSnapshots(backupDir, 3)
+        expect(removed).toBe(total - 3)
+        expect(listSnapshots()).toHaveLength(3)
+        for (const name of listSnapshots()) {
+            expect(['snapshot-5.bak', 'snapshot-6.bak', 'snapshot-7.bak']).toContain(name)
+        }
+        expect(fs.existsSync(path.join(backupDir, 'keep.txt'))).toBe(true)
+        // 默认上限常量可用；目录不存在时失败安全返回 0
+        expect(AI_TOOL_SNAPSHOT_MAX_COUNT).toBe(100)
+        await expect(pruneAgentSnapshots(path.join(backupDir, 'missing-dir'))).resolves.toBe(0)
+    })
+
+    it('执行类工具：主进程不执行命令，返回 EXEC_UNSUPPORTED_BY_MAIN', async () => {
+        const result = await run(
+            'run_terminal_command',
+            { command: 'echo hello' },
+            { approved: true, backupDir, now: fixedNow }
+        )
+        expect(result).toMatchObject({ ok: false, code: 'EXEC_UNSUPPORTED_BY_MAIN' })
     })
 })

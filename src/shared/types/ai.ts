@@ -15,6 +15,13 @@
  * - Agent 工具调用（1.5.8 Wave 1）：`AiToolDefinitionLite` / `AiAgentContext` /
  *   `AiChatWithToolsRequest|Result` / `AiExecuteToolRequest|Result` / `AiToolErrorCode`
  *   （只读工具执行结果一律截断 8 KiB，工具结果视为不可信数据）。
+ * - Agent 写工具与执行类工具（1.5.8 Wave 2）：`AiExecuteToolRequest.approved`（写操作必须
+ *   显式审批）、`AiExecuteToolMeta`（写操作审计元信息：actionId/target/snapshotPath/bytes，
+ *   不进入工具结果文本，避免向模型泄漏用户主目录绝对路径）、`AiToolErrorCode` 新增
+ *   APPROVAL_REQUIRED / EXEC_UNSUPPORTED_BY_MAIN / WRITE_FAILED / SNAPSHOT_FAILED。
+ * - AI 操作历史与回滚（1.5.8 Wave 2，D1 差异化）：`AiAgentHistoryAction` /
+ *   `AiQueryAgentHistoryRequest|Result` / `AiRollbackAgentActionRequest|Result` /
+ *   `AiAgentRollbackErrorCode`。
  * - 工具元数据唯一真源：`src/shared/constants/ai-tools.ts`（本文件只引用其 id 联合类型）。
  *
  * 取值白名单/默认值/限额的运行时真源见 `src/shared/constants/ai.ts` 与
@@ -479,7 +486,7 @@ export interface LocalAgentDetection {
  *
  * 说明：
  * - `name` 必须是 `src/shared/constants/ai-tools.ts` 注册表内的工具 id（主进程校验；
- *   Wave 1 只允许只读工具），防止渲染层伪造任意 function name；
+ *   Wave 2 起包含只读、写（需审批）、执行（需确认）三类工具）；
  * - `parameters` 为 JSON Schema object：属性类型/描述/required 均由共享注册表派生；
  *   主进程会按注册表**重建** schema（不信任渲染层传入的结构），只使用 `name` 做选择、
  *   `description` 做模型可读描述（长度受限、无控制字符）；
@@ -518,7 +525,7 @@ export interface AiAgentContext {
  *
  * 与 `AI.CHAT` 的差异：
  * - `messages` 支持 `role: 'tool'` 与 assistant 消息的 `toolCalls`（多步循环回填）；
- * - `tools` 可选：缺省 / 空数组 = 使用全部只读工具；
+ * - `tools` 可选：缺省 / 空数组 = 使用全部内置工具（只读 + 写 + 执行）；
  * - `context` 为 Agent 上下文（当前文档快照），供 `get_current_document` 使用。
  */
 export interface AiChatWithToolsRequest {
@@ -566,8 +573,11 @@ export type AiChatWithToolsResult = AiChatWithToolsSuccess | AiChatWithToolsFail
  *
  * 与 MCP 只读工具错误码同口径（执行器复用其实现），另加：
  * - UNKNOWN_TOOL：toolId 不在注册表；
- * - UNSUPPORTED_TOOL：工具存在但 Wave 1 不允许执行（写/执行类）；
- * - INVALID_INPUT：入参结构/schema 校验失败。
+ * - UNSUPPORTED_TOOL：工具存在但该链路不允许主进程执行（如 apply_edit 由渲染层编辑器执行）；
+ * - INVALID_INPUT：入参结构/schema 校验失败；
+ * - APPROVAL_REQUIRED（Wave 2）：写工具未携带 `approved: true`，拒绝落盘；
+ * - EXEC_UNSUPPORTED_BY_MAIN（Wave 2）：执行类工具由渲染层可见终端链路执行，主进程不执行；
+ * - WRITE_FAILED / SNAPSHOT_FAILED（Wave 2）：原子写失败 / 写前快照失败（不落盘）。
  */
 export type AiToolErrorCode =
     | 'UNKNOWN_TOOL'
@@ -578,16 +588,47 @@ export type AiToolErrorCode =
     | 'NOT_FOUND'
     | 'FILE_TOO_LARGE'
     | 'UNSUPPORTED_FILE_TYPE'
+    | 'APPROVAL_REQUIRED'
+    | 'EXEC_UNSUPPORTED_BY_MAIN'
+    | 'WRITE_FAILED'
+    | 'SNAPSHOT_FAILED'
     | 'INTERNAL_ERROR'
+
+/**
+ * 工具执行元信息（Wave 2 写操作审计用；**不进入工具结果文本**）。
+ *
+ * 主进程执行器在写盘成功时返回该对象，`AI.EXECUTE_TOOL` 业务入口把它写入脱敏审计日志
+ * （actionId/target/bytes/snapshotPath/created），供「AI 操作历史与回滚」解析；
+ * 工具结果文本只含 `ok/path/bytes/created`，绝不包含用户主目录绝对路径。
+ */
+export interface AiExecuteToolMeta {
+    /** 写操作唯一 id（历史面板撤销时使用） */
+    actionId?: string
+    /** 写入目标（工作区相对路径） */
+    target?: string
+    /** 实际写入字节数（UTF-8） */
+    bytes?: number
+    /** 写前快照文件绝对路径（新建文件无快照；仅主进程内部/审计日志使用） */
+    snapshotPath?: string
+    /** 是否新建文件（回滚时删除目标） */
+    created?: boolean
+}
 
 /** `AI.EXECUTE_TOOL` 请求载荷 */
 export interface AiExecuteToolRequest {
-    /** 工具 id（必须是只读工具；Wave 2 起写操作需先经审批矩阵） */
+    /** 工具 id（注册表内 id；写工具必须携带 `approved: true`） */
     toolId: string
     /** 工具入参（对象；执行器按注册表 schema 严格校验） */
     input: Record<string, unknown>
     /** Agent 上下文（get_current_document 使用；其他工具忽略） */
     context?: AiAgentContext
+    /**
+     * 用户是否已显式审批（Wave 2 写工具必填为 true）。
+     *
+     * 由渲染层审批矩阵在用户点击「应用」后携带；未携带/为 false 时主进程对写工具返回
+     * `APPROVAL_REQUIRED` 且**不落盘**。只读工具忽略该字段。
+     */
+    approved?: boolean
 }
 
 /** `AI.EXECUTE_TOOL` 成功结构 */
@@ -600,6 +641,8 @@ export interface AiExecuteToolSuccess {
     truncated?: boolean
     /** 执行耗时（毫秒，供轨迹 UI 展示） */
     durationMs?: number
+    /** 写操作审计元信息（不进入工具结果文本；只读工具缺省） */
+    meta?: AiExecuteToolMeta
 }
 
 /** `AI.EXECUTE_TOOL` 失败结构（含失败 toolId，便于轨迹 UI 定位） */
@@ -613,3 +656,85 @@ export interface AiExecuteToolFailure {
 
 /** `AI.EXECUTE_TOOL` 返回（不向渲染层抛异常/堆栈） */
 export type AiExecuteToolResult = AiExecuteToolSuccess | AiExecuteToolFailure
+
+/* ============================================================================
+ * 十一、AI 操作历史与回滚（1.5.8 Wave 2，D1 差异化）
+ * ========================================================================== */
+
+/** 写操作类型：新建（回滚 = 删除目标）/ 覆盖（回滚 = 恢复写前快照） */
+export type AiAgentHistoryActionKind = 'created' | 'updated'
+
+/**
+ * 单条 AI 操作历史（由主进程从脱敏审计日志解析；按时间倒序返回）。
+ *
+ * 字段只增不改：后续 Wave 可追加 exec 类操作（`trigger` 等）。
+ */
+export interface AiAgentHistoryAction {
+    /** 操作唯一 id（`AI.ROLLBACK_AGENT_ACTION` 撤销时使用） */
+    actionId: string
+    /** 操作时间（ISO 字符串，本地展示由 UI 处理） */
+    ts: string
+    /** 写工具 id（write_file / create_page / insert_generated） */
+    toolId: string
+    /** 目标路径（工作区相对路径，位于 wiki/ 下） */
+    target: string
+    /** 写入字节数（UTF-8） */
+    bytes: number
+    /** 新建 / 覆盖 */
+    kind: AiAgentHistoryActionKind
+    /** 当前是否可撤销（未被撤销过 + 快照仍存在 / 新建文件回滚 = 删除） */
+    rollbackable: boolean
+    /** 是否已被撤销过（审计日志中已有对应回滚记录） */
+    rolledBack: boolean
+}
+
+/** `AI.QUERY_AGENT_HISTORY` 请求载荷（全部可选） */
+export interface AiQueryAgentHistoryRequest {
+    /** 返回条数上限（缺省 {@link AI_AGENT_HISTORY_DEFAULT_LIMIT}，主进程钳制到 1..100） */
+    limit?: number
+}
+
+/** `AI.QUERY_AGENT_HISTORY` 返回：成功 = 动作列表（无记录时为空数组）；失败结构化 */
+export type AiQueryAgentHistoryResult = { ok: true; actions: AiAgentHistoryAction[] } | AiFailure
+
+/** `AI.ROLLBACK_AGENT_ACTION` 请求载荷 */
+export interface AiRollbackAgentActionRequest {
+    /** 要撤销的操作 id（来自 {@link AiAgentHistoryAction.actionId}） */
+    actionId: string
+}
+
+/**
+ * 回滚结构化错误码：
+ * - ACTION_NOT_FOUND：审计日志中不存在该操作 id；
+ * - ACTION_NOT_ROLLBACKABLE：该操作已撤销过（或有并发回滚）；
+ * - SNAPSHOT_MISSING：写前快照文件已不存在（被清理/手工删除）；
+ * - TARGET_NOT_ALLOWED：日志中的目标路径非法（越过 wiki/、符号链接、路径越界等）；
+ * - NO_WORKSPACE：当前未打开工作区；
+ * - ROLLBACK_FAILED：恢复/删除写盘失败（IO/权限）。
+ */
+export type AiAgentRollbackErrorCode =
+    | 'ACTION_NOT_FOUND'
+    | 'ACTION_NOT_ROLLBACKABLE'
+    | 'SNAPSHOT_MISSING'
+    | 'TARGET_NOT_ALLOWED'
+    | 'NO_WORKSPACE'
+    | 'ROLLBACK_FAILED'
+
+/** `AI.ROLLBACK_AGENT_ACTION` 成功结构 */
+export interface AiRollbackAgentActionSuccess {
+    ok: true
+    /** 已撤销的操作 id */
+    actionId: string
+    /** 目标路径（工作区相对路径） */
+    target: string
+    /** 原操作类型（created = 已删除新建文件；updated = 已恢复写前内容） */
+    kind: AiAgentHistoryActionKind
+    /** 恢复写入的字节数（created 回滚为 0） */
+    bytes: number
+    /** created 回滚时是否真的删除了文件（文件已不存在时为 false） */
+    removed?: boolean
+}
+
+/** `AI.ROLLBACK_AGENT_ACTION` 返回（不向渲染层抛异常/堆栈） */
+export type AiRollbackAgentActionResult =
+    AiRollbackAgentActionSuccess | { ok: false; code: AiAgentRollbackErrorCode; error: string }

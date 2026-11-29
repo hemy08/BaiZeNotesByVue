@@ -18,7 +18,22 @@
 - **测试**：新增 6 文件约 +110 例（注册表/执行器/审计/Provider 双协议/Agent Loop 多轮与边界/轨迹面板）；既有面板测试适配。
 - **未完成（后续 Wave）**：写工具与审批矩阵（Wave 2）、终端执行类（Wave 2）、AI 操作历史与回滚（Wave 2）、MCP Client（Wave 3）、插件工具执行桥（Wave 3）、AI 编辑 30 项（Wave 4）、知识库收尾（Wave 4）。
 
-### 📋 规划（Wave 2~4 待实施）
+### ✅ Wave 2：写工具 + 统一审批矩阵 + 终端执行 + AI 操作历史/回滚（2026-11-29）
+
+> 质量口径：**455 测试文件 / 8,747 用例**（8,742 通过 + 5 跳过）｜覆盖率 **92.38 / 86.21 / 93.90 / 92.78**｜源码 **166,747 行**
+> 契约口径：IPC **139 通道 / 23 域**｜preload **send 103 + receive 30**｜IpcResponses 70｜IpcEvents 30
+> 构建口径：ProductVersion **1.5.8**｜budget 9/9｜portable **102.84/104.00 MiB**｜NSIS **113.70/116.00 MiB**｜asar **44.85/47.00 MiB**
+
+- **工具集扩展（10 只读 + 4 写 + 1 执行 = 15）**：`write_file`/`create_page`（wiki/ 限定、原子写、写前快照）、`apply_edit`（唯一片段校验，编辑器事务可撤销）、`insert_generated`（current-document 或 wiki 路径，末尾/光标插入）、`run_terminal_command`（confirm，用户可见终端执行）。
+- **统一审批矩阵**：`auto`（只读直通）/ `approval`（写操作 diff 审批）/ `confirm`（命令确认）；拒绝/取消结果回填模型且循环继续（轨迹标记已拒绝）；审批等待顺延总超时、可取消；审批 UI（AiToolApprovalDialog：新建/覆盖徽标、可折叠 diff、命令等宽原文 + 风险提示；diff 抽取 AiToolDiffView/ai-tool-diff）。
+- **主进程写工具**（agent-tools）：审批门禁（未带 approved → APPROVAL_REQUIRED）；仅 wiki/ 相对路径 + .md；raw/ 拒绝（Path Guard + assertWorkspaceWritable 双守卫）；绝对路径/盘符/UNC/../符号链接/realpath 逃逸拒绝；同目录临时文件+rename 原子写；写前快照 `~/.baizenotes/backups/ai-agent/<ts>-<rand>.bak`（快照失败即中止）；保留最新 100 个快照；审计只记 path/bytes/created 与元信息（不记正文）。
+- **终端执行链（D2）**：渲染层 `terminal-session-bridge` 登记可见会话 + `ai-terminal-exec`（打开右侧终端面板 → 写入命令 → 监听 DATA 累积 → 空闲 800ms/总 30s/EXIT/256K 收敛 → 清洗 ANSI → 8KiB 回填；会话不可用返回 TERMINAL_UNAVAILABLE，**绝不后台隐形执行**，不新增 IPC）。
+- **编辑器执行**：apply_edit 仅当前打开文档（唯一片段；未找到/歧义拒绝；Monaco pushUndoStop+executeEdits 可撤销）；insert_generated current-document 末尾补分隔/光标插入；不写盘。
+- **AI 操作历史与回滚（D1）**：`agent-history.ts` 解析审计 JSONL 写操作（时间倒序、limit 1..100、已回滚标记、rollbackable 按快照/新建判定）；回滚目标路径视为不可信输入重新走守卫；覆盖恢复快照（原子写）、新建=删除；成功追加 rollback_action 审计（rollbackOf）；IPC `AI.QUERY_AGENT_HISTORY` / `AI.ROLLBACK_AGENT_ACTION`；面板 AiAgentHistoryPanel（列表/新建或覆盖/已撤销/内联二次确认/成功失败提示）。
+- **测试**：新增 5 文件 51 例（历史/审批框/历史面板/编辑器工具/终端执行）+ 扩展既有（注册表/执行器/审计/IPC 契约/Loop 审批流/轨迹）；`ipc-channel-constants` 性能优化（全量并行超时消除）。
+- **未完成（后续 Wave）**：MCP Client（HTTP+stdio 开关）（Wave 3）、插件工具通用执行桥 P0+P1（Wave 3）、降级模式完善（Wave 3）、AI 编辑 30 项（Wave 4）、知识库收尾（Wave 4）。
+
+### 📋 规划（Wave 3~4 待实施）
 
 > 需求清单与方案（待确认）：[1.5.8 需求清单与方案](docs/wiki/04-优化与专项报告/1.5.8-需求清单与方案.md)
 
