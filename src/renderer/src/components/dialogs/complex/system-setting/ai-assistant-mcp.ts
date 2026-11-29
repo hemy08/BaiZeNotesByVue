@@ -1,6 +1,7 @@
 /**
  * AI 助手 MCP 页 —— 只读工具清单、本地代理检测状态与客户端配置纯函数
- * （1.5.7 体验调整：MCP 页新增「本地代理」区；1.5.7 新功能：真实自动检测）
+ * （1.5.7 体验调整：MCP 页新增「本地代理」区；1.5.7 新功能：真实自动检测；
+ *   1.5.8 Wave 3：新增「MCP 客户端」区——外部 MCP 服务器配置/表单/stdio 确认纯函数）
  *
  * 本文件只放纯数据 / 纯函数（不依赖 Vue / DOM / Electron），便于单测：
  * - `MCP_READONLY_TOOLS`：主进程 `src/main/mcp/tools.ts` 的 7 个只读工具名（仅展示）；
@@ -13,12 +14,21 @@
  *   （installed / missing / error / undetected + 版本/失败原因）；运行期对主进程返回值
  *   做结构归一化（非法项丢弃、未知 id 忽略，不因脏数据抛异常）；
  * - MCP 客户端配置 JSON 生成：从现有 `MCP.GET_STATUS` 状态数据（url / port / token）生成
- *   可粘贴到本地代理的 `mcpServers` 配置；不新增数据源。
+ *   可粘贴到本地代理的 `mcpServers` 配置；不新增数据源；
+ * - 1.5.8 Wave 3 MCP Client（REQ-AG-05）：服务器列表结构归一化、表单草稿 ⇄ 载荷转换、
+ *   参数/环境变量文本解析、上限校验与 stdio 二次确认展示行生成（纯函数，可单测）。
  *
  * 检测命令/路径等敏感细节只在主进程维护：渲染层只消费 `{ id, name, installed, version }`
  * 与可选错误文案，不持有任何可执行命令。
  */
 import type { LocalAgentDetection, LocalAgentId } from '../../../../../../shared/types/ai'
+import { AI_MCP_CLIENT_LIMITS } from '../../../../../../shared/constants/ai-tools'
+import type {
+    McpClientServerConfig,
+    McpClientServerInfo,
+    McpClientToolInfo,
+    McpClientTransport
+} from '../../../../../../shared/types/ipc'
 
 /**
  * MCP 只读工具名（主进程 `src/main/mcp/tools.ts` 的 7 个工具；本页仅用于展示，
@@ -257,4 +267,433 @@ export function serializeMcpClientConfig(
 ): string | null {
     const config = buildMcpClientConfig(source, tokenMissingNote)
     return config === null ? null : JSON.stringify(config, null, 2)
+}
+
+/* ============================================================================
+ * 1.5.8 Wave 3：MCP 客户端（外部 MCP 服务器）纯函数
+ * ========================================================================== */
+
+/** MCP 客户端服务器数量上限（与主进程 shared 常量同源） */
+export const MCP_CLIENT_MAX_SERVERS = AI_MCP_CLIENT_LIMITS.maxServers
+
+/** 传输方式下拉选项（顺序即界面顺序） */
+export const MCP_CLIENT_TRANSPORT_OPTIONS: readonly McpClientTransport[] = ['http', 'stdio']
+
+/** 新服务器名称缺省值（transport 区分，便于用户识别） */
+export function defaultMcpClientServerName(transport: McpClientTransport): string {
+    return transport === 'http' ? 'MCP HTTP Server' : 'MCP stdio Server'
+}
+
+/**
+ * MCP 客户端编辑表单草稿（渲染层状态；提交前经 {@link buildMcpClientSavePayload} 转载荷）。
+ *
+ * 环境变量在编辑表单中以文本行展示（`KEY=VALUE`）；列表接口不返回环境变量值，
+ * 编辑已有服务器时只回填键名、值留空（提交时留空项会被忽略 → 主进程保留原值）。
+ */
+export interface McpClientServerDraft {
+    /** 服务器 id（空 = 新增） */
+    id: string
+    name: string
+    transport: McpClientTransport
+    url: string
+    command: string
+    /** 参数文本（每行一个） */
+    argsText: string
+    /** 环境变量文本（每行 `KEY=VALUE`；值为空表示沿用已保存值） */
+    envText: string
+    enabled: boolean
+    trustReadonly: boolean
+}
+
+/** 创建空草稿（指定传输方式） */
+export function createMcpClientServerDraft(
+    transport: McpClientTransport = 'http'
+): McpClientServerDraft {
+    return {
+        id: '',
+        name: defaultMcpClientServerName(transport),
+        transport,
+        url: '',
+        command: '',
+        argsText: '',
+        envText: '',
+        enabled: false,
+        trustReadonly: false
+    }
+}
+
+/** 服务器信息 → 编辑草稿（环境变量只回填键名，值留空） */
+export function draftFromMcpClientServer(server: McpClientServerInfo): McpClientServerDraft {
+    return {
+        id: server.id,
+        name: server.name,
+        transport: server.transport,
+        url: server.url,
+        command: server.command,
+        argsText: server.args.join('\n'),
+        envText: server.envKeys.map((key) => `${key}=`).join('\n'),
+        enabled: server.enabled,
+        trustReadonly: server.trustReadonly
+    }
+}
+
+/** 参数文本解析结果 */
+export type McpClientArgsParseResult =
+    | { ok: true; args: string[] }
+    | { ok: false; errorKey: string; errorParams?: Record<string, string | number> }
+
+/**
+ * 解析 stdio 参数文本（每行一个参数；忽略空行；上限 20 个、每个 ≤256 字符）。
+ */
+export function parseMcpClientArgsText(text: string): McpClientArgsParseResult {
+    const lines = String(text ?? '')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+    if (lines.length > AI_MCP_CLIENT_LIMITS.maxArgs) {
+        return {
+            ok: false,
+            errorKey: 'dialogRenderer.aiAssistant.mcpClientArgsTooMany',
+            errorParams: { max: AI_MCP_CLIENT_LIMITS.maxArgs }
+        }
+    }
+    for (const line of lines) {
+        if (line.length > AI_MCP_CLIENT_LIMITS.maxArgChars) {
+            return {
+                ok: false,
+                errorKey: 'dialogRenderer.aiAssistant.mcpClientArgTooLong',
+                errorParams: { max: AI_MCP_CLIENT_LIMITS.maxArgChars }
+            }
+        }
+    }
+    return { ok: true, args: lines }
+}
+
+/** 环境变量文本解析结果（`values` 只包含值为非空的行） */
+export type McpClientEnvParseResult =
+    | {
+          ok: true
+          env: Record<string, string>
+          /** 只写了键名（值为空）的行：提交时忽略，主进程保留已保存值 */
+          emptyValueKeys: string[]
+      }
+    | { ok: false; errorKey: string; errorParams?: Record<string, string | number> }
+
+/**
+ * 解析 stdio 环境变量文本（每行 `KEY=VALUE`；忽略空行；上限 20 项、键 ≤128、值 ≤1024）。
+ */
+export function parseMcpClientEnvText(text: string): McpClientEnvParseResult {
+    const lines = String(text ?? '')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+    if (lines.length > AI_MCP_CLIENT_LIMITS.maxEnvItems) {
+        return {
+            ok: false,
+            errorKey: 'dialogRenderer.aiAssistant.mcpClientEnvTooMany',
+            errorParams: { max: AI_MCP_CLIENT_LIMITS.maxEnvItems }
+        }
+    }
+    const env: Record<string, string> = {}
+    const emptyValueKeys: string[] = []
+    for (const line of lines) {
+        const separatorIndex = line.indexOf('=')
+        const key = (separatorIndex >= 0 ? line.slice(0, separatorIndex) : line).trim()
+        const value = separatorIndex >= 0 ? line.slice(separatorIndex + 1) : ''
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+            return {
+                ok: false,
+                errorKey: 'dialogRenderer.aiAssistant.mcpClientEnvKeyInvalid',
+                errorParams: { key }
+            }
+        }
+        if (key.length > AI_MCP_CLIENT_LIMITS.maxEnvKeyChars) {
+            return {
+                ok: false,
+                errorKey: 'dialogRenderer.aiAssistant.mcpClientEnvKeyTooLong',
+                errorParams: { max: AI_MCP_CLIENT_LIMITS.maxEnvKeyChars }
+            }
+        }
+        if (value.length > AI_MCP_CLIENT_LIMITS.maxEnvValueChars) {
+            return {
+                ok: false,
+                errorKey: 'dialogRenderer.aiAssistant.mcpClientEnvValueTooLong',
+                errorParams: { key, max: AI_MCP_CLIENT_LIMITS.maxEnvValueChars }
+            }
+        }
+        if (value.length === 0) {
+            emptyValueKeys.push(key)
+            continue
+        }
+        env[key] = value
+    }
+    return { ok: true, env, emptyValueKeys }
+}
+
+/** 表单校验结果 */
+export type McpClientDraftValidation =
+    | {
+          ok: true
+          request: {
+              id?: string
+              name: string
+              transport: McpClientTransport
+              url?: string
+              command?: string
+              args?: string[]
+              env?: Record<string, string>
+              enabled: boolean
+              trustReadonly: boolean
+          }
+          /** 服务端需要保留的环境变量键（值为空的行；提交时省略 env 以保留） */
+          keepExistingEnv: boolean
+      }
+    | { ok: false; errorKey: string; errorParams?: Record<string, string | number> }
+
+/**
+ * 校验表单草稿并构造 `MCP.CLIENT_SAVE` 载荷（纯函数；错误返回 i18n key + 参数）。
+ *
+ * 规则（与主进程校验同口径，提前在 UI 提示）：
+ * - 名称 1~80 字符；HTTP：URL 必填、≤2048、仅 http/https；stdio：命令必填、≤512；
+ * - 参数/环境变量经文本解析；有值环境变量 → 提交 env；全部为空 → 省略 env（保留原值）；
+ * - 新增（id 为空）不传 id（主进程生成）。
+ */
+export function validateMcpClientServerDraft(
+    draft: McpClientServerDraft
+): McpClientDraftValidation {
+    const name = String(draft.name ?? '').trim()
+    if (name.length === 0) {
+        return { ok: false, errorKey: 'dialogRenderer.aiAssistant.mcpClientNameRequired' }
+    }
+    if (name.length > AI_MCP_CLIENT_LIMITS.maxNameChars) {
+        return {
+            ok: false,
+            errorKey: 'dialogRenderer.aiAssistant.mcpClientNameTooLong',
+            errorParams: { max: AI_MCP_CLIENT_LIMITS.maxNameChars }
+        }
+    }
+    if (draft.transport === 'http') {
+        const url = String(draft.url ?? '').trim()
+        if (url.length === 0) {
+            return { ok: false, errorKey: 'dialogRenderer.aiAssistant.mcpClientUrlRequired' }
+        }
+        if (url.length > AI_MCP_CLIENT_LIMITS.maxUrlChars) {
+            return {
+                ok: false,
+                errorKey: 'dialogRenderer.aiAssistant.mcpClientUrlTooLong',
+                errorParams: { max: AI_MCP_CLIENT_LIMITS.maxUrlChars }
+            }
+        }
+        if (!/^https?:\/\//i.test(url)) {
+            return { ok: false, errorKey: 'dialogRenderer.aiAssistant.mcpClientUrlInvalid' }
+        }
+        return {
+            ok: true,
+            request: {
+                ...(draft.id.length > 0 ? { id: draft.id } : {}),
+                name,
+                transport: 'http',
+                url,
+                enabled: draft.enabled,
+                trustReadonly: draft.trustReadonly
+            },
+            keepExistingEnv: false
+        }
+    }
+    // ---------- stdio ----------
+    const command = String(draft.command ?? '').trim()
+    if (command.length === 0) {
+        return { ok: false, errorKey: 'dialogRenderer.aiAssistant.mcpClientCommandRequired' }
+    }
+    if (command.length > AI_MCP_CLIENT_LIMITS.maxCommandChars) {
+        return {
+            ok: false,
+            errorKey: 'dialogRenderer.aiAssistant.mcpClientCommandTooLong',
+            errorParams: { max: AI_MCP_CLIENT_LIMITS.maxCommandChars }
+        }
+    }
+    const argsResult = parseMcpClientArgsText(draft.argsText)
+    if (!argsResult.ok) {
+        return argsResult
+    }
+    const envResult = parseMcpClientEnvText(draft.envText)
+    if (!envResult.ok) {
+        return envResult
+    }
+    const hasEnvValues = Object.keys(envResult.env).length > 0
+    return {
+        ok: true,
+        request: {
+            ...(draft.id.length > 0 ? { id: draft.id } : {}),
+            name,
+            transport: 'stdio',
+            command,
+            args: argsResult.args,
+            ...(hasEnvValues ? { env: envResult.env } : {}),
+            enabled: draft.enabled,
+            trustReadonly: draft.trustReadonly
+        },
+        // 已有服务器且用户只回填了键名（值留空）：省略 env 让主进程保留原值
+        keepExistingEnv: draft.id.length > 0
+    }
+}
+
+/**
+ * 构造 stdio 启用二次确认展示数据（完整命令 + 参数 + 环境变量**键名**，不含值明文）。
+ */
+export interface McpStdioConfirmPreview {
+    /** 完整命令行（命令 + 参数，单行） */
+    commandLine: string
+    /** 参数逐行（便于等宽展示） */
+    args: string[]
+    /** 环境变量键名（值不展示） */
+    envKeys: string[]
+}
+
+/**
+ * 生成 stdio 二次确认展示数据（spawn 前必须展示给用户确认）。
+ *
+ * @param request 待保存载荷中的 stdio 配置（或已保存服务器信息）
+ */
+export function buildMcpStdioConfirmPreview(request: {
+    command: string
+    args: string[]
+    env?: Record<string, string>
+    envKeys?: readonly string[]
+}): McpStdioConfirmPreview {
+    const args = [...request.args]
+    return {
+        commandLine: [request.command, ...args].join(' '),
+        args,
+        envKeys:
+            request.envKeys !== undefined ? [...request.envKeys] : Object.keys(request.env ?? {})
+    }
+}
+
+/** 服务器状态 → i18n 键（设置页状态徽标/测试结果共用） */
+export const MCP_CLIENT_STATUS_LABEL_KEYS: Readonly<Record<string, string>> = {
+    disabled: 'dialogRenderer.aiAssistant.mcpClientStatusDisabled',
+    connected: 'dialogRenderer.aiAssistant.mcpClientStatusConnected',
+    error: 'dialogRenderer.aiAssistant.mcpClientStatusError'
+}
+
+/** 传输方式 → i18n 键 */
+export const MCP_CLIENT_TRANSPORT_LABEL_KEYS: Readonly<Record<McpClientTransport, string>> = {
+    http: 'dialogRenderer.aiAssistant.mcpClientTransportHttp',
+    stdio: 'dialogRenderer.aiAssistant.mcpClientTransportStdio'
+}
+
+/** 运行期结构归一化：MCP.CLIENT_LIST 返回值 → 服务器信息数组（非法项丢弃，不抛异常） */
+export function normalizeMcpClientServers(raw: unknown): McpClientServerInfo[] | null {
+    if (raw === null || raw === undefined || typeof raw !== 'object') {
+        return null
+    }
+    const record = raw as { ok?: unknown; servers?: unknown }
+    if (record.ok !== true || !Array.isArray(record.servers)) {
+        return null
+    }
+    const servers: McpClientServerInfo[] = []
+    for (const item of record.servers) {
+        if (!item || typeof item !== 'object') {
+            continue
+        }
+        const server = item as Record<string, unknown>
+        if (typeof server.id !== 'string' || server.id.length === 0) {
+            continue
+        }
+        if (server.transport !== 'http' && server.transport !== 'stdio') {
+            continue
+        }
+        const tools: McpClientToolInfo[] = []
+        if (Array.isArray(server.tools)) {
+            for (const tool of server.tools) {
+                if (!tool || typeof tool !== 'object') {
+                    continue
+                }
+                const toolRecord = tool as Record<string, unknown>
+                if (typeof toolRecord.name !== 'string' || toolRecord.name.length === 0) {
+                    continue
+                }
+                const schema =
+                    toolRecord.inputSchema !== null && typeof toolRecord.inputSchema === 'object'
+                        ? (toolRecord.inputSchema as Record<string, unknown>)
+                        : {}
+                const properties: Record<string, { type: string; description?: string }> = {}
+                if (
+                    schema.properties !== null &&
+                    typeof schema.properties === 'object' &&
+                    !Array.isArray(schema.properties)
+                ) {
+                    for (const [propertyName, propertyValue] of Object.entries(
+                        schema.properties as Record<string, unknown>
+                    )) {
+                        if (propertyValue && typeof propertyValue === 'object') {
+                            const value = propertyValue as Record<string, unknown>
+                            properties[propertyName] = {
+                                type: typeof value.type === 'string' ? value.type : 'string',
+                                ...(typeof value.description === 'string'
+                                    ? { description: value.description }
+                                    : {})
+                            }
+                        }
+                    }
+                }
+                tools.push({
+                    name: toolRecord.name,
+                    description:
+                        typeof toolRecord.description === 'string' ? toolRecord.description : '',
+                    inputSchema: {
+                        type: 'object',
+                        properties,
+                        required: Array.isArray(schema.required)
+                            ? schema.required.filter(
+                                  (name): name is string => typeof name === 'string'
+                              )
+                            : []
+                    },
+                    permission: toolRecord.permission === 'auto' ? 'auto' : 'approval'
+                })
+            }
+        }
+        servers.push({
+            id: server.id,
+            name: typeof server.name === 'string' ? server.name : server.id,
+            transport: server.transport,
+            url: typeof server.url === 'string' ? server.url : '',
+            command: typeof server.command === 'string' ? server.command : '',
+            args: Array.isArray(server.args)
+                ? server.args.filter((arg): arg is string => typeof arg === 'string')
+                : [],
+            envKeys: Array.isArray(server.envKeys)
+                ? server.envKeys.filter((key): key is string => typeof key === 'string')
+                : [],
+            enabled: server.enabled === true,
+            trustReadonly: server.trustReadonly === true,
+            status:
+                server.status === 'connected' || server.status === 'error'
+                    ? server.status
+                    : 'disabled',
+            toolCount: typeof server.toolCount === 'number' ? server.toolCount : tools.length,
+            tools,
+            ...(typeof server.lastError === 'string' && server.lastError.length > 0
+                ? { lastError: server.lastError }
+                : {})
+        })
+    }
+    return servers
+}
+
+/** 便于单测：草稿 → 主进程配置结构（不校验；仅形状转换） */
+export function draftToServerConfigShape(
+    draft: McpClientServerDraft
+): Partial<McpClientServerConfig> {
+    return {
+        ...(draft.id.length > 0 ? { id: draft.id } : {}),
+        name: draft.name,
+        transport: draft.transport,
+        url: draft.transport === 'http' ? draft.url : '',
+        command: draft.transport === 'stdio' ? draft.command : '',
+        enabled: draft.enabled,
+        trustReadonly: draft.trustReadonly
+    }
 }

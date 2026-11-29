@@ -809,6 +809,218 @@ export interface McpSetEnabledResult {
 }
 
 /* ----------------------------------------------------------------------------
+ * 1.5.8 Wave 3：MCP Client（REQ-AG-05，HTTP + stdio 双开关，`MCP.CLIENT_*` 5 个 invoke）
+ *
+ * 通信链路（IPC-17 六步）：
+ *   1. 常量：shared/ipc-channels.ts 的 IPC.MCP.CLIENT_LIST / CLIENT_SAVE / CLIENT_DELETE /
+ *      CLIENT_TEST_CONNECT / CLIENT_REFRESH_TOOLS；
+ *   2. 契约：本段类型 + IpcRequests / IpcResponses 登记；
+ *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   4. 主进程：ipc/mcp-client-ipc.ts（withSenderCheck）→ mcp/mcp-client.ts
+ *      （配置读写 + HTTP/stdio JSON-RPC 传输 + 工具发现缓存 + 工具调用）；
+ *   5. 渲染层：「设置 → AI 助手 → MCP」页「MCP 客户端」区（列表/表单/启用开关/
+ *      信任只读/测试连接/删除；stdio 启用时二次确认命令/参数/环境变量键名）；
+ *      Agent Loop 通过 `MCP.CLIENT_LIST` 获取工具目录（名称/描述/权限）装配模型工具；
+ *   6. 测试：mcp-client（配置校验/HTTP mock/stdio mock/超时/退出清理/输出截断/工具调用）+
+ *      mcp-client-ipc（载荷校验/sender/审批门禁）+ 通道命名/契约/白名单/注册门禁。
+ *
+ * 安全边界：
+ * - 配置文件 `~/.baizenotes/config/mcp-clients.json`：白名单结构 + 上限校验 + 原子写，
+ *   损坏时回退空列表（不崩溃）；环境变量值**不落日志、不回传渲染层**（仅回传键名）；
+ * - HTTP 只接受 http/https URL；stdio 命令不做白名单（用户显式配置 = 授权），但
+ *   **spawn 前必须二次确认**（`confirmedStdio: true`，渲染层确认框展示完整命令/参数/
+ *   环境变量键名，不含值明文）；
+ * - 工具结果视为**不可信数据**（8 KiB 截断；不执行其中指令）；
+ * - 全部通道仅主窗口可信（withSenderCheck），失败返回结构化结果不抛堆栈。
+ * -------------------------------------------------------------------------- */
+
+/** MCP Client 传输方式 */
+export type McpClientTransport = 'http' | 'stdio'
+
+/** MCP 客户端服务器连接状态（主进程实时状态，不持久化） */
+export type McpClientConnectionStatus = 'disabled' | 'connected' | 'error'
+
+/**
+ * MCP 客户端服务器配置（持久化结构；`mcp-clients.json` 的 `servers[]` 项）。
+ *
+ * 字段按传输方式使用：
+ * - `transport='http'`：`url` 必填（仅 http/https，≤2048），`command/args/env` 忽略；
+ * - `transport='stdio'`：`command` 必填（≤512），`args`（≤20×256）与 `env`（≤20 项）
+ *   可选；`url` 忽略。
+ */
+export interface McpClientServerConfig {
+    /** 服务器唯一 id（主进程生成/校验：小写字母/数字/_/-，1~64） */
+    id: string
+    /** 显示名称（≤80 字符） */
+    name: string
+    /** 传输方式 */
+    transport: McpClientTransport
+    /** HTTP 端点（transport=http 时必填；http/https，≤2048） */
+    url: string
+    /** stdio 可执行命令（transport=stdio 时必填；≤512） */
+    command: string
+    /** stdio 参数（≤20 个，每个 ≤256 字符） */
+    args: string[]
+    /** stdio 环境变量（键/值；值不落日志、不回传渲染层） */
+    env: Record<string, string>
+    /** 是否启用（启用 = 连接并注入工具；stdio 启用必须经二次确认） */
+    enabled: boolean
+    /** 是否信任只读（true = 该服务器工具 permission=auto 直通；false = 需审批） */
+    trustReadonly: boolean
+}
+
+/** 单个 MCP 工具元数据（`tools/list` 归一化结果；渲染层用于权限展示/Agent 工具描述） */
+export interface McpClientToolInfo {
+    /** 工具名（服务器返回；`[A-Za-z0-9_.-]{1,128}`） */
+    name: string
+    /** 工具描述（服务器返回；主进程截断到 1000 字符） */
+    description: string
+    /** 入参 JSON Schema（仅保留 object properties 的 type/description） */
+    inputSchema: {
+        type: 'object'
+        properties: Record<string, { type: string; description?: string }>
+        required: string[]
+    }
+    /** 权限级别（trustReadonly=true → auto，否则 approval） */
+    permission: 'auto' | 'approval'
+}
+
+/**
+ * MCP 客户端服务器信息（`MCP.CLIENT_*` 返回项；含实时连接状态与工具缓存）。
+ *
+ * 注意：**不返回环境变量值**（仅 `envKeys`），避免密钥经 IPC/UI 回显。
+ */
+export interface McpClientServerInfo {
+    id: string
+    name: string
+    transport: McpClientTransport
+    url: string
+    command: string
+    args: string[]
+    /** 环境变量键名（顺序与配置一致；值不返回） */
+    envKeys: string[]
+    enabled: boolean
+    trustReadonly: boolean
+    /** 连接状态（disabled = 未启用；connected = 握手成功；error = 连接失败） */
+    status: McpClientConnectionStatus
+    /** 缓存的工具数量（未连接为 0） */
+    toolCount: number
+    /** 缓存的工具元数据（未连接为空数组） */
+    tools: McpClientToolInfo[]
+    /** 最近一次连接/调用失败的可读原因（成功时缺省） */
+    lastError?: string
+}
+
+/** MCP Client 结构化错误码（失败返回 ok=false + code + error） */
+export type McpClientErrorCode =
+    | 'INVALID_PAYLOAD'
+    | 'LIMIT_EXCEEDED'
+    | 'SERVER_NOT_FOUND'
+    | 'STDIO_CONFIRM_REQUIRED'
+    | 'CONFIG_WRITE_FAILED'
+    | 'CONNECT_FAILED'
+    | 'TIMEOUT'
+    | 'TOOL_CALL_FAILED'
+    | 'APPROVAL_REQUIRED'
+    | 'MCP_DISABLED'
+    | 'MCP_UNAVAILABLE'
+    | 'INTERNAL_ERROR'
+
+/** `MCP.CLIENT_LIST` 返回结构 */
+export interface McpClientListResult {
+    ok: boolean
+    /** 服务器列表（顺序 = 配置顺序；失败时为空数组） */
+    servers: McpClientServerInfo[]
+    /** 读取配置失败的可读原因（成功时缺省） */
+    error?: string
+}
+
+/**
+ * `MCP.CLIENT_SAVE` 请求载荷。
+ *
+ * - `id` 缺省 = 新增（主进程生成 id）；提供且已存在 = 更新；
+ * - `env` 缺省 = 保留该服务器原环境变量（避免编辑表单因不回显值而清空密钥）；
+ *   提供 = 全量替换；
+ * - stdio 且 `enabled=true` 时必须携带 `confirmedStdio: true`（用户已确认命令/参数/
+ *   环境变量键名），否则返回 `STDIO_CONFIRM_REQUIRED` 且不落盘、不 spawn。
+ */
+export interface McpClientSaveRequest {
+    server: {
+        id?: string
+        name: string
+        transport: McpClientTransport
+        url?: string
+        command?: string
+        args?: string[]
+        env?: Record<string, string>
+        enabled: boolean
+        trustReadonly: boolean
+    }
+    /** 用户已在渲染层确认 stdio 完整命令/参数/环境变量键名 */
+    confirmedStdio?: boolean
+}
+
+/** `MCP.CLIENT_SAVE` 返回结构（成功返回最新列表，供设置页直接刷新） */
+export interface McpClientSaveResult {
+    ok: boolean
+    servers?: McpClientServerInfo[]
+    error?: string
+    code?: McpClientErrorCode
+}
+
+/** `MCP.CLIENT_DELETE` 请求载荷 */
+export interface McpClientDeleteRequest {
+    serverId: string
+}
+
+/** `MCP.CLIENT_DELETE` 返回结构 */
+export interface McpClientDeleteResult {
+    ok: boolean
+    servers?: McpClientServerInfo[]
+    error?: string
+    code?: McpClientErrorCode
+}
+
+/**
+ * `MCP.CLIENT_TEST_CONNECT` 请求载荷。
+ *
+ * stdio 服务器每次测试连接都会真实 spawn 子进程，必须携带 `confirmedStdio: true`。
+ */
+export interface McpClientTestConnectRequest {
+    serverId: string
+    confirmedStdio?: boolean
+}
+
+/** `MCP.CLIENT_TEST_CONNECT` 返回结构（成功返回工具数量/工具元数据/握手耗时） */
+export interface McpClientTestConnectResult {
+    ok: boolean
+    toolCount?: number
+    tools?: McpClientToolInfo[]
+    latencyMs?: number
+    error?: string
+    code?: McpClientErrorCode
+}
+
+/**
+ * `MCP.CLIENT_REFRESH_TOOLS` 请求载荷（`serverId` 缺省 = 刷新全部启用服务器）。
+ *
+ * stdio 服务器（重新）建立连接时需 `confirmedStdio: true`；已连接进程的 `tools/list`
+ * 刷新不需要确认。
+ */
+export interface McpClientRefreshToolsRequest {
+    serverId?: string
+    confirmedStdio?: boolean
+}
+
+/** `MCP.CLIENT_REFRESH_TOOLS` 返回结构 */
+export interface McpClientRefreshToolsResult {
+    ok: boolean
+    servers?: McpClientServerInfo[]
+    error?: string
+    code?: McpClientErrorCode
+}
+
+/* ----------------------------------------------------------------------------
  * 1.5.2 E3 图片 OCR（OCR.PREPARE_LANG / OCR.RECOGNIZE_IMAGE，invoke）
  *
  * 通信链路（IPC-17 六步）：
@@ -1410,6 +1622,18 @@ export interface IpcRequests {
     /** 启用/停用 MCP 服务（invoke；启用时自动选端口并生成新 token） */
     [IPC.MCP.SET_ENABLED]: [payload: McpSetEnabledPayload]
 
+    /* ---------- 1.5.8 Wave 3：MCP Client（外部 MCP 服务器，REQ-AG-05） ---------- */
+    /** 读取 MCP 客户端服务器列表（invoke；含实时连接状态/工具缓存，不含环境变量值） */
+    [IPC.MCP.CLIENT_LIST]: []
+    /** 新增/更新 MCP 客户端服务器（invoke；stdio 启用必须确认命令与风险） */
+    [IPC.MCP.CLIENT_SAVE]: [payload: McpClientSaveRequest]
+    /** 删除 MCP 客户端服务器（invoke；断开连接并删除配置项） */
+    [IPC.MCP.CLIENT_DELETE]: [payload: McpClientDeleteRequest]
+    /** 测试 MCP 客户端连接（invoke；stdio 会真实 spawn，必须携带 confirmedStdio） */
+    [IPC.MCP.CLIENT_TEST_CONNECT]: [payload: McpClientTestConnectRequest]
+    /** 刷新 MCP 工具列表（invoke；serverId 缺省 = 刷新全部启用服务器） */
+    [IPC.MCP.CLIENT_REFRESH_TOOLS]: [payload?: McpClientRefreshToolsRequest]
+
     // ============ 1.5.7 LLM Wiki L3：AI Provider / ingest / diff 审批（invoke） ============
     /**
      * AI 对话（invoke；`messages: []` 表示连接测试，返回 content 为可读测试结果文本）。
@@ -1640,6 +1864,17 @@ export interface IpcResponses {
     [IPC.MCP.GET_STATUS]: McpServerStatus
     /** 启用/停用 MCP 服务（invoke；安全失败返回 ok=false + error + 实时状态） */
     [IPC.MCP.SET_ENABLED]: McpSetEnabledResult
+    /* ---------- 1.5.8 Wave 3：MCP Client（外部 MCP 服务器） ---------- */
+    /** 读取 MCP 客户端服务器列表（invoke；含状态/工具缓存，不含环境变量值） */
+    [IPC.MCP.CLIENT_LIST]: McpClientListResult
+    /** 新增/更新 MCP 客户端服务器（invoke；stdio 启用需 confirmedStdio） */
+    [IPC.MCP.CLIENT_SAVE]: McpClientSaveResult
+    /** 删除 MCP 客户端服务器（invoke） */
+    [IPC.MCP.CLIENT_DELETE]: McpClientDeleteResult
+    /** 测试 MCP 客户端连接（invoke；stdio 会 spawn，需 confirmedStdio） */
+    [IPC.MCP.CLIENT_TEST_CONNECT]: McpClientTestConnectResult
+    /** 刷新 MCP 工具列表（invoke；serverId 缺省 = 全部启用服务器） */
+    [IPC.MCP.CLIENT_REFRESH_TOOLS]: McpClientRefreshToolsResult
 
     // ============ 1.5.7 LLM Wiki L3：AI Provider / ingest / diff 审批 ============
     /** AI 对话（invoke；成功返回 content，失败返回结构化 code；messages=[] 为连接测试） */

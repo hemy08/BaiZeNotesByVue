@@ -22,9 +22,17 @@ import {
     AI_AGENT_MAX_DUPLICATE_CALLS,
     AI_AGENT_MAX_STEPS,
     AI_AGENT_MAX_TOOL_CALLS_PER_STEP,
+    AI_AGENT_MCP_TOOLS_MAX,
     AI_AGENT_STEP_TIMEOUT_MS,
+    AI_AGENT_TOOL_DEFINITIONS_MAX,
     AI_AGENT_TOTAL_TIMEOUT_MS,
     AI_EXEC_TOOLS,
+    AI_MCP_CLIENT_LIMITS,
+    AI_PLUGIN_FILE_BRIDGE_TOOLS,
+    AI_PLUGIN_FILE_TOOL_COUNT,
+    AI_PLUGIN_FILE_TOOLS,
+    AI_PLUGIN_TOOL_COUNT,
+    AI_PLUGIN_TOOLS,
     AI_READ_TOOLS,
     AI_TOOL_COUNT,
     AI_TOOL_CURRENT_DOCUMENT_TARGET,
@@ -37,6 +45,7 @@ import {
     AI_TOOL_WRITE_OLD_TEXT_MAX_CHARS,
     AI_WRITE_TOOLS,
     buildCreatePageContent,
+    buildMcpAgentToolId,
     buildWikiAppendContent,
     getAiToolById,
     getAllToolIds,
@@ -45,11 +54,15 @@ import {
     getWriteToolIds,
     isAiToolId,
     isEditorOnlyWriteTool,
+    isMcpAgentToolId,
+    isPluginToolId,
     isReadOnlyAutoTool,
     isTerminalExecTool,
     isWriteApprovalTool,
-    normalizeInsertPosition
+    normalizeInsertPosition,
+    parseMcpAgentToolId
 } from '../../src/shared/constants/ai-tools'
+import { PLUGIN_TOOL_RUNNER_DEFINITIONS } from '../../src/shared/utils/plugin-tool-runner'
 import { translate } from '../../src/shared/i18n'
 
 /** Wave 1 首批只读工具 id（与需求 REQ-AG-02 的 10 个一一对应） */
@@ -76,6 +89,36 @@ const EXPECTED_WRITE_TOOL_IDS = [
 
 /** Wave 2 执行类工具 id */
 const EXPECTED_EXEC_TOOL_IDS = ['run_terminal_command'] as const
+
+/** Wave 3 插件 P0 纯计算工具 id（与 runner 元数据顺序一致） */
+const EXPECTED_PLUGIN_TOOL_IDS = [
+    'plugin.json-format',
+    'plugin.sql-format',
+    'plugin.csv-to-html',
+    'plugin.text-fullwidth',
+    'plugin.text-case',
+    'plugin.line-sort',
+    'plugin.url-encode',
+    'plugin.base64',
+    'plugin.hex',
+    'plugin.timestamp',
+    'plugin.hash',
+    'plugin.uuid',
+    'plugin.radix',
+    'plugin.text-stats',
+    'plugin.regex-test'
+] as const
+
+/** Wave 3 插件 P1 文件工具 id（渲染层执行桥） */
+const EXPECTED_PLUGIN_FILE_TOOL_IDS = [
+    'plugin-file.encrypt',
+    'plugin-file.decrypt',
+    'plugin-file.image-compress',
+    'plugin-file.image-convert'
+] as const
+
+/** Wave 3 hidden 文件桥工具 id（模型不可见） */
+const EXPECTED_HIDDEN_BRIDGE_TOOL_IDS = ['plugin-file.read', 'plugin-file.write'] as const
 
 /** 断言 key 在指定语言词典可解析（不用 zh 回退，防英文缺键） */
 function expectTranslated(key: string, locale: 'zh-CN' | 'en-US'): string {
@@ -181,24 +224,137 @@ describe('AI 工具注册表：执行类工具（Wave 2，confirm）', () => {
     })
 })
 
+describe('AI 工具注册表：插件工具（Wave 3，REQ-AG-07）', () => {
+    it('AI_PLUGIN_TOOLS 恰好 15 个，id/顺序与 runner 元数据一致且均为只读直通', () => {
+        expect(AI_PLUGIN_TOOL_COUNT).toBe(15)
+        expect(AI_PLUGIN_TOOLS.map((tool) => tool.id)).toEqual([...EXPECTED_PLUGIN_TOOL_IDS])
+        expect(PLUGIN_TOOL_RUNNER_DEFINITIONS.map((definition) => definition.id)).toEqual([
+            ...EXPECTED_PLUGIN_TOOL_IDS
+        ])
+        for (const tool of AI_PLUGIN_TOOLS) {
+            expect(tool.category, tool.id).toBe('read')
+            expect(tool.permission, tool.id).toBe('auto')
+            expect(isReadOnlyAutoTool(tool.id), tool.id).toBe(true)
+            expect(isPluginToolId(tool.id), tool.id).toBe(true)
+        }
+    })
+
+    it('AI_PLUGIN_FILE_TOOLS 恰好 4 个（渲染层执行桥 + 审批），hidden 桥工具不在模型可见列表', () => {
+        expect(AI_PLUGIN_FILE_TOOL_COUNT).toBe(4)
+        expect(AI_PLUGIN_FILE_TOOLS.map((tool) => tool.id)).toEqual([
+            ...EXPECTED_PLUGIN_FILE_TOOL_IDS
+        ])
+        for (const tool of AI_PLUGIN_FILE_TOOLS) {
+            expect(tool.category, tool.id).toBe('write')
+            expect(tool.permission, tool.id).toBe('approval')
+            expect(tool.hidden, tool.id).toBeUndefined()
+        }
+        // hidden 桥工具：注册表可查（执行器/渲染层桥使用）但不进入模型工具列表
+        expect(AI_PLUGIN_FILE_BRIDGE_TOOLS.map((tool) => tool.id)).toEqual([
+            ...EXPECTED_HIDDEN_BRIDGE_TOOL_IDS
+        ])
+        for (const toolId of EXPECTED_HIDDEN_BRIDGE_TOOL_IDS) {
+            const definition = getAiToolById(toolId)
+            expect(definition, toolId).toBeDefined()
+            expect(definition?.hidden, toolId).toBe(true)
+            expect(
+                AI_TOOL_DEFINITIONS.some((tool) => tool.id === toolId),
+                toolId
+            ).toBe(false)
+        }
+    })
+
+    it('插件工具入参属性 i18n key 在中英词典均可解析（模型描述与轨迹 UI 共用）', () => {
+        for (const tool of [...AI_PLUGIN_TOOLS, ...AI_PLUGIN_FILE_TOOLS]) {
+            expectTranslated(tool.nameKey, 'zh-CN')
+            expectTranslated(tool.nameKey, 'en-US')
+            expectTranslated(tool.descriptionKey, 'zh-CN')
+            expectTranslated(tool.descriptionKey, 'en-US')
+            for (const property of Object.values(tool.inputSchema.properties)) {
+                expectTranslated(property.descriptionKey, 'zh-CN')
+                expectTranslated(property.descriptionKey, 'en-US')
+            }
+        }
+    })
+})
+
+describe('AI 工具注册表：MCP 动态工具 id（Wave 3，REQ-AG-05）', () => {
+    it('buildMcpAgentToolId / parseMcpAgentToolId / isMcpAgentToolId 双向一致', () => {
+        const toolId = buildMcpAgentToolId('srv-abc_1', 'read_file')
+        expect(toolId).toBe('mcp:srv-abc_1:read_file')
+        expect(parseMcpAgentToolId(toolId)).toEqual({
+            serverId: 'srv-abc_1',
+            toolName: 'read_file'
+        })
+        expect(isMcpAgentToolId(toolId)).toBe(true)
+    })
+
+    it('非法形态拒绝：缺前缀/缺冒号/非法 serverId/非法工具名/非字符串', () => {
+        expect(parseMcpAgentToolId('read_file')).toBeNull()
+        expect(parseMcpAgentToolId('mcp:')).toBeNull()
+        expect(parseMcpAgentToolId('mcp:srv')).toBeNull()
+        expect(parseMcpAgentToolId('mcp:srv:')).toBeNull()
+        expect(parseMcpAgentToolId('mcp:SRV:tool')).toBeNull()
+        expect(parseMcpAgentToolId('mcp:srv:tool name')).toBeNull()
+        expect(parseMcpAgentToolId(`mcp:srv:${'a'.repeat(129)}`)).toBeNull()
+        expect(parseMcpAgentToolId(undefined)).toBeNull()
+        expect(isMcpAgentToolId('plugin.json-format')).toBe(false)
+    })
+
+    it('MCP Client 上限口径（服务器 20 / 名称 80 / URL 2048 / 命令 512 / 参数 20×256 / env 20 / 结果 8 KiB）', () => {
+        expect(AI_MCP_CLIENT_LIMITS.maxServers).toBe(20)
+        expect(AI_MCP_CLIENT_LIMITS.maxNameChars).toBe(80)
+        expect(AI_MCP_CLIENT_LIMITS.maxUrlChars).toBe(2048)
+        expect(AI_MCP_CLIENT_LIMITS.maxCommandChars).toBe(512)
+        expect(AI_MCP_CLIENT_LIMITS.maxArgs).toBe(20)
+        expect(AI_MCP_CLIENT_LIMITS.maxArgChars).toBe(256)
+        expect(AI_MCP_CLIENT_LIMITS.maxEnvItems).toBe(20)
+        expect(AI_MCP_CLIENT_LIMITS.initTimeoutMs).toBe(15_000)
+        expect(AI_MCP_CLIENT_LIMITS.toolCallTimeoutMs).toBe(60_000)
+        expect(AI_MCP_CLIENT_LIMITS.toolResultMaxBytes).toBe(8 * 1024)
+        // Wave 3 工具数量扩容：内置/插件 + MCP 动态工具总上限 64，MCP 单轮 24
+        expect(AI_AGENT_TOOL_DEFINITIONS_MAX).toBe(64)
+        expect(AI_AGENT_MCP_TOOLS_MAX).toBe(24)
+    })
+})
+
 describe('AI 工具注册表：全局不变量', () => {
-    it('全部工具 = 只读 10 + 写 4 + 执行 1；id 全局唯一', () => {
-        expect(AI_TOOL_TOTAL_COUNT).toBe(15)
-        expect(AI_TOOL_DEFINITIONS).toHaveLength(15)
+    it('全部工具 = 只读 10 + 插件 P0 15 + 写 4 + 执行 1 + 插件文件 4；id 全局唯一', () => {
+        expect(AI_TOOL_TOTAL_COUNT).toBe(34)
+        expect(AI_TOOL_DEFINITIONS).toHaveLength(34)
         const ids = AI_TOOL_DEFINITIONS.map((tool) => tool.id)
         expect(new Set(ids).size).toBe(ids.length)
         expect(getAllToolIds()).toEqual(ids)
         expect(ids).toEqual([
             ...EXPECTED_READ_TOOL_IDS,
+            ...EXPECTED_PLUGIN_TOOL_IDS,
             ...EXPECTED_WRITE_TOOL_IDS,
-            ...EXPECTED_EXEC_TOOL_IDS
+            ...EXPECTED_EXEC_TOOL_IDS,
+            ...EXPECTED_PLUGIN_FILE_TOOL_IDS
         ])
     })
 
-    it('工具 id 全局唯一、nameKey/descriptionKey 唯一且带 editorUi.aiAgent.tools 前缀', () => {
+    it('工具 id 全局唯一、nameKey/descriptionKey 唯一且 i18n 前缀按工具类型正确', () => {
         const keys = AI_TOOL_DEFINITIONS.flatMap((tool) => [tool.nameKey, tool.descriptionKey])
         expect(new Set(keys).size).toBe(keys.length)
         for (const tool of AI_TOOL_DEFINITIONS) {
+            if (tool.id.startsWith('plugin-file.')) {
+                const camelKey = tool.id
+                    .slice('plugin-file.'.length)
+                    .replace(/-([a-z])/g, (_match, char: string) => char.toUpperCase())
+                expect(tool.nameKey).toBe(`editorUi.aiAgent.pluginFile.${camelKey}.name`)
+                expect(tool.descriptionKey).toBe(
+                    `editorUi.aiAgent.pluginFile.${camelKey}.description`
+                )
+                continue
+            }
+            if (tool.id.startsWith('plugin.')) {
+                expect(tool.nameKey).toMatch(/^editorUi\.aiAgent\.pluginTools\.[A-Za-z0-9]+\.name$/)
+                expect(tool.descriptionKey).toMatch(
+                    /^editorUi\.aiAgent\.pluginTools\.[A-Za-z0-9]+\.description$/
+                )
+                continue
+            }
             expect(tool.nameKey).toBe(`editorUi.aiAgent.tools.${tool.id}.name`)
             expect(tool.descriptionKey).toBe(`editorUi.aiAgent.tools.${tool.id}.description`)
         }
@@ -281,23 +437,30 @@ describe('AI 工具注册表：查询函数', () => {
         expect(getAiToolById(123)).toBeUndefined()
     })
 
-    it('isAiToolId 仅对已登记 id 返回 true（含 Wave 2 写/执行类工具）', () => {
+    it('isAiToolId 仅对已登记 id 返回 true（含 Wave 2 写/执行类 + Wave 3 插件工具）', () => {
         for (const id of [
             ...EXPECTED_READ_TOOL_IDS,
             ...EXPECTED_WRITE_TOOL_IDS,
-            ...EXPECTED_EXEC_TOOL_IDS
+            ...EXPECTED_EXEC_TOOL_IDS,
+            ...EXPECTED_PLUGIN_TOOL_IDS,
+            ...EXPECTED_PLUGIN_FILE_TOOL_IDS,
+            ...EXPECTED_HIDDEN_BRIDGE_TOOL_IDS
         ]) {
-            expect(isAiToolId(id)).toBe(true)
+            expect(isAiToolId(id), id).toBe(true)
         }
         expect(isAiToolId('unknown_tool')).toBe(false)
         expect(isAiToolId(null)).toBe(false)
     })
 
-    it('isReadOnlyAutoTool：只读工具 true；写工具/执行类/未知 false', () => {
-        for (const id of EXPECTED_READ_TOOL_IDS) {
-            expect(isReadOnlyAutoTool(id)).toBe(true)
+    it('isReadOnlyAutoTool：内置只读 + 插件 P0 工具 true；写工具/执行类/未知 false', () => {
+        for (const id of [...EXPECTED_READ_TOOL_IDS, ...EXPECTED_PLUGIN_TOOL_IDS]) {
+            expect(isReadOnlyAutoTool(id), id).toBe(true)
         }
-        for (const id of [...EXPECTED_WRITE_TOOL_IDS, ...EXPECTED_EXEC_TOOL_IDS]) {
+        for (const id of [
+            ...EXPECTED_WRITE_TOOL_IDS,
+            ...EXPECTED_EXEC_TOOL_IDS,
+            ...EXPECTED_PLUGIN_FILE_TOOL_IDS
+        ]) {
             expect(isReadOnlyAutoTool(id), id).toBe(false)
         }
         expect(isReadOnlyAutoTool('delete_file')).toBe(false)

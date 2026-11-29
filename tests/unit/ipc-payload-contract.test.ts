@@ -5,7 +5,7 @@
  * 与「通道真源 + preload 白名单 + 主进程注册点」保持双向一致，防止后续新增/删除通道时
  * 契约静默漂移。全部为纯文件级静态扫描（fs 读源码 + 正则解析，不 import 运行时模块）：
  *
- * 1. IpcRequests 键集合 == preload ALLOWED_RENDERER_SEND_CHANNELS（103，双向）；
+ * 1. IpcRequests 键集合 == preload ALLOWED_RENDERER_SEND_CHANNELS（108，双向）；
  * 2. IpcEvents 键集合 == preload ALLOWED_RENDERER_RECEIVE_CHANNELS（30，双向）；
  * 3. IpcResponses 键集合 == IpcRequests ∩ 主进程 registerHandleOnce 注册通道（70）；
  * 4. IpcEvents 的每个通道在主进程都有真实发送点（webContents.send / sendToMainWindow /
@@ -322,18 +322,18 @@ describe('IPC 载荷契约：请求/响应（渲染层 → 主进程）', () => 
         expect(ALL_CHANNEL_VALUES.size).toBe(IPC_ENTRIES.length)
     })
 
-    it('IpcRequests 键集合应与 preload send/invoke 白名单完全一致（103 个，双向）', () => {
-        expect(SEND_WHITELIST.size).toBe(103)
-        expect(REQUEST_KEYS.size).toBe(103)
+    it('IpcRequests 键集合应与 preload send/invoke 白名单完全一致（108 个，双向）', () => {
+        expect(SEND_WHITELIST.size).toBe(108)
+        expect(REQUEST_KEYS.size).toBe(108)
         expect(diff(SEND_WHITELIST, REQUEST_KEYS)).toEqual([])
     })
 
-    it('IpcResponses 键集合应等于「invoke 注册通道 ∩ send 白名单」（70 个）', () => {
+    it('IpcResponses 键集合应等于「invoke 注册通道 ∩ send 白名单」（75 个）', () => {
         const invokeInWhitelist = new Set(
             [...MAIN_INVOKE_CHANNELS].filter((channel) => SEND_WHITELIST.has(channel))
         )
-        expect(invokeInWhitelist.size).toBe(70)
-        expect(RESPONSE_KEYS.size).toBe(70)
+        expect(invokeInWhitelist.size).toBe(75)
+        expect(RESPONSE_KEYS.size).toBe(75)
         expect(diff(invokeInWhitelist, RESPONSE_KEYS)).toEqual([])
     })
 

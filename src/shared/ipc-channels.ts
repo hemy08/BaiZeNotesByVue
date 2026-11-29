@@ -308,9 +308,18 @@ export const IPC = {
     // 索引/搜索服务（实施计划 §4.6.3：contextBridge 仅用于状态/开关，不作为 Agent 入口）。
     // 安全口径：两个通道均为 invoke + 仅主窗口可信调用（withSenderCheck）；
     // GET_STATUS 返回的 token 仅主窗口可读，且 token 不落盘（每次启用随机生成）。
+    // 1.5.8 Wave 3（REQ-AG-05）追加 MCP Client 5 个 invoke 通道（外部 MCP 服务器：
+    // 列表/保存/删除/测试连接/刷新工具）——配置落 `~/.baizenotes/config/mcp-clients.json`，
+    // HTTP 仅 http/https；stdio 默认关闭且 spawn 前必须二次确认（confirmedStdio）；
+    // 工具结果视为不可信数据（8 KiB 截断），工具调用仍需审批（trustReadonly=true 除外）。
     MCP: {
         GET_STATUS: 'baize:mcp:get-status',
-        SET_ENABLED: 'baize:mcp:set-enabled'
+        SET_ENABLED: 'baize:mcp:set-enabled',
+        CLIENT_LIST: 'baize:mcp:client-list',
+        CLIENT_SAVE: 'baize:mcp:client-save',
+        CLIENT_DELETE: 'baize:mcp:client-delete',
+        CLIENT_TEST_CONNECT: 'baize:mcp:client-test-connect',
+        CLIENT_REFRESH_TOOLS: 'baize:mcp:client-refresh-tools'
     } as const,
 
     // ============ 1.5.7 LLM Wiki L3：AI Provider（本地 + 远程 BYOK，domain=ai） ============

@@ -783,7 +783,11 @@ export default {
             timeout: '任务超时（{seconds} 秒），已停止',
             canceled: '已停止本次任务',
             duplicate: '检测到重复调用同一工具且参数相同（超过 {max} 次），已停止',
-            fallback: '当前模型不支持工具调用，已降级为普通对话'
+            fallback: '当前模型不支持工具调用，已降级为普通对话',
+            /** 1.5.8 Wave 3：建议模式（REQ-AG-06） */
+            fallbackMode:
+                '当前模型不支持原生工具调用，已使用「建议-确认」模式（每轮最多 1 个工具，需你确认后执行）。',
+            fallbackRoundsLimit: '建议模式最多 {max} 轮，本次任务已停止'
         },
         /**
          * 1.5.8 Wave 2：审批矩阵文案（写工具 diff 审批 / 执行类命令确认）。
@@ -845,6 +849,176 @@ export default {
             invalidCommand: '命令不能为空且长度不超过 {max} 个字符。'
         },
         /**
+         * 1.5.8 Wave 3：插件工具执行桥（REQ-AG-07）——P0 15 项纯计算工具的名称/描述与
+         * 入参描述（模型工具描述与轨迹 UI 共用；key 由 `plugin-tool-runner.ts` 元数据引用）。
+         */
+        pluginTools: {
+            common: {
+                textDescription: '要处理的文本内容',
+                delimiterDescription: 'CSV 分隔符（单个字符，缺省逗号）',
+                hasHeaderDescription: '首行是否为表头（缺省 true）',
+                orderDescription: '排序方向：asc 升序（缺省）/ desc 降序',
+                uniqueDescription: '是否去重（缺省 false，保留首次出现的行）',
+                caseSensitiveDescription: '是否区分大小写（缺省 true）',
+                trimDescription: '是否先去除每行首尾空白（缺省 false）',
+                urlSafeDescription: '是否使用 URL 安全 Base64（- 与 _ 替代 + 与 /）',
+                separatorDescription: '十六进制字节分隔方式：none 无分隔（缺省）/ space 空格',
+                valueDescription: '要转换的时间戳（Unix 秒或毫秒）或日期文本',
+                unitOptionalDescription: '单位：s 秒 / ms 毫秒（缺省按数值长度自动判断）',
+                formatDescription: '输出格式：iso ISO 字符串（缺省）/ local 本地时间',
+                countDescription: '生成数量（1~50，缺省 1）',
+                uppercaseDescription: '是否输出大写（缺省 false）',
+                bracesDescription: '是否用大括号包裹（缺省 false）',
+                numericValueDescription: '待转换的数值（可带负号）',
+                fromBaseDescription: '源进制（2~36，缺省 10）',
+                toBaseDescription: '目标进制（2~36，缺省 16）',
+                patternDescription: '正则表达式（不含首尾斜杠）',
+                regexInputDescription: '用于匹配/替换的输入文本',
+                flagsDescription: '正则标志（g/i/m/s/u/y，缺省 g）',
+                replacementDescription: '替换文本（支持 $1 等捕获组引用；replace 模式使用）'
+            },
+            jsonFormat: {
+                name: 'JSON 格式化',
+                description: '格式化（2 空格缩进）、压缩或校验 JSON 文本；解析失败会给出错误位置',
+                modeDescription: '模式：format 格式化（缺省）/ minify 压缩 / validate 仅校验'
+            },
+            sqlFormat: {
+                name: 'SQL 格式化',
+                description: 'SQL 关键字大写并按主要子句换行缩进（简单格式化，不改变语义）',
+                modeDescription: '模式：format 格式化（缺省）/ uppercase 仅关键字大写'
+            },
+            csvToHtml: {
+                name: 'CSV 转 HTML 表格',
+                description: '把 CSV 文本转换为 HTML 表格（支持引号包裹与 HTML 转义）'
+            },
+            textFullwidth: {
+                name: '全角/半角转换',
+                description: '文本全角与半角互换（ASCII 可见字符与空格）',
+                modeDescription: '模式：to-fullwidth 转全角（缺省）/ to-halfwidth 转半角'
+            },
+            textCase: {
+                name: '文本大小写转换',
+                description: '文本大写/小写/单词首字母大写/句首字母大写',
+                modeDescription:
+                    '模式：upper 大写（缺省）/ lower 小写 / title 单词首字母 / sentence 句首字母'
+            },
+            lineSort: {
+                name: '行排序去重',
+                description: '按行排序与去重，支持升降序、大小写敏感与行首尾空白处理'
+            },
+            urlEncode: {
+                name: 'URL 编码解码',
+                description: 'URL 百分号编码或解码（encodeURIComponent / encodeURI）',
+                modeDescription: '模式：encode 编码（缺省）/ decode 解码',
+                componentDescription: '是否按 URI 组件编码（缺省 true；false 使用 encodeURI）'
+            },
+            base64: {
+                name: 'Base64 编解码',
+                description: 'UTF-8 文本与 Base64 互转，支持 URL 安全字母表',
+                modeDescription: '模式：encode 编码（缺省）/ decode 解码'
+            },
+            hex: {
+                name: '文本 Hex 编解码',
+                description: 'UTF-8 文本与十六进制互转（编码可空格分隔）',
+                modeDescription: '模式：encode 编码（缺省）/ decode 解码'
+            },
+            timestamp: {
+                name: '时间戳转换',
+                description: 'Unix 时间戳与日期文本互转（ISO / 本地时间）',
+                directionDescription:
+                    '方向：to-date 时间戳转日期（缺省）/ to-timestamp 日期转时间戳'
+            },
+            hash: {
+                name: '哈希计算',
+                description: '计算文本的 MD5 / SHA-1 / SHA-256 摘要（主进程 Node crypto 执行）',
+                algorithmDescription: '算法：md5 / sha1 / sha256（缺省 sha256）',
+                encodingDescription: '输出编码：hex 十六进制（缺省）/ base64'
+            },
+            uuid: {
+                name: 'UUID 生成',
+                description: '生成 UUID v4（1~50 个，可大写/大括号包裹）'
+            },
+            radix: {
+                name: '进制转换',
+                description: '任意进制（2~36）整数转换，支持大整数（BigInt 语义）'
+            },
+            textStats: {
+                name: '文本统计',
+                description: '统计字符数、行数、词数、中文字符数、字节数与最长行长度（JSON 输出）'
+            },
+            regexTest: {
+                name: '正则测试',
+                description: '正则匹配测试 / 提取匹配项 / 文本替换',
+                modeDescription: '模式：test 测试（缺省）/ match 提取匹配 / replace 替换'
+            }
+        },
+        /**
+         * 1.5.8 Wave 3：P1 插件文件工具（渲染层执行桥）的模型描述与审批展示文案。
+         */
+        pluginFile: {
+            common: {
+                pathDescription: '输入文件路径（工作区相对路径）',
+                outputPathDescription: '输出文件路径（工作区相对路径；raw/ 禁止写入）',
+                passphraseDescription: '加密/解密口令（审批框只显示掩码，不写入日志）',
+                imageFormatDescription: '输出图片格式：png / jpeg / webp',
+                qualityDescription: '输出质量 0.05~1（jpeg/webp 生效，缺省 0.82）',
+                maxWidthDescription: '最大宽度（像素；缺省 1280，0 = 不缩放）',
+                dataBase64Description: '文件内容（Base64；文件桥内部使用）'
+            },
+            encrypt: {
+                name: '加密文本文件',
+                description: '用口令（AES-GCM + PBKDF2）加密工作区内文本文件并写出加密文件',
+                passphraseDescription: '加密口令（不会写入日志）'
+            },
+            decrypt: {
+                name: '解密文本文件',
+                description: '用口令解密白泽加密文件并写出明文文件',
+                passphraseDescription: '解密口令（不会写入日志）'
+            },
+            imageCompress: {
+                name: '图片压缩',
+                description: '按最大宽度与质量压缩工作区内图片（jpeg/webp 有损，png 仅缩放）'
+            },
+            imageConvert: {
+                name: '图片格式转换',
+                description: '把工作区内图片转换为 png / jpeg / webp 格式'
+            },
+            bridgeRead: {
+                name: '文件读取桥（内部）',
+                description: '渲染层 P1 文件工具内部使用的只读桥：读取工作区文件为 Base64'
+            },
+            bridgeWrite: {
+                name: '文件写入桥（内部）',
+                description: '渲染层 P1 文件工具内部使用的写入桥：原子写工作区文件（raw/ 禁止）'
+            }
+        },
+        /**
+         * 1.5.8 Wave 3：外部工具确认框（MCP 工具审批 / 插件文件工具审批 / 建议模式确认）。
+         */
+        externalConfirm: {
+            mcpTitle: 'AI 请求调用 MCP 工具',
+            fileTitle: 'AI 请求处理文件',
+            suggestionTitle: 'AI 建议调用工具',
+            toolLabel: '工具',
+            serverLabel: 'MCP 服务器：{server}',
+            paramsLabel: '参数：{params}',
+            inputFileLabel: '输入文件：{path}',
+            outputFileLabel: '输出文件：{path}',
+            passphraseMasked: '口令：******（已隐藏）',
+            imageOptionsLabel: '图片参数：{options}',
+            mcpWarning:
+                '该工具由外部 MCP 服务器提供，返回内容属于不可信数据；请确认服务器可信后再执行。',
+            fileWarning:
+                '文件处理将在本机进行；输出路径必须在当前工作区内，raw/ 目录禁止写入。请确认路径无误。',
+            suggestionWarning:
+                '当前模型不支持原生工具调用，此调用由模型以 JSON 建议给出，执行前请确认参数可信。',
+            confirm: '调用',
+            cancel: '取消',
+            unavailable: '当前界面无法发起外部工具确认，已取消本次调用。',
+            fileExecutorUnavailable:
+                '文件处理能力不可用（当前环境缺少 WebCrypto/canvas），未做任何修改。'
+        },
+        /**
          * 1.5.8 Wave 2：AI 操作历史与回滚（D1 差异化）。
          * 入口在 AI 面板头部；列表来自主进程脱敏审计日志，撤销恢复写前快照/删除新建文件。
          */
@@ -877,7 +1051,9 @@ export default {
         error: {
             requestFailed: 'AI 请求失败，请稍后重试',
             executeFailed: '工具执行失败：{error}',
-            noContent: 'AI 未返回内容，请稍后重试'
+            noContent: 'AI 未返回内容，请稍后重试',
+            /** 1.5.8 Wave 3：建议模式解析到不存在的工具（回填模型，不中断） */
+            fallbackToolMissing: '工具「{tool}」不存在或当前不可用，请从工具清单中选择其它工具。'
         }
     },
     /**

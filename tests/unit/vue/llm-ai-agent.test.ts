@@ -26,7 +26,11 @@ import {
     type LlmAiAgentTimers
 } from '../../../src/renderer/src/components/llm-wiki/llm-ai-agent'
 import { IPC } from '../../../src/shared/ipc-channels'
-import { AI_READ_TOOLS } from '../../../src/shared/constants/ai-tools'
+import {
+    AI_PLUGIN_TOOLS,
+    AI_READ_TOOLS,
+    AI_TOOL_DEFINITIONS
+} from '../../../src/shared/constants/ai-tools'
 import { t } from '../../../src/renderer/src/common/i18n'
 
 /** 一条用户消息 */
@@ -483,9 +487,16 @@ describe('Agent Loop：重复调用与降级/错误', () => {
             true
         )
         const chatCall = calls.find((call) => call.channel === IPC.AI.CHAT)!
-        const messages = chatCall.payload.messages as Array<{ role: string }>
+        const messages = chatCall.payload.messages as Array<{ role: string; content: string }>
+        // 1.5.8 Wave 3：降级为「建议-确认」模式 → 首条为系统提示（注入工具清单 + JSON 调用格式），
+        // 其余只保留 user/assistant 文本历史（工具结果不可信，不进入降级对话）
+        expect(messages[0].role).toBe('system')
+        expect(messages[0].content).toContain('{"tool"')
+        expect(messages[0].content).toContain('read_file')
         expect(
-            messages.every((message) => message.role === 'user' || message.role === 'assistant')
+            messages
+                .slice(1)
+                .every((message) => message.role === 'user' || message.role === 'assistant')
         ).toBe(true)
         // 降级只把文件名作为上下文标题，不发送绝对路径
         expect(JSON.stringify(chatCall.payload.context)).not.toContain('C:\\\\workspace')
@@ -589,10 +600,12 @@ describe('Agent Loop：重复调用与降级/错误', () => {
 })
 
 describe('Agent Loop：工具描述与参数辅助', () => {
-    it('buildReadToolDefinitions 按注册表生成 10 个工具描述（i18n 已解析 + schema）', () => {
+    it('buildReadToolDefinitions 按注册表生成只读类工具描述（内置 10 + 插件 P0 15）', () => {
         const tools = buildReadToolDefinitions()
-        expect(tools).toHaveLength(10)
-        expect(tools.map((tool) => tool.name)).toEqual(AI_READ_TOOLS.map((tool) => tool.id))
+        expect(tools).toHaveLength(25)
+        expect(tools.map((tool) => tool.name)).toEqual(
+            [...AI_READ_TOOLS, ...AI_PLUGIN_TOOLS].map((tool) => tool.id)
+        )
         for (const tool of tools) {
             expect(tool.description.length).toBeGreaterThan(0)
             expect(tool.description).not.toContain('editorUi.aiAgent')
@@ -607,15 +620,18 @@ describe('Agent Loop：工具描述与参数辅助', () => {
         expect(String(readFile.parameters.properties.path.description)).toContain('相对路径')
     })
 
-    it('buildToolDefinitions 缺省生成全部 15 个工具描述（只读 + 写 + 执行）', () => {
+    it('buildToolDefinitions 缺省生成全部 34 个工具描述（只读 + 插件 + 写 + 执行 + 文件工具）', () => {
         const tools = buildToolDefinitions()
-        expect(tools).toHaveLength(15)
+        expect(tools).toHaveLength(34)
+        expect(tools.map((tool) => tool.name)).toEqual(AI_TOOL_DEFINITIONS.map((tool) => tool.id))
         const names = tools.map((tool) => tool.name)
         expect(names).toContain('write_file')
         expect(names).toContain('create_page')
         expect(names).toContain('apply_edit')
         expect(names).toContain('insert_generated')
         expect(names).toContain('run_terminal_command')
+        expect(names).toContain('plugin.json-format')
+        expect(names).toContain('plugin-file.image-compress')
         for (const tool of tools) {
             expect(tool.description).not.toContain('editorUi.aiAgent')
             expect(tool.parameters.type).toBe('object')

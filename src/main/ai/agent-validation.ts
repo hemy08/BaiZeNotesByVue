@@ -19,7 +19,8 @@ import {
     AI_AGENT_TOOL_DEFINITIONS_MAX,
     AI_TOOL_CALL_ARGUMENTS_MAX_CHARS,
     AI_TOOL_DESCRIPTION_MAX_CHARS,
-    getAiToolById
+    getAiToolById,
+    isMcpAgentToolId
 } from '../../shared/constants/ai-tools'
 import type {
     AiAgentContext,
@@ -209,7 +210,7 @@ function normalizeAgentChatMessage(value: unknown, index: number): AiChatMessage
     return message
 }
 
-/** 校验工具描述数组（工具名必须在共享注册表内；Wave 2 起含写/执行类工具） */
+/** 校验工具描述数组（工具名必须在共享注册表内；Wave 3 起允许 MCP 动态工具 id） */
 function normalizeToolDefinitions(value: unknown): AiToolDefinitionLite[] | undefined {
     if (value === undefined || value === null) {
         return undefined
@@ -230,7 +231,9 @@ function normalizeToolDefinitions(value: unknown): AiToolDefinitionLite[] | unde
             invalid(`第 ${index + 1} 个工具描述必须是对象`)
         }
         const name = readIdentifier(item.name, '工具名（tools[].name）')
-        if (getAiToolById(name) === undefined) {
+        // 1.5.8 Wave 3：静态注册表工具（含插件工具）或 MCP 动态工具 id（mcp:<server>:<tool>）；
+        // MCP 工具的真实元数据由主进程按已连接服务器的 tools/list 缓存重建（不信任渲染层）。
+        if (getAiToolById(name) === undefined && !isMcpAgentToolId(name)) {
             invalid(`第 ${index + 1} 个工具不在允许列表内：${name}`)
         }
         if (seen.has(name)) {

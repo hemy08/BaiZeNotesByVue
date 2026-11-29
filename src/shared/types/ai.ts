@@ -577,7 +577,9 @@ export type AiChatWithToolsResult = AiChatWithToolsSuccess | AiChatWithToolsFail
  * - INVALID_INPUT：入参结构/schema 校验失败；
  * - APPROVAL_REQUIRED（Wave 2）：写工具未携带 `approved: true`，拒绝落盘；
  * - EXEC_UNSUPPORTED_BY_MAIN（Wave 2）：执行类工具由渲染层可见终端链路执行，主进程不执行；
- * - WRITE_FAILED / SNAPSHOT_FAILED（Wave 2）：原子写失败 / 写前快照失败（不落盘）。
+ * - WRITE_FAILED / SNAPSHOT_FAILED（Wave 2）：原子写失败 / 写前快照失败（不落盘）；
+ * - PLUGIN_TOOL_FAILED（Wave 3）：插件工具（P0 runner / P1 文件桥）执行失败；
+ * - MCP_UNAVAILABLE / MCP_TOOL_FAILED（Wave 3）：MCP 服务器未连接或工具调用失败。
  */
 export type AiToolErrorCode =
     | 'UNKNOWN_TOOL'
@@ -592,6 +594,9 @@ export type AiToolErrorCode =
     | 'EXEC_UNSUPPORTED_BY_MAIN'
     | 'WRITE_FAILED'
     | 'SNAPSHOT_FAILED'
+    | 'PLUGIN_TOOL_FAILED'
+    | 'MCP_UNAVAILABLE'
+    | 'MCP_TOOL_FAILED'
     | 'INTERNAL_ERROR'
 
 /**

@@ -835,7 +835,11 @@ export default {
             duplicate:
                 'Detected repeated calls of the same tool with identical arguments (more than {max} times); stopped',
             fallback:
-                'The current model does not support tool calling; fell back to a normal conversation'
+                'The current model does not support tool calling; fell back to a normal conversation',
+            /* 1.5.8 Wave 3: suggestion mode (REQ-AG-06) */
+            fallbackMode:
+                'The current model has no native tool calling, so suggestion/confirm mode is used (at most 1 tool per round; it runs only after you confirm).',
+            fallbackRoundsLimit: 'Suggestion mode is limited to {max} rounds; the task was stopped'
         },
         /**
          * 1.5.8 Wave 2: approval matrix copy (write-tool diff approval / exec-tool confirmation).
@@ -891,6 +895,199 @@ export default {
             invalidCommand: 'The command must not be empty and must be at most {max} characters.'
         },
         /**
+         * 1.5.8 Wave 3: plugin tool execution bridge (REQ-AG-07) — names/descriptions and input
+         * descriptions for the 15 P0 pure-computation tools (shared by model tool descriptions
+         * and the trace UI; the keys are referenced by `plugin-tool-runner.ts` metadata).
+         */
+        pluginTools: {
+            common: {
+                textDescription: 'Text to process',
+                delimiterDescription: 'CSV delimiter (single character; comma by default)',
+                hasHeaderDescription: 'Whether the first row is a header (default true)',
+                orderDescription: 'Sort order: asc ascending (default) / desc descending',
+                uniqueDescription: 'Whether to de-duplicate (default false; keeps the first line)',
+                caseSensitiveDescription: 'Whether the comparison is case-sensitive (default true)',
+                trimDescription: 'Whether to trim each line first (default false)',
+                urlSafeDescription: 'Use URL-safe Base64 (- and _ instead of + and /)',
+                separatorDescription: 'Hex byte separator: none (default) / space',
+                valueDescription: 'Timestamp to convert (Unix seconds or ms) or a date string',
+                unitOptionalDescription:
+                    'Unit: s seconds / ms milliseconds (auto-detected by size)',
+                formatDescription: 'Output format: iso ISO string (default) / local local time',
+                countDescription: 'How many to generate (1~50; default 1)',
+                uppercaseDescription: 'Output in uppercase (default false)',
+                bracesDescription: 'Wrap in braces (default false)',
+                numericValueDescription: 'Number to convert (a leading minus sign is allowed)',
+                fromBaseDescription: 'Source radix (2~36; default 10)',
+                toBaseDescription: 'Target radix (2~36; default 16)',
+                patternDescription: 'Regular expression (without surrounding slashes)',
+                regexInputDescription: 'Input text to match/replace',
+                flagsDescription: 'Regex flags (g/i/m/s/u/y; default g)',
+                replacementDescription:
+                    'Replacement text (supports $1 group references; replace mode)'
+            },
+            jsonFormat: {
+                name: 'JSON formatter',
+                description:
+                    'Format (2-space indent), minify, or validate JSON text; parse errors include the location',
+                modeDescription: 'Mode: format (default) / minify / validate'
+            },
+            sqlFormat: {
+                name: 'SQL formatter',
+                description:
+                    'Uppercase SQL keywords and re-indent major clauses (simple formatting; semantics unchanged)',
+                modeDescription: 'Mode: format (default) / uppercase keywords only'
+            },
+            csvToHtml: {
+                name: 'CSV to HTML table',
+                description:
+                    'Convert CSV text into an HTML table (quoted fields and HTML escaping supported)'
+            },
+            textFullwidth: {
+                name: 'Full-width / half-width converter',
+                description:
+                    'Convert between full-width and half-width ASCII characters and spaces',
+                modeDescription: 'Mode: to-fullwidth (default) / to-halfwidth'
+            },
+            textCase: {
+                name: 'Text case converter',
+                description: 'Uppercase / lowercase / title case / sentence case',
+                modeDescription:
+                    'Mode: upper (default) / lower / title (word capitals) / sentence (sentence capitals)'
+            },
+            lineSort: {
+                name: 'Sort and de-duplicate lines',
+                description:
+                    'Sort lines and remove duplicates; supports ascending/descending order, case sensitivity and trimming'
+            },
+            urlEncode: {
+                name: 'URL encoder / decoder',
+                description: 'Percent-encode or decode URLs (encodeURIComponent / encodeURI)',
+                modeDescription: 'Mode: encode (default) / decode',
+                componentDescription:
+                    'Whether to encode as a URI component (default true; false uses encodeURI)'
+            },
+            base64: {
+                name: 'Base64 codec',
+                description: 'Convert UTF-8 text to/from Base64 with optional URL-safe alphabet',
+                modeDescription: 'Mode: encode (default) / decode'
+            },
+            hex: {
+                name: 'Text / Hex codec',
+                description:
+                    'Convert UTF-8 text to/from hexadecimal (encoding can use space separators)',
+                modeDescription: 'Mode: encode (default) / decode'
+            },
+            timestamp: {
+                name: 'Timestamp converter',
+                description: 'Convert between Unix timestamps and date strings (ISO / local time)',
+                directionDescription:
+                    'Direction: to-date timestamp → date (default) / to-timestamp date → timestamp'
+            },
+            hash: {
+                name: 'Hash calculator',
+                description:
+                    'Compute MD5 / SHA-1 / SHA-256 digests of text (Node crypto in the main process)',
+                algorithmDescription: 'Algorithm: md5 / sha1 / sha256 (default sha256)',
+                encodingDescription: 'Output encoding: hex (default) / base64'
+            },
+            uuid: {
+                name: 'UUID generator',
+                description: 'Generate UUID v4 values (1~50; optional uppercase and braces)'
+            },
+            radix: {
+                name: 'Radix converter',
+                description:
+                    'Convert integers between arbitrary radixes (2~36) with BigInt semantics'
+            },
+            textStats: {
+                name: 'Text statistics',
+                description:
+                    'Count characters, lines, words, CJK characters, bytes and the longest line (JSON output)'
+            },
+            regexTest: {
+                name: 'Regex tester',
+                description: 'Test regex matches / extract matches / replace text',
+                modeDescription: 'Mode: test (default) / match (extract matches) / replace'
+            }
+        },
+        /**
+         * 1.5.8 Wave 3: P1 plugin file tools (renderer execution bridge) — model descriptions and
+         * approval copy.
+         */
+        pluginFile: {
+            common: {
+                pathDescription: 'Input file path (workspace-relative)',
+                outputPathDescription:
+                    'Output file path (workspace-relative; writing into raw/ is forbidden)',
+                passphraseDescription:
+                    'Encryption/decryption passphrase (masked in the approval dialog; never logged)',
+                imageFormatDescription: 'Output image format: png / jpeg / webp',
+                qualityDescription: 'Output quality 0.05~1 (jpeg/webp; default 0.82)',
+                maxWidthDescription: 'Maximum width in pixels (default 1280; 0 = no scaling)',
+                dataBase64Description: 'File content (Base64; used internally by the file bridge)'
+            },
+            encrypt: {
+                name: 'Encrypt text file',
+                description:
+                    'Encrypt a text file in the workspace with a passphrase (AES-GCM + PBKDF2) and write the encrypted file',
+                passphraseDescription: 'Encryption passphrase (never logged)'
+            },
+            decrypt: {
+                name: 'Decrypt text file',
+                description:
+                    'Decrypt a Baize-encrypted file with a passphrase and write the plaintext file',
+                passphraseDescription: 'Decryption passphrase (never logged)'
+            },
+            imageCompress: {
+                name: 'Compress image',
+                description:
+                    'Compress an image in the workspace by maximum width and quality (jpeg/webp are lossy; png is only scaled)'
+            },
+            imageConvert: {
+                name: 'Convert image format',
+                description: 'Convert an image in the workspace to png / jpeg / webp'
+            },
+            bridgeRead: {
+                name: 'File read bridge (internal)',
+                description:
+                    'Read-only bridge used internally by P1 file tools: read a workspace file as Base64'
+            },
+            bridgeWrite: {
+                name: 'File write bridge (internal)',
+                description:
+                    'Write bridge used internally by P1 file tools: atomically write a workspace file (raw/ forbidden)'
+            }
+        },
+        /**
+         * 1.5.8 Wave 3: external tool confirmation dialog (MCP tool approval / plugin file tool
+         * approval / suggestion-mode confirmation).
+         */
+        externalConfirm: {
+            mcpTitle: 'AI requests an MCP tool call',
+            fileTitle: 'AI requests file processing',
+            suggestionTitle: 'AI suggests a tool call',
+            toolLabel: 'Tool',
+            serverLabel: 'MCP server: {server}',
+            paramsLabel: 'Arguments: {params}',
+            inputFileLabel: 'Input file: {path}',
+            outputFileLabel: 'Output file: {path}',
+            passphraseMasked: 'Passphrase: ****** (hidden)',
+            imageOptionsLabel: 'Image options: {options}',
+            mcpWarning:
+                'This tool is provided by an external MCP server and its output is untrusted data. Only run it if you trust the server.',
+            fileWarning:
+                'File processing happens locally; the output path must stay inside the current workspace and raw/ is forbidden. Verify the paths before continuing.',
+            suggestionWarning:
+                'The current model has no native tool calling; this call is suggested as JSON by the model. Verify the arguments before running it.',
+            confirm: 'Call',
+            cancel: 'Cancel',
+            unavailable:
+                'The current UI cannot request external tool confirmation; this call was canceled.',
+            fileExecutorUnavailable:
+                'File processing is unavailable (no WebCrypto/canvas in this environment); nothing was modified.'
+        },
+        /**
          * 1.5.8 Wave 2: AI operation history and rollback (D1 differentiation).
          * The entry lives in the AI panel header; the list comes from redacted main-process audit
          * logs, and rollback restores the pre-write snapshot or deletes a newly created file.
@@ -926,7 +1123,10 @@ export default {
         error: {
             requestFailed: 'AI request failed. Try again later.',
             executeFailed: 'Tool execution failed: {error}',
-            noContent: 'AI returned no content. Try again later.'
+            noContent: 'AI returned no content. Try again later.',
+            /* 1.5.8 Wave 3: suggestion mode referenced an unknown tool (fed back to the model) */
+            fallbackToolMissing:
+                'Tool "{tool}" does not exist or is unavailable. Choose another tool from the list.'
         }
     },
     /**

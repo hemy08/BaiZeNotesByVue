@@ -205,6 +205,55 @@
 
         <!-- 1.5.8 Wave 2：AI 操作历史与回滚（D1 差异化） -->
         <AiAgentHistoryPanel :visible="historyVisible" @close="historyVisible = false" />
+
+        <!-- 1.5.8 Wave 3：外部工具确认（MCP 工具 / 插件文件工具 / 降级建议模式） -->
+        <BaseDialog
+            :visible="externalConfirmVisible"
+            :title="externalConfirmTitle"
+            width-size="medium"
+            @close="finishExternalConfirm(false)"
+        >
+            <div v-if="externalConfirmRequest" class="ai-external-confirm">
+                <p class="ai-external-confirm-tool">
+                    <span class="ai-external-confirm-label">
+                        {{ t('editorUi.aiAgent.externalConfirm.toolLabel') }}
+                    </span>
+                    <span class="ai-external-confirm-name">
+                        {{ externalConfirmRequest.toolName }}
+                    </span>
+                </p>
+                <pre
+                    v-if="externalConfirmRequest.detailLines.length > 0"
+                    class="ai-external-confirm-details"
+                    data-testid="ai-external-confirm-details"
+                    >{{ externalConfirmRequest.detailLines.join('\n') }}</pre>
+                <p
+                    class="ai-external-confirm-warning"
+                    role="alert"
+                    data-testid="ai-external-confirm-warning"
+                >
+                    {{ externalConfirmRequest.warning }}
+                </p>
+            </div>
+            <template #footer>
+                <button
+                    type="button"
+                    class="dialog-btn dialog-btn--secondary"
+                    data-testid="ai-external-confirm-cancel"
+                    @click="finishExternalConfirm(false)"
+                >
+                    {{ t('editorUi.aiAgent.externalConfirm.cancel') }}
+                </button>
+                <button
+                    type="button"
+                    class="dialog-btn dialog-btn--primary"
+                    data-testid="ai-external-confirm-apply"
+                    @click="finishExternalConfirm(true)"
+                >
+                    {{ t('editorUi.aiAgent.externalConfirm.confirm') }}
+                </button>
+            </template>
+        </BaseDialog>
     </section>
 </template>
 
@@ -259,14 +308,18 @@ import {
     AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS,
     AI_TOOL_CURRENT_DOCUMENT_TARGET
 } from '../../../../shared/constants/ai-tools'
+import type { AiToolDefinitionLite } from '../../../../shared/types/ai'
+import type { AiToolPermission } from '../../../../shared/constants/ai-tools'
 import LlmAiMessageList from './LlmAiMessageList.vue'
 import LlmAiToolTrace from './LlmAiToolTrace.vue'
 import AiToolApprovalDialog from './AiToolApprovalDialog.vue'
 import type { AiToolApprovalKind, AiToolApprovalMode } from './AiToolApprovalDialog.vue'
 import AiAgentHistoryPanel from './AiAgentHistoryPanel.vue'
+import BaseDialog from '../dialogs/BaseDialog.vue'
 import { buildLineDiff, type AiToolDiffResult } from './ai-tool-diff'
 import { executeEditorTool } from './ai-editor-tools'
 import { runTerminalCommand } from '../terminal/ai-terminal-exec'
+import { executePluginFileTool } from './ai-plugin-file-tools'
 import {
     LLM_AI_TRANSPORT_INJECTION_KEY,
     placeholderLlmAiTransport,
@@ -274,14 +327,17 @@ import {
     type LlmAiMessage,
     type LlmAiTransport
 } from './llm-ai-transport'
-import type {
-    LlmAiAgentEvent,
-    LlmAiEditorExecutionResult,
-    LlmAiExecConfirmRequest,
-    LlmAiTerminalExecutionResult,
-    LlmAiToolApprovalDecision,
-    LlmAiToolApprovalRequest,
-    LlmAiToolTraceEntry
+import {
+    setLlmAiAgentRuntimeHooks,
+    type LlmAiAgentEvent,
+    type LlmAiEditorExecutionResult,
+    type LlmAiExecConfirmRequest,
+    type LlmAiExternalToolConfirmRequest,
+    type LlmAiFileToolExecutionResult,
+    type LlmAiTerminalExecutionResult,
+    type LlmAiToolApprovalDecision,
+    type LlmAiToolApprovalRequest,
+    type LlmAiToolTraceEntry
 } from './llm-ai-agent'
 import { llmWikiEditorContext } from './llm-wiki-context'
 import { readActiveMarkdownContent } from '../../composables/useDocumentHistory'
@@ -353,6 +409,200 @@ const execConfirmRequest = ref<LlmAiExecConfirmRequest | null>(null)
 let pendingExecConfirmResolve: ((confirmed: boolean) => void) | null = null
 /** AI 操作历史对话框显隐 */
 const historyVisible = ref(false)
+
+// ================================ Wave 3：外部工具确认 / MCP 工具目录 ================================
+
+/**
+ * 外部工具确认请求（MCP 工具审批 / 插件文件工具审批 / 降级建议确认）。
+ *
+ * 三类共用同一个 BaseDialog：标题与风险提示由 `request.kind` 决定，详情行由 Agent Loop
+ * 预先本地化（口令只显示掩码），面板不做工具类型判断。
+ */
+const externalConfirmRequest = ref<LlmAiExternalToolConfirmRequest | null>(null)
+/** 外部确认 Promise 的 resolve（面板停止/卸载/重复请求时按「拒绝」处理） */
+let pendingExternalConfirmResolve: ((confirmed: boolean) => void) | null = null
+/** 外部确认对话框是否可见 */
+const externalConfirmVisible = computed(() => externalConfirmRequest.value !== null)
+/** 外部确认标题（按 kind 分支） */
+const externalConfirmTitle = computed(() => {
+    const kind = externalConfirmRequest.value?.kind
+    if (kind === 'plugin-file') {
+        return t('editorUi.aiAgent.externalConfirm.fileTitle')
+    }
+    if (kind === 'suggestion') {
+        return t('editorUi.aiAgent.externalConfirm.suggestionTitle')
+    }
+    return t('editorUi.aiAgent.externalConfirm.mcpTitle')
+})
+
+/** MCP 工具目录（`MCP.CLIENT_LIST` 装配；发送前刷新） */
+interface McpToolCatalogState {
+    tools: AiToolDefinitionLite[]
+    permissions: Record<string, AiToolPermission>
+}
+const mcpToolCatalog = ref<McpToolCatalogState>({ tools: [], permissions: {} })
+
+/** 受限 IPC invoke（仅生产窗口存在；测试/占位环境返回 null） */
+function resolvePanelInvoke(): ((channel: string, ...args: unknown[]) => Promise<unknown>) | null {
+    if (typeof window === 'undefined') {
+        return null
+    }
+    const bridge = (
+        window as unknown as {
+            electron?: {
+                ipcRenderer?: {
+                    invoke?: (channel: string, ...args: unknown[]) => Promise<unknown>
+                }
+            }
+        }
+    ).electron
+    const invoke = bridge?.ipcRenderer?.invoke
+    return typeof invoke === 'function' ? invoke.bind(bridge?.ipcRenderer) : null
+}
+
+/**
+ * 刷新 MCP 工具目录（发送前调用）：
+ * 1. `MCP.CLIENT_REFRESH_TOOLS`（无参 = 刷新全部启用服务器；stdio 未确认不 spawn）；
+ * 2. `MCP.CLIENT_LIST` 读取已连接服务器的工具 → 转为模型工具描述 + 权限表。
+ *
+ * 失败只记日志并保留空目录（不影响普通对话）。
+ */
+async function refreshMcpToolCatalog(): Promise<void> {
+    const invoke = resolvePanelInvoke()
+    if (invoke === null) {
+        mcpToolCatalog.value = { tools: [], permissions: {} }
+        return
+    }
+    try {
+        await invoke(IPC.MCP.CLIENT_REFRESH_TOOLS, {})
+    } catch (error) {
+        logger.warn('[LLM AI] 刷新 MCP 工具失败（本轮仅使用内置工具）：', error)
+    }
+    try {
+        const raw: unknown = await invoke(IPC.MCP.CLIENT_LIST)
+        const record = raw as { ok?: unknown; servers?: unknown } | null
+        if (!record || record.ok !== true || !Array.isArray(record.servers)) {
+            mcpToolCatalog.value = { tools: [], permissions: {} }
+            return
+        }
+        const tools: AiToolDefinitionLite[] = []
+        const permissions: Record<string, AiToolPermission> = {}
+        for (const server of record.servers) {
+            if (!server || typeof server !== 'object') {
+                continue
+            }
+            const serverRecord = server as Record<string, unknown>
+            const serverId = typeof serverRecord.id === 'string' ? serverRecord.id : ''
+            const serverTools = Array.isArray(serverRecord.tools) ? serverRecord.tools : []
+            if (serverRecord.enabled !== true || serverRecord.status !== 'connected') {
+                continue
+            }
+            for (const tool of serverTools) {
+                if (!tool || typeof tool !== 'object') {
+                    continue
+                }
+                const toolRecord = tool as Record<string, unknown>
+                const toolName = typeof toolRecord.name === 'string' ? toolRecord.name : ''
+                if (serverId.length === 0 || toolName.length === 0) {
+                    continue
+                }
+                const fullName = `mcp:${serverId}:${toolName}`
+                const inputSchema = toolRecord.inputSchema as
+                    | { properties?: Record<string, { type?: string; description?: string }> }
+                    | undefined
+                const properties: Record<string, { type: string; description?: string }> = {}
+                for (const [propertyName, propertyValue] of Object.entries(
+                    inputSchema?.properties ?? {}
+                )) {
+                    if (propertyValue && typeof propertyValue === 'object') {
+                        properties[propertyName] = {
+                            type:
+                                typeof propertyValue.type === 'string'
+                                    ? propertyValue.type
+                                    : 'string',
+                            ...(typeof propertyValue.description === 'string'
+                                ? { description: propertyValue.description }
+                                : {})
+                        }
+                    }
+                }
+                tools.push({
+                    name: fullName,
+                    description:
+                        typeof toolRecord.description === 'string' &&
+                        toolRecord.description.length > 0
+                            ? toolRecord.description
+                            : fullName,
+                    parameters: {
+                        type: 'object',
+                        properties,
+                        required: []
+                    }
+                })
+                permissions[fullName] = toolRecord.permission === 'auto' ? 'auto' : 'approval'
+            }
+        }
+        mcpToolCatalog.value = { tools, permissions }
+    } catch (error) {
+        logger.warn('[LLM AI] 读取 MCP 工具目录失败（本轮仅使用内置工具）：', error)
+        mcpToolCatalog.value = { tools: [], permissions: {} }
+    }
+}
+
+/** 外部工具确认请求（Agent Loop 调用）：打开确认框并等待用户决策 */
+function handleExternalToolConfirm(request: LlmAiExternalToolConfirmRequest): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+        if (pendingExternalConfirmResolve !== null) {
+            // 同时只处理一个外部确认；重复请求按拒绝（防御模型同轮多次调用）
+            resolve(false)
+            return
+        }
+        pendingExternalConfirmResolve = resolve
+        externalConfirmRequest.value = request
+    })
+}
+
+/** 关闭外部确认框并 resolve（true = 同意执行；false = 拒绝/取消） */
+function finishExternalConfirm(confirmed: boolean): void {
+    const resolve = pendingExternalConfirmResolve
+    pendingExternalConfirmResolve = null
+    externalConfirmRequest.value = null
+    resolve?.(confirmed)
+}
+
+/**
+ * P1 插件文件工具执行器（审批通过后由 Agent Loop 调用）：渲染层执行桥
+ * （WebCrypto 加解密 / canvas 图片处理），文件 I/O 经主进程隐藏桥工具。
+ */
+async function handlePluginFileExecution(call: {
+    toolId: string
+    input: Record<string, unknown>
+}): Promise<LlmAiFileToolExecutionResult> {
+    try {
+        return await executePluginFileTool(call.toolId, call.input)
+    } catch (error) {
+        logger.warn('[LLM AI] 插件文件工具执行失败：', error)
+        return {
+            ok: false,
+            code: 'WRITE_FAILED',
+            error: t('editorUi.aiAgent.externalConfirm.fileExecutorUnavailable')
+        }
+    }
+}
+
+/**
+ * 注入 Wave 3 运行期钩子（MCP 工具目录 + 外部确认 + 文件执行器）。
+ *
+ * 说明：transport 载荷契约保持 1.5.7 不变，钩子经模块级注入送达 Agent Loop。
+ */
+function applyAgentRuntimeHooks(): void {
+    setLlmAiAgentRuntimeHooks({
+        mcpTools: mcpToolCatalog.value.tools,
+        mcpToolPermissions: mcpToolCatalog.value.permissions,
+        requestExternalToolConfirm: handleExternalToolConfirm,
+        pluginFileExecutor: handlePluginFileExecution
+    })
+}
 
 /** 审批对话框是否可见（写审批或执行确认任一） */
 const approvalVisible = computed(
@@ -819,6 +1069,10 @@ function cancelPendingApprovals(): void {
     if (pendingExecConfirmResolve !== null) {
         finishExecConfirm(false)
     }
+    // 1.5.8 Wave 3：外部工具确认（MCP/文件工具/建议模式）一并拒绝
+    if (pendingExternalConfirmResolve !== null) {
+        finishExternalConfirm(false)
+    }
 }
 
 /** 打开 AI 操作历史对话框 */
@@ -900,6 +1154,9 @@ async function handleSend(): Promise<void> {
         const controller = activeController
         try {
             const transport = resolveTransport()
+            // 1.5.8 Wave 3：刷新 MCP 工具目录并注入运行期钩子（失败不影响普通对话）
+            await refreshMcpToolCatalog()
+            applyAgentRuntimeHooks()
             // Agent 上下文（当前文档路径/正文快照）：读取失败降级为仅路径，不阻断发送
             const agentContext = await collectAgentContext()
             const reply = await transport({
@@ -1075,6 +1332,8 @@ onBeforeUnmount(() => {
     // 1.5.8 Wave 2：卸载时取消待审批/待确认请求，关闭审批框与历史面板（不残留 Teleport 内容）
     cancelPendingApprovals()
     historyVisible.value = false
+    // 1.5.8 Wave 3：清除运行期钩子（MCP 目录/外部确认/文件执行器），避免面板卸载后仍被引用
+    setLlmAiAgentRuntimeHooks({})
     unsubscribeSystemSettingUpdate()
 })
 </script>
@@ -1359,5 +1618,63 @@ onBeforeUnmount(() => {
     .llm-ai-panel-title {
         flex: 1 1 100%;
     }
+}
+
+/* ============================================================================
+ * 1.5.8 Wave 3：外部工具确认框（MCP 工具 / 插件文件工具 / 降级建议模式）
+ * ========================================================================== */
+.ai-external-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: var(--ui-pad, 12px);
+    color: var(--ui-text, var(--theme-text-color));
+}
+
+.ai-external-confirm-tool {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    margin: 0;
+    font-size: 13px;
+}
+
+.ai-external-confirm-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+}
+
+.ai-external-confirm-name {
+    font-weight: 600;
+    color: var(--ui-text, var(--theme-text-color));
+}
+
+.ai-external-confirm-details {
+    max-height: 160px;
+    margin: 0;
+    padding: 8px;
+    overflow: auto;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ui-text, var(--theme-text-color));
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--ui-bg-sunken, var(--theme-background-color));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.ai-external-confirm-warning {
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ui-danger, var(--theme-danger-color));
+    background: color-mix(in srgb, var(--ui-danger, var(--theme-danger-color)) 12%, transparent);
+    border: var(--ui-hairline-width, 1px) solid var(--ui-danger, var(--theme-danger-color));
+    border-radius: var(--ui-radius-sm, 2px);
 }
 </style>

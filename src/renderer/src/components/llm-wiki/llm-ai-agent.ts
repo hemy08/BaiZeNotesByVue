@@ -46,7 +46,9 @@ import {
     buildWikiAppendContent,
     getAiToolById,
     isEditorOnlyWriteTool,
+    isMcpAgentToolId,
     normalizeInsertPosition,
+    parseMcpAgentToolId,
     type AiToolDefinition,
     type AiToolInsertPosition,
     type AiToolPermission
@@ -61,6 +63,18 @@ import type {
 } from '../../../../shared/types/ai'
 import { t } from '../../common/i18n'
 import type { LlmAiMessage } from './llm-ai-transport'
+import {
+    AI_AGENT_FALLBACK_MAX_ROUNDS,
+    buildFallbackRejectionMessage,
+    buildFallbackSystemPrompt,
+    buildFallbackToolResultMessage,
+    parseFallbackToolCall,
+    stripFallbackToolCallBlocks
+} from './ai-agent-fallback'
+import {
+    buildPluginFileToolApprovalPreview,
+    type PluginFileToolExecutionResult
+} from './ai-plugin-file-tools'
 
 /* ============================================================================
  * 一、类型
@@ -232,6 +246,78 @@ export interface LlmAiTerminalExecutionResult {
 }
 
 /* ============================================================================
+ * 1.5.8 Wave 3：MCP 工具审批 / P1 文件工具 / 建议模式确认
+ * ========================================================================== */
+
+/**
+ * 外部工具确认种类：
+ * - `mcp`：MCP 服务器工具调用审批（默认审批；trustReadonly 服务器为 auto 不弹）；
+ * - `plugin-file`：插件 P1 文件工具审批（展示输入/输出路径；口令只显示掩码）；
+ * - `suggestion`：降级模式「建议-确认」单次工具调用确认。
+ */
+export type LlmAiExternalToolConfirmKind = 'mcp' | 'plugin-file' | 'suggestion'
+
+/**
+ * 外部工具确认请求（面板用确认框展示；由 Agent Loop 构造、面板 resolve 布尔决策）。
+ *
+ * 全部字段为已本地化文本（Agent Loop 内 t() 解析），面板只负责渲染，避免 UI 层重复判断工具类型。
+ */
+export interface LlmAiExternalToolConfirmRequest {
+    /** 确认种类（面板标题/风险提示文案按此分支） */
+    kind: LlmAiExternalToolConfirmKind
+    /** 工具 id（`mcp:<server>:<tool>` / `plugin-file.*` / 内置工具 id） */
+    toolId: string
+    /** 工具显示名（已本地化） */
+    toolName: string
+    /** 详情行（已本地化；如「服务器：xxx」「输入文件：a.md」） */
+    detailLines: string[]
+    /** 风险提示（已本地化） */
+    warning: string
+}
+
+/** P1 文件工具执行结果（渲染层桥返回；成功结果文本回填模型） */
+export type LlmAiFileToolExecutionResult = PluginFileToolExecutionResult
+
+/**
+ * Agent Loop 运行期钩子（Wave 3）：由 AI 面板在发送前注入（MCP 工具目录 / 审批回调 /
+ * 文件执行器）。
+ *
+ * 为什么放在模块级而不是 transport 载荷：transport（`llm-ai-ipc-transport.ts`）属于
+ * 1.5.7 稳定契约，Wave 3 不扩展其载荷字段；面板与 Agent Loop 同进程，用钩子注入可在
+ * 不破坏既有 transport 注入/单测的前提下把 Wave 3 能力送达循环。
+ */
+export interface LlmAiAgentRuntimeHooks {
+    /** MCP 动态工具描述（`MCP.CLIENT_LIST` 目录装配） */
+    mcpTools?: AiToolDefinitionLite[]
+    /** MCP 工具权限表（`mcp:<server>:<tool>` → auto/approval；缺省 approval） */
+    mcpToolPermissions?: Record<string, AiToolPermission>
+    /** 外部工具确认回调（MCP/文件工具/建议模式共用） */
+    requestExternalToolConfirm?: (request: LlmAiExternalToolConfirmRequest) => Promise<boolean>
+    /** P1 插件文件工具执行器（渲染层执行桥） */
+    pluginFileExecutor?: (call: {
+        toolId: string
+        input: Record<string, unknown>
+    }) => Promise<LlmAiFileToolExecutionResult>
+}
+
+/** 当前运行期钩子（空 = 无 MCP 工具/无外部审批；面板发送前注入） */
+let llmAiAgentRuntimeHooks: LlmAiAgentRuntimeHooks = {}
+
+/**
+ * 注入 Agent Loop 运行期钩子（面板发送前调用；传 `{}` 清除）。
+ *
+ * 说明：钩子只在本进程生效，不持久化、不落盘；每次发送覆盖一次，避免陈旧工具目录。
+ */
+export function setLlmAiAgentRuntimeHooks(hooks: LlmAiAgentRuntimeHooks): void {
+    llmAiAgentRuntimeHooks = { ...hooks }
+}
+
+/** 读取当前运行期钩子（单测/面板自检） */
+export function getLlmAiAgentRuntimeHooks(): LlmAiAgentRuntimeHooks {
+    return llmAiAgentRuntimeHooks
+}
+
+/* ============================================================================
  * 事件联合
  * ========================================================================== */
 
@@ -299,6 +385,35 @@ export interface LlmAiAgentRunOptions {
      * 缺省时返回 EXEC_UNSUPPORTED（主进程不执行命令）。
      */
     terminalExecutor?: (command: string) => Promise<LlmAiTerminalExecutionResult>
+    /* ---------- 1.5.8 Wave 3：MCP 动态工具 / P1 文件工具 / 降级建议模式 ---------- */
+    /**
+     * MCP 动态工具描述（来自 `MCP.CLIENT_LIST` 的已连接服务器工具目录）。
+     *
+     * 与内置工具描述合并后发给模型；主进程会按自身缓存的 `tools/list` 重建 schema，
+     * 本字段只影响模型可见列表与渲染层权限/展示。
+     */
+    mcpTools?: AiToolDefinitionLite[]
+    /**
+     * MCP 工具权限表（`mcp:<server>:<tool>` → auto/approval）。
+     *
+     * 缺省视为 approval（安全默认：未显式信任只读的服务器工具必须审批）。
+     */
+    mcpToolPermissions?: Record<string, AiToolPermission>
+    /**
+     * 外部工具确认回调（Wave 3）：MCP 工具审批 / P1 文件工具审批 / 降级建议确认共用。
+     *
+     * 返回 true = 用户同意执行；false = 拒绝/取消（结果回填模型，不中断循环）。
+     * 缺省时对应工具以 `EXTERNAL_CONFIRM_UNAVAILABLE` 失败回填。
+     */
+    requestExternalToolConfirm?: (request: LlmAiExternalToolConfirmRequest) => Promise<boolean>
+    /**
+     * 插件 P1 文件工具执行器（Wave 3）：审批通过后由渲染层执行桥执行
+     * （WebCrypto 加解密 / canvas 图片处理），文件 I/O 经主进程隐藏桥工具完成。
+     */
+    pluginFileExecutor?: (call: {
+        toolId: string
+        input: Record<string, unknown>
+    }) => Promise<LlmAiFileToolExecutionResult>
 }
 
 /** `runAgentLoop` 结果 */
@@ -702,6 +817,30 @@ function normalizeEditorExecution(
     }
 }
 
+/** 渲染层 P1 文件工具执行结果 → 归一化结构 */
+function normalizePluginFileExecution(
+    result: LlmAiFileToolExecutionResult | undefined
+): NormalizedToolExecution {
+    if (result !== undefined && result.ok === true) {
+        return {
+            ok: true,
+            resultText:
+                typeof result.result === 'string' && result.result.length > 0
+                    ? result.result
+                    : JSON.stringify({ ok: true, target: 'plugin-file' })
+        }
+    }
+    return {
+        ok: false,
+        resultText: '',
+        ...(typeof result?.code === 'string' ? { code: result.code } : {}),
+        error:
+            typeof result?.error === 'string' && result.error.length > 0
+                ? result.error
+                : t('editorUi.aiAgent.approval.editorUnavailable')
+    }
+}
+
 /** 终端输出截断（8 KiB 上限 + 尾部提示；渲染层无 Node Buffer，按字符数收口） */
 function truncateTerminalOutput(output: string): { text: string; truncated: boolean } {
     if (output.length <= AI_AGENT_TERMINAL_OUTPUT_MAX_CHARS) {
@@ -748,6 +887,49 @@ function normalizeTerminalExecution(
 /* ============================================================================
  * 六、Agent Loop 主流程
  * ========================================================================== */
+
+/**
+ * 组装发给模型的工具描述（内置/插件工具 + 可选 MCP 动态工具）。
+ *
+ * @param options 调用选项（`tools` 覆写优先；`mcpTools` 追加）
+ */
+function buildRunToolDefinitions(options: LlmAiAgentRunOptions): AiToolDefinitionLite[] {
+    if (options.tools !== undefined) {
+        return options.tools
+    }
+    const base = buildToolDefinitions()
+    // 1.5.8 Wave 3：MCP 动态工具（显式注入或面板钩子注入）
+    const mcpTools = options.mcpTools ?? llmAiAgentRuntimeHooks.mcpTools ?? []
+    return mcpTools.length > 0 ? [...base, ...mcpTools] : base
+}
+
+/** 读取工具权限（内置/插件工具按注册表；MCP 工具按权限表，缺省 approval 安全默认） */
+function resolveToolPermission(toolId: string, options: LlmAiAgentRunOptions): AiToolPermission {
+    const definition = getAiToolById(toolId)
+    if (definition !== undefined) {
+        return definition.permission
+    }
+    if (isMcpAgentToolId(toolId)) {
+        const permissions = options.mcpToolPermissions ?? llmAiAgentRuntimeHooks.mcpToolPermissions
+        return permissions?.[toolId] ?? 'approval'
+    }
+    return 'auto'
+}
+
+/** 读取工具显示名（内置/插件工具按 i18n；MCP 工具用 `mcp:<server>:<tool>` 原始 id） */
+function resolveToolLabel(toolId: string): string {
+    const definition = getAiToolById(toolId)
+    return definition !== undefined ? t(definition.nameKey) : toolId
+}
+
+/**
+ * 是否为插件 P1 文件工具（模型可见；由渲染层执行桥执行）。
+ *
+ * 说明：hidden 读写桥（`plugin-file.read/write`）不在模型工具列表中，不会进入本分支。
+ */
+function isRendererPluginFileTool(toolId: string): boolean {
+    return toolId.startsWith('plugin-file.') && getAiToolById(toolId)?.hidden !== true
+}
 
 /** 历史消息 → 主进程契约消息（只保留文本角色） */
 function toAgentMessages(messages: readonly LlmAiMessage[]): AiChatMessage[] {
@@ -865,7 +1047,7 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
         stepTimeoutMs: Math.max(1, options.stepTimeoutMs ?? AI_AGENT_STEP_TIMEOUT_MS),
         totalTimeoutMs: Math.max(1, options.totalTimeoutMs ?? AI_AGENT_TOTAL_TIMEOUT_MS)
     }
-    const tools = options.tools ?? buildToolDefinitions()
+    const tools = buildRunToolDefinitions(options)
     const conversation: AiChatMessage[] = toAgentMessages(options.messages)
     // 总超时截止时间（可被「用户审批/确认等待时间」顺延：思考时间不计入任务预算）
     let deadline = now() + timersConfig.totalTimeoutMs
@@ -990,11 +1172,47 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
     }
 
     /**
+     * 请求用户确认外部工具（MCP 工具审批 / P1 文件工具审批 / 降级建议确认；Wave 3）。
+     *
+     * - 缺省回调：按「拒绝」处理（安全默认，不静默执行）；
+     * - 用户思考时间不计入总超时预算（与写审批同口径顺延）。
+     */
+    const requestExternalConfirm = async (
+        request: LlmAiExternalToolConfirmRequest
+    ): Promise<boolean> => {
+        const callback =
+            options.requestExternalToolConfirm ?? llmAiAgentRuntimeHooks.requestExternalToolConfirm
+        if (callback === undefined) {
+            return false
+        }
+        const waitStartedAt = now()
+        try {
+            return await waitForUserDecision(callback(request), signal)
+        } finally {
+            deadline += Math.max(0, now() - waitStartedAt)
+        }
+    }
+
+    /** 外部确认回调缺失时的统一失败结果（回填模型，不中断循环） */
+    const externalConfirmUnavailable = (): NormalizedToolExecution => ({
+        ok: false,
+        resultText: '',
+        code: 'EXTERNAL_CONFIRM_UNAVAILABLE',
+        error: t('editorUi.aiAgent.externalConfirm.unavailable')
+    })
+
+    /** 是否配置了外部确认回调（缺省时 MCP/文件工具拒绝执行，安全默认） */
+    const hasExternalConfirmCallback = (): boolean =>
+        (options.requestExternalToolConfirm ??
+            llmAiAgentRuntimeHooks.requestExternalToolConfirm) !== undefined
+
+    /**
      * 单次工具调用派发（按注册表 permission 分支）。
      *
      * - auto：主进程 `AI.EXECUTE_TOOL` 直通；
      * - approval：审批回调 → 应用后主进程写盘（或渲染层编辑器事务）→ 拒绝回填；
-     * - confirm：确认回调 → 用户可见终端执行 → 取消回填。
+     * - confirm：确认回调 → 用户可见终端执行 → 取消回填；
+     * - Wave 3：MCP 动态工具（approval/auto）与 P1 文件工具（渲染层执行桥 + 审批）。
      *
      * 取消信号会以 `LlmAiAgentStopError` 向上抛，由循环统一结束（不吞取消）。
      */
@@ -1016,6 +1234,113 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
                 { signal, timers }
             )
             return normalizeToolExecution(response)
+        }
+        // ---------- Wave 3：MCP 动态工具（默认需审批；trustReadonly 服务器直通） ----------
+        if (isMcpAgentToolId(call.name)) {
+            const permission = resolveToolPermission(call.name, options)
+            if (permission === 'approval') {
+                if (!hasExternalConfirmCallback()) {
+                    return externalConfirmUnavailable()
+                }
+                const parsedId = parseMcpAgentToolId(call.name)
+                const serverLabel = parsedId?.serverId ?? 'unknown'
+                const confirmed = await requestExternalConfirm({
+                    kind: 'mcp',
+                    toolId: call.name,
+                    toolName: resolveToolLabel(call.name),
+                    detailLines: [
+                        t('editorUi.aiAgent.externalConfirm.serverLabel', { server: serverLabel }),
+                        t('editorUi.aiAgent.externalConfirm.paramsLabel', {
+                            params: summarizeText(call.arguments, 200)
+                        })
+                    ],
+                    warning: t('editorUi.aiAgent.externalConfirm.mcpWarning')
+                })
+                if (!confirmed) {
+                    return {
+                        ok: false,
+                        resultText: '',
+                        code: 'USER_REJECTED',
+                        error: t('editorUi.aiAgent.approval.rejectedResult'),
+                        rejected: true
+                    }
+                }
+                return executeViaMain(true)
+            }
+            return executeViaMain(false)
+        }
+        // ---------- Wave 3：P1 插件文件工具（渲染层执行桥；审批展示输入/输出路径） ----------
+        if (isRendererPluginFileTool(call.name)) {
+            if (!hasExternalConfirmCallback()) {
+                return externalConfirmUnavailable()
+            }
+            const toolName = definition !== undefined ? t(definition.nameKey) : call.name
+            const preview = buildPluginFileToolApprovalPreview(input)
+            const detailLines = [
+                t('editorUi.aiAgent.externalConfirm.inputFileLabel', { path: preview.inputPath }),
+                t('editorUi.aiAgent.externalConfirm.outputFileLabel', {
+                    path: preview.outputPath
+                })
+            ]
+            if (preview.hasPassphrase) {
+                detailLines.push(t('editorUi.aiAgent.externalConfirm.passphraseMasked'))
+            }
+            if (preview.imageOptions !== undefined) {
+                const optionText = Object.entries(preview.imageOptions)
+                    .map(([key, value]) => `${key}=${value}`)
+                    .join(', ')
+                if (optionText.length > 0) {
+                    detailLines.push(
+                        t('editorUi.aiAgent.externalConfirm.imageOptionsLabel', {
+                            options: optionText
+                        })
+                    )
+                }
+            }
+            const confirmed = await requestExternalConfirm({
+                kind: 'plugin-file',
+                toolId: call.name,
+                toolName,
+                detailLines,
+                warning: t('editorUi.aiAgent.externalConfirm.fileWarning')
+            })
+            if (!confirmed) {
+                return {
+                    ok: false,
+                    resultText: '',
+                    code: 'USER_REJECTED',
+                    error: t('editorUi.aiAgent.approval.rejectedResult'),
+                    rejected: true
+                }
+            }
+            const executor = options.pluginFileExecutor ?? llmAiAgentRuntimeHooks.pluginFileExecutor
+            if (executor === undefined) {
+                return {
+                    ok: false,
+                    resultText: '',
+                    code: 'FILE_EXECUTOR_UNAVAILABLE',
+                    error: t('editorUi.aiAgent.externalConfirm.fileExecutorUnavailable')
+                }
+            }
+            let fileResult: LlmAiFileToolExecutionResult
+            try {
+                fileResult = await waitForInvoke(
+                    executor({ toolId: call.name, input }),
+                    Math.min(timersConfig.stepTimeoutMs, Math.max(1, deadline - now())),
+                    { signal, timers }
+                )
+            } catch (error) {
+                if (error instanceof LlmAiAgentStopError) {
+                    throw error
+                }
+                return {
+                    ok: false,
+                    resultText: '',
+                    code: 'FILE_EXECUTOR_FAILED',
+                    error: t('editorUi.aiAgent.externalConfirm.fileExecutorUnavailable')
+                }
+            }
+            return normalizePluginFileExecution(fileResult)
         }
         // 未登记工具 / 只读工具：直通主进程（未知工具会得到结构化 UNKNOWN_TOOL）
         if (definition === undefined || definition.permission === 'auto') {
@@ -1157,57 +1482,210 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
         return normalizeTerminalExecution(command, terminalResult)
     }
 
-    const runPlainChatFallback = async (reason: string): Promise<LlmAiAgentRunResult> => {
-        notice('fallback', reason)
-        const remaining = deadline - now()
-        if (remaining <= 0) {
-            notice(
-                'timeout',
-                t('editorUi.aiAgent.notice.timeout', {
-                    seconds: Math.round(timersConfig.totalTimeoutMs / 1000)
-                })
-            )
-            return finish('timeout', '')
-        }
-        try {
-            const response = (await waitForInvoke(
-                invoke(IPC.AI.CHAT, {
-                    messages: toPlainChatMessages(conversation),
-                    ...(options.context?.documentPath
-                        ? { context: { title: basenameOfPath(options.context.documentPath) } }
-                        : {})
-                }),
-                Math.min(timersConfig.stepTimeoutMs, remaining),
-                { signal, timers }
-            )) as AiChatResult
-            if (!response || typeof response !== 'object' || response.ok !== true) {
-                return failResult(readFailureMessage(response))
+    /**
+     * 工具调用降级模式（REQ-AG-06 Wave 3）：建议-确认单次模式。
+     *
+     * 当模型/服务不支持原生 tool-calling 时启用：
+     * 1. 系统提示注入工具清单 + `{"tool":"...","input":{...}}` JSON 代码块约定；
+     * 2. 解析模型输出中的工具调用（每轮最多 1 个）→ 用户确认 → 按权限矩阵执行 → 回填；
+     * 3. 最多 {@link AI_AGENT_FALLBACK_MAX_ROUNDS} 轮；解析失败/无调用 = 普通回复；
+     * 4. 全程 notice 提示「已使用建议模式」。
+     *
+     * @param reason 触发降级的可读原因（主进程失败结构文案）
+     */
+    const runSuggestionFallback = async (reason: string): Promise<LlmAiAgentRunResult> => {
+        notice('fallback', `${reason} ${t('editorUi.aiAgent.notice.fallbackMode')}`)
+        let rounds = 0
+        while (rounds < AI_AGENT_FALLBACK_MAX_ROUNDS) {
+            if (signal?.aborted) {
+                notice('canceled', t('editorUi.aiAgent.notice.canceled'))
+                return finish('canceled', '')
             }
-            const content = typeof response.content === 'string' ? response.content.trim() : ''
-            if (content.length === 0) {
-                return failResult(t('editorUi.aiAgent.error.noContent'))
-            }
-            return finish('fallback', content)
-        } catch (error) {
-            if (error instanceof LlmAiAgentStopError) {
-                if (error.reason === 'canceled') {
-                    notice('canceled', t('editorUi.aiAgent.notice.canceled'))
-                    return finish('canceled', '')
-                }
+            const remaining = deadline - now()
+            if (remaining <= 0) {
                 notice(
                     'timeout',
                     t('editorUi.aiAgent.notice.timeout', {
-                        seconds: Math.round(timersConfig.stepTimeoutMs / 1000)
+                        seconds: Math.round(timersConfig.totalTimeoutMs / 1000)
                     })
                 )
                 return finish('timeout', '')
             }
-            return failResult(
-                error instanceof Error && error.message.length > 0
-                    ? error.message
-                    : t('editorUi.aiAgent.error.requestFailed')
-            )
+            rounds += 1
+            // 注入建议模式系统提示（仅首次对话消息，不影响对话历史本身）
+            const systemPrompt = buildFallbackSystemPrompt(tools)
+            const plainMessages = toPlainChatMessages(conversation)
+            let response: AiChatResult
+            try {
+                response = (await waitForInvoke(
+                    invoke(IPC.AI.CHAT, {
+                        messages: [
+                            { role: 'system' as const, content: systemPrompt },
+                            ...plainMessages
+                        ],
+                        ...(typeof options.modelId === 'string' && options.modelId.length > 0
+                            ? { modelId: options.modelId }
+                            : {}),
+                        ...(options.context?.documentPath
+                            ? { context: { title: basenameOfPath(options.context.documentPath) } }
+                            : {})
+                    }),
+                    Math.min(timersConfig.stepTimeoutMs, remaining),
+                    { signal, timers }
+                )) as AiChatResult
+            } catch (error) {
+                if (error instanceof LlmAiAgentStopError) {
+                    if (error.reason === 'canceled') {
+                        notice('canceled', t('editorUi.aiAgent.notice.canceled'))
+                        return finish('canceled', '')
+                    }
+                    notice(
+                        'timeout',
+                        t('editorUi.aiAgent.notice.timeout', {
+                            seconds: Math.round(timersConfig.stepTimeoutMs / 1000)
+                        })
+                    )
+                    return finish('timeout', '')
+                }
+                return failResult(
+                    error instanceof Error && error.message.length > 0
+                        ? error.message
+                        : t('editorUi.aiAgent.error.requestFailed')
+                )
+            }
+            if (!response || typeof response !== 'object' || response.ok !== true) {
+                return failResult(readFailureMessage(response))
+            }
+            const content = typeof response.content === 'string' ? response.content.trim() : ''
+            const suggestedCall = parseFallbackToolCall(content)
+            if (suggestedCall === null) {
+                // 解析失败/无工具建议 → 作为普通回复展示
+                const visibleContent = stripFallbackToolCallBlocks(content)
+                if (visibleContent.length === 0 && content.length === 0) {
+                    return failResult(t('editorUi.aiAgent.error.noContent'))
+                }
+                return finish('fallback', visibleContent.length > 0 ? visibleContent : content)
+            }
+            // 保留模型原始输出（含 JSON 建议），让下一轮知道已建议过什么
+            conversation.push({ role: 'assistant', content })
+            const definition = getAiToolById(suggestedCall.tool)
+            const mcpAllowed = isMcpAgentToolId(suggestedCall.tool)
+            if (definition === undefined && !mcpAllowed) {
+                conversation.push({
+                    role: 'user',
+                    content: t('editorUi.aiAgent.error.fallbackToolMissing', {
+                        tool: suggestedCall.tool
+                    })
+                })
+                continue
+            }
+            const toolName = resolveToolLabel(suggestedCall.tool)
+            const permission = resolveToolPermission(suggestedCall.tool, options)
+            const toolCall: AiToolCall = {
+                id: `fallback-tool-call-${rounds}`,
+                name: suggestedCall.tool,
+                arguments: JSON.stringify(suggestedCall.input)
+            }
+            emit({
+                type: 'tool-call-start',
+                step: rounds,
+                toolCallId: toolCall.id,
+                toolId: toolCall.name,
+                toolName,
+                argumentSummary: summarizeText(toolCall.arguments),
+                argumentsText: toolCall.arguments,
+                permission
+            })
+            const confirmed = await requestExternalConfirm({
+                kind: 'suggestion',
+                toolId: toolCall.name,
+                toolName,
+                detailLines: [
+                    t('editorUi.aiAgent.externalConfirm.paramsLabel', {
+                        params: summarizeText(toolCall.arguments, 200)
+                    })
+                ],
+                warning: t('editorUi.aiAgent.externalConfirm.suggestionWarning')
+            })
+            if (!confirmed) {
+                emit({
+                    type: 'tool-call-result',
+                    step: rounds,
+                    toolCallId: toolCall.id,
+                    toolId: toolCall.name,
+                    toolName,
+                    ok: false,
+                    resultSummary: t('editorUi.aiAgent.approval.rejectedResult'),
+                    resultDetail: t('editorUi.aiAgent.approval.rejectedResult'),
+                    durationMs: 0,
+                    permission,
+                    rejected: true
+                })
+                conversation.push({
+                    role: 'user',
+                    content: buildFallbackRejectionMessage(toolName)
+                })
+                continue
+            }
+            const startedAt = now()
+            let execution: NormalizedToolExecution
+            try {
+                execution = await executeToolCall(toolCall, definition, suggestedCall.input)
+            } catch (error) {
+                if (error instanceof LlmAiAgentStopError) {
+                    if (error.reason === 'canceled') {
+                        notice('canceled', t('editorUi.aiAgent.notice.canceled'))
+                        return finish('canceled', '')
+                    }
+                    notice(
+                        'timeout',
+                        t('editorUi.aiAgent.notice.timeout', {
+                            seconds: Math.round(timersConfig.stepTimeoutMs / 1000)
+                        })
+                    )
+                    return finish('timeout', '')
+                }
+                return failResult(
+                    error instanceof Error && error.message.length > 0
+                        ? error.message
+                        : t('editorUi.aiAgent.error.requestFailed')
+                )
+            }
+            const durationMs = Math.max(0, now() - startedAt)
+            toolsCalled += 1
+            emit({
+                type: 'tool-call-result',
+                step: rounds,
+                toolCallId: toolCall.id,
+                toolId: toolCall.name,
+                toolName,
+                ok: execution.ok,
+                resultSummary: summarizeText(
+                    execution.ok ? execution.resultText : (execution.error ?? '')
+                ),
+                resultDetail: execution.ok ? execution.resultText : (execution.error ?? ''),
+                ...(execution.code !== undefined ? { code: execution.code } : {}),
+                ...(execution.ok ? {} : { error: execution.error }),
+                durationMs,
+                permission,
+                ...(execution.rejected === true ? { rejected: true } : {})
+            })
+            conversation.push({
+                role: 'user',
+                content: buildFallbackToolResultMessage(
+                    toolName,
+                    execution.ok,
+                    execution.ok ? execution.resultText : (execution.error ?? '')
+                )
+            })
         }
+        notice(
+            'step-limit',
+            t('editorUi.aiAgent.notice.fallbackRoundsLimit', {
+                max: AI_AGENT_FALLBACK_MAX_ROUNDS
+            })
+        )
+        return finish('step-limit', '')
     }
 
     while (true) {
@@ -1277,9 +1755,9 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
             return failResult(t('editorUi.aiAgent.error.requestFailed'))
         }
         if (response.ok !== true) {
-            // 服务/模型不支持 tool-calling → 降级普通对话（REQ-AG-06 Wave 1 最小实现）
+            // 服务/模型不支持 tool-calling → 降级「建议-确认」模式（REQ-AG-06 Wave 3）
             if (isToolsUnsupported(response)) {
-                return await runPlainChatFallback(t('editorUi.aiAgent.notice.fallback'))
+                return await runSuggestionFallback(t('editorUi.aiAgent.notice.fallback'))
             }
             return failResult(readFailureMessage(response))
         }
@@ -1317,8 +1795,8 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
             }
 
             const definition = getAiToolById(call.name)
-            const toolNameLabel = definition !== undefined ? t(definition.nameKey) : call.name
-            const permission = definition?.permission ?? 'auto'
+            const toolNameLabel = resolveToolLabel(call.name)
+            const permission = resolveToolPermission(call.name, options)
             emit({
                 type: 'tool-call-start',
                 step: steps,

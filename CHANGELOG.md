@@ -33,7 +33,21 @@
 - **测试**：新增 5 文件 51 例（历史/审批框/历史面板/编辑器工具/终端执行）+ 扩展既有（注册表/执行器/审计/IPC 契约/Loop 审批流/轨迹）；`ipc-channel-constants` 性能优化（全量并行超时消除）。
 - **未完成（后续 Wave）**：MCP Client（HTTP+stdio 开关）（Wave 3）、插件工具通用执行桥 P0+P1（Wave 3）、降级模式完善（Wave 3）、AI 编辑 30 项（Wave 4）、知识库收尾（Wave 4）。
 
-### 📋 规划（Wave 3~4 待实施）
+### ✅ Wave 3：MCP Client + 插件工具执行桥 + 工具调用降级模式（2026-11-29）
+
+> 质量口径：**464 测试文件 / 8,879 用例**（8,874 通过 + 5 跳过）｜覆盖率 **92.00 / 85.67 / 93.77 / 92.37**（S/B/F/L）｜源码 **171,248 行**
+> 契约口径：IPC **144 通道 / 23 域**｜preload **send 108 + receive 30**｜IpcResponses 75｜IpcEvents 30
+> 构建口径：ProductVersion **1.5.8**｜budget 9/9｜portable **102.89/104.00 MiB**｜NSIS **113.76/116.00 MiB**｜asar **45.13/47.00 MiB**
+
+- **MCP Client**（`main/mcp/mcp-client.ts`）：配置 `~/.baizenotes/config/mcp-clients.json`（servers ≤20、name ≤80、url ≤2048 仅 http/https、command ≤512、args ≤20×256、env ≤20；env 值不回传渲染层/不落日志）；HTTP JSON-RPC（initialize → tools/list → tools/call，握手 15s/调用 60s，支持 SSE）；stdio（默认关闭，spawn 前二次确认 `STDIO_CONFIRM_REQUIRED`，newline JSON-RPC，64KiB 输出上限，exit/error 拒绝挂起请求，will-quit/process exit 全部 kill）；工具注入 `mcp:<serverId>:<toolName>`（默认 approval，trustReadonly → auto；主进程按缓存重建 schema 不信任渲染层；单轮 ≤24、总描述 ≤64）；`AI.EXECUTE_TOOL` 路由 mcp 工具（默认要求 approved）。
+- **MCP Client IPC**（5 invoke）：`MCP.CLIENT_LIST/SAVE/DELETE/TEST_CONNECT/REFRESH_TOOLS`（withSenderCheck）→ 契约 144/23、send 108、IpcResponses 75；设置 UI（MCP 页「MCP 客户端」区：列表/传输/状态/工具数/env 键/启用/信任只读/测试连接/编辑/删除；添加表单 HTTP URL 或 stdio 命令+参数+环境变量；stdio 二次确认显示命令与风险）。
+- **插件工具通用执行桥**（`shared/utils/plugin-tool-runner.ts` + `main/ai/plugin-tools.ts`）：统一契约 `runPluginTool(toolId, input)`（schema 校验/输出 ≤256KiB 截断/异常结构化）；**P0 15 项**纯计算工具（json-format/sql-format/csv-to-html/text-fullwidth/text-case/line-sort/url-encode/base64/hex/timestamp/hash/uuid/radix/text-stats/regex-test）注册为 AI 只读工具（category read/auto）；hash 通过注入 provider 使用 node:crypto（md5/sha1/sha256）。
+- **P1 文件类工具**（渲染层执行桥 + hidden 读写桥）：`plugin-file.encrypt/decrypt`（WebCrypto AES-GCM+PBKDF2）、`plugin-file.image-compress/image-convert`（canvas png/jpeg/webp）；文件 I/O 经 hidden 主进程桥（工作区相对路径、Path Guard、**raw/ 永久禁止写**、扩展名白名单、读写各 8MiB、原子写）；审批显示输入/输出路径、口令掩码；PDF 工具依赖不足留 Wave 4。
+- **降级模式**（`ai-agent-fallback.ts`）：模型不支持 tools 时启用「建议-确认」——系统提示注入工具清单与 JSON 调用约定，每轮最多 1 个工具、用户确认后按权限矩阵执行、结果回填、最多 3 轮；解析失败按普通回复展示；notice 明示建议模式。
+- **测试**：新增 10 文件 138 例（runner 23 / mcp-client 22 / mcp-client-ipc 9 / ai-plugin-tools 15 / ai-agent-ipc-wave3 8 / fallback 12 / loop-wave3 26 / file-tools 9 / 设置 UI 14）；契约/白名单/工具数断言同步（103→108、70→75、15→34 工具）。
+- **未完成（Wave 4）**：AI 编辑动作 30 项（配置化框架 + 4 类校验器 + 分组菜单）、知识库收尾（断链修复/增量编译/孤儿页面/raw 受控管理）、PDF 工具、帮助文档与 E2E 收尾。
+
+### 📋 规划（Wave 4 待实施）
 
 > 需求清单与方案（待确认）：[1.5.8 需求清单与方案](docs/wiki/04-优化与专项报告/1.5.8-需求清单与方案.md)
 

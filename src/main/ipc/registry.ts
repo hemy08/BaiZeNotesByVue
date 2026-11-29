@@ -82,6 +82,8 @@ import { registerLlmWikiIpc } from './llm-wiki-ipc'
 import { registerLlmWikiMigrationIpc } from './llm-wiki-migration-ipc'
 // 1.5.7 LLM Wiki L2：MCP 只读桥（设置页状态/开关；HTTP 服务默认关闭、仅 127.0.0.1 + token）
 import { registerMcpIpc } from './mcp-ipc'
+// 1.5.8 Wave 3：MCP Client（外部 MCP 服务器：列表/保存/删除/测试连接/刷新工具 5 个 invoke）
+import { registerMcpClientIpc } from './mcp-client-ipc'
 // 1.5.7 LLM Wiki L3 / 1.5.8 Wave 1：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批 /
 // Agent 工具调用（9 个 invoke 通道）
 import { registerAiIpc } from './ai-ipc'
@@ -128,6 +130,9 @@ const LLM_WIKI_MIGRATION_COMPONENT_ID = 'global-llm-wiki-migration-ipc'
 
 /** 1.5.7 LLM Wiki L2 MCP 只读桥 IPC 的监听台账组件 ID */
 const MCP_COMPONENT_ID = 'global-mcp-ipc'
+
+/** 1.5.8 Wave 3 MCP Client（外部 MCP 服务器）IPC 的监听台账组件 ID */
+const MCP_CLIENT_COMPONENT_ID = 'global-mcp-client-ipc'
 
 /** 1.5.7 LLM Wiki L3 AI Provider / ingest / diff 审批 IPC 的监听台账组件 ID */
 const AI_COMPONENT_ID = 'global-ai-ipc'
@@ -290,6 +295,10 @@ export function registerAll(mainWindow: BrowserWindow, hooks: RegisterAllHooks =
     //     两个 invoke 通道仅主窗口可信；HTTP 服务默认关闭，启用时只绑定 127.0.0.1 +
     //     随机 Bearer token + 7 个只读工具；注册时回落上次会话的启用偏好（token 不落盘）。
     registerMcpIpc(MCP_COMPONENT_ID)
+    // 15.5) 1.5.8 Wave 3：MCP Client（外部 MCP 服务器，HTTP + stdio 双开关）。
+    //      5 个 invoke 通道仅主窗口可信；配置落 `~/.baizenotes/config/mcp-clients.json`，
+    //      HTTP 仅 http/https；stdio 默认关闭且 spawn 前必须二次确认；工具结果 8 KiB 截断。
+    registerMcpClientIpc(MCP_CLIENT_COMPONENT_ID)
     // 16) 1.5.7 LLM Wiki L3 / 1.5.8 Wave 1：AI Provider（本地 Ollama/LM Studio + 远程 BYOK）。
     //     9 个 invoke 通道仅主窗口可信：AI.CHAT（对话/连接测试）、AI.INGEST（raw → wiki 草案 +
     //     行级 diff，不写盘）、AI.APPLY_INGEST（审批后写 wiki/，Path Guard + raw 只读守卫）、

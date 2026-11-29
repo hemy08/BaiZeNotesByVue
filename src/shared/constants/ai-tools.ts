@@ -13,11 +13,21 @@
  * - 不放执行逻辑（工具执行只在主进程 `agent-tools.ts` 与渲染层编辑器/终端链路），
  *   只放跨进程必须一致的纯函数（如「创建页面时 title → front matter」内容拼装）。
  *
- * ## 权限矩阵（Wave 1 + Wave 2）
- * - `read` + `auto`：只读工具，模型可自主调用、无需人工审批（10 个）；
+ * ## 权限矩阵（Wave 1 + Wave 2 + Wave 3）
+ * - `read` + `auto`：只读工具，模型可自主调用、无需人工审批（内置 10 个 + 插件工具 15 个）；
  * - `write` + `approval`：写工具，**必须**经渲染层 diff 审批（应用/拒绝）后携带
- *   `approved: true` 才允许主进程落盘（4 个）；
+ *   `approved: true` 才允许主进程落盘（内置 4 个 + 插件文件工具 4 个）；
  * - `exec` + `confirm`：执行类工具，**必须**经渲染层确认后在用户可见终端面板执行（1 个）。
+ *
+ * ## Wave 3 扩展（REQ-AG-05 / REQ-AG-07）
+ * - 插件 P0 纯计算工具（`plugin.<runnerId>`，15 个）：元数据真源在
+ *   `src/shared/utils/plugin-tool-runner.ts`，本文件只转成注册表条目（名称/描述 i18n key
+ *   与模型工具描述共用），执行由主进程 `plugin-tools.ts` 走 `runPluginTool`；
+ * - 插件 P1 文件工具（`plugin-file.<action>`，4 个）：由渲染层执行桥（canvas/WebCrypto）
+ *   执行，需审批（输入/输出路径可见），主进程只提供隐藏的文件读写桥工具（`hidden`）；
+ * - MCP Client 动态工具（`mcp:<serverId>:<toolName>`）：**不进入**本静态注册表，
+ *   由主进程 `mcp-client.ts` 按用户显式配置的服务器 `tools/list` 结果动态注入；
+ *   权限默认 `approval`，`trustReadonly=true` 时为 `auto`（见 {@link isMcpAgentToolId}）。
  *
  * ## 新增工具落地清单
  * 1. 本文件 `AiToolId` 联合类型 + 对应分类数组条目（含 i18n key、schema）；
@@ -27,6 +37,10 @@
  * 4. 渲染层 `llm-ai-agent.ts` 审批矩阵分支；
  * 5. 单测：注册表不变量（`tests/unit/ai-tools-registry.test.ts`）+ 执行器用例。
  */
+import {
+    PLUGIN_TOOL_RUNNER_DEFINITIONS,
+    type PluginToolRunnerDefinition
+} from '../utils/plugin-tool-runner'
 
 /* ============================================================================
  * 一、注册表类型
@@ -49,6 +63,30 @@ export type AiToolId =
     | 'apply_edit'
     | 'insert_generated'
     | 'run_terminal_command'
+    /* ---------- 1.5.8 Wave 3：插件 P0 纯计算工具（15 个，category=read / permission=auto） ---------- */
+    | 'plugin.json-format'
+    | 'plugin.sql-format'
+    | 'plugin.csv-to-html'
+    | 'plugin.text-fullwidth'
+    | 'plugin.text-case'
+    | 'plugin.line-sort'
+    | 'plugin.url-encode'
+    | 'plugin.base64'
+    | 'plugin.hex'
+    | 'plugin.timestamp'
+    | 'plugin.hash'
+    | 'plugin.uuid'
+    | 'plugin.radix'
+    | 'plugin.text-stats'
+    | 'plugin.regex-test'
+    /* ---------- 1.5.8 Wave 3：插件 P1 文件工具（4 个，渲染层执行桥 + 审批） ---------- */
+    | 'plugin-file.encrypt'
+    | 'plugin-file.decrypt'
+    | 'plugin-file.image-compress'
+    | 'plugin-file.image-convert'
+    /* ---------- 1.5.8 Wave 3：渲染层文件桥隐藏工具（模型不可见，供 P1 桥读写工作区文件） ---------- */
+    | 'plugin-file.read'
+    | 'plugin-file.write'
 
 /** 工具权限级别：auto=只读直通；approval=写操作需 diff 审批；confirm=执行类需用户确认 */
 export type AiToolPermission = 'auto' | 'approval' | 'confirm'
@@ -86,7 +124,7 @@ export interface AiToolInputSchema {
 
 /** 工具注册表条目（唯一真源） */
 export interface AiToolDefinition {
-    /** 工具 id（= 模型 function name；snake_case 稳定不变） */
+    /** 工具 id（= 模型 function name；snake_case / 点分 id 稳定不变） */
     id: AiToolId
     /** 工具显示名 i18n key（轨迹 UI 使用） */
     nameKey: string
@@ -98,6 +136,13 @@ export interface AiToolDefinition {
     permission: AiToolPermission
     /** 入参 schema（执行器按 required/type/maxLength 校验） */
     inputSchema: AiToolInputSchema
+    /**
+     * 是否对模型隐藏（1.5.8 Wave 3：P1 渲染层文件桥的读写工具）。
+     *
+     * 隐藏工具仍登记在注册表（`getAiToolById` 可查、`AI.EXECUTE_TOOL` 可执行），
+     * 但不进入模型工具描述列表（`AI_TOOL_DEFINITIONS`），避免模型直接调用底层桥。
+     */
+    hidden?: boolean
 }
 
 /* ============================================================================
@@ -143,8 +188,17 @@ export const AI_AGENT_CONTEXT_SELECTION_MAX_CHARS = 4_000
 /** Agent 上下文：文档路径最大字符数 */
 export const AI_AGENT_CONTEXT_PATH_MAX_CHARS = 4_096
 
-/** CHAT_WITH_TOOLS 请求里工具描述数组上限（Wave 2 = 15 个内置工具） */
-export const AI_AGENT_TOOL_DEFINITIONS_MAX = 16
+/**
+ * CHAT_WITH_TOOLS 请求里工具描述数组上限。
+ *
+ * Wave 1 = 15 个内置工具；Wave 3 追加插件 P0 15 个 + 插件文件 4 个 + MCP 动态工具
+ * （每轮最多 {@link AI_AGENT_MCP_TOOLS_MAX} 个）→ 上限上调到 64，仍远低于模型
+ * 单次 tools 长度风险线（单条描述上限 1000 字符）。
+ */
+export const AI_AGENT_TOOL_DEFINITIONS_MAX = 64
+
+/** 单轮注入模型的 MCP 动态工具上限（按服务器顺序截断，防工具列表膨胀占满上下文） */
+export const AI_AGENT_MCP_TOOLS_MAX = 24
 
 /** 模型工具描述文本最大字符数（防超长描述占满上下文） */
 export const AI_TOOL_DESCRIPTION_MAX_CHARS = 1_000
@@ -479,29 +533,326 @@ export const AI_EXEC_TOOLS: readonly AiToolDefinition[] = [
     )
 ]
 
-/** 全部已登记工具（Wave 2 = 只读 10 + 写 4 + 执行 1；按 id 全局唯一，测试守护） */
-export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition[] = [
-    ...AI_READ_TOOLS,
-    ...AI_WRITE_TOOLS,
-    ...AI_EXEC_TOOLS
+/* ============================================================================
+ * 六点五、1.5.8 Wave 3：插件工具 / 渲染层文件工具 / MCP Client 常量
+ * ========================================================================== */
+
+/** 插件工具 i18n key 前缀（`editorUi.aiAgent.pluginFile.<camel>`） */
+const PLUGIN_FILE_I18N_PREFIX = 'editorUi.aiAgent.pluginFile'
+
+/**
+ * 把 runner 元数据（`plugin-tool-runner.ts`）转为注册表条目。
+ *
+ * P0 纯计算工具全部是只读直通（category='read' / permission='auto'），
+ * 名称/描述/入参描述 i18n key 由 runner 元数据唯一维护（模型描述与 UI 共用）。
+ */
+function pluginRunnerTool(definition: PluginToolRunnerDefinition): AiToolDefinition {
+    return {
+        id: definition.id as AiToolId,
+        nameKey: definition.nameKey,
+        descriptionKey: definition.descriptionKey,
+        category: 'read',
+        permission: 'auto',
+        inputSchema: {
+            type: 'object',
+            properties: { ...definition.inputSchema.properties },
+            required: [...definition.inputSchema.required]
+        }
+    }
+}
+
+/** P0 纯计算插件工具注册表（15 个；顺序即模型工具列表顺序 / 单测断言顺序） */
+export const AI_PLUGIN_TOOLS: readonly AiToolDefinition[] = PLUGIN_TOOL_RUNNER_DEFINITIONS.map(
+    (definition) => pluginRunnerTool(definition)
+)
+
+/** 构造插件文件工具定义（渲染层执行桥；category='write' / permission='approval'） */
+function pluginFileTool(
+    id: AiToolId,
+    camelKey: string,
+    properties: Record<string, AiToolInputProperty>,
+    required: string[]
+): AiToolDefinition {
+    return {
+        id,
+        nameKey: `${PLUGIN_FILE_I18N_PREFIX}.${camelKey}.name`,
+        descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.${camelKey}.description`,
+        category: 'write',
+        permission: 'approval',
+        inputSchema: { type: 'object', properties, required }
+    }
+}
+
+/** 工作区相对路径入参（P1 文件工具输入/输出路径共用） */
+const FILE_INPUT_PATH_PROPERTY: AiToolInputProperty = {
+    type: 'string',
+    descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.pathDescription`,
+    required: true,
+    maxLength: 4_096
+}
+
+/** 工作区相对输出路径入参（输出必须在工作区内且禁止写入 raw/） */
+const FILE_OUTPUT_PATH_PROPERTY: AiToolInputProperty = {
+    type: 'string',
+    descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.outputPathDescription`,
+    required: true,
+    maxLength: 4_096
+}
+
+/** 密码/口令入参（仅用于审批前加密；主进程审计日志永不记录） */
+const FILE_PASSPHRASE_PROPERTY: AiToolInputProperty = {
+    type: 'string',
+    descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.passphraseDescription`,
+    required: true,
+    maxLength: 256
+}
+
+/** 输出格式入参（png / jpeg / webp） */
+const FILE_IMAGE_FORMAT_PROPERTY: AiToolInputProperty = {
+    type: 'string',
+    descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.imageFormatDescription`,
+    maxLength: 16
+}
+
+/**
+ * P1 文件工具注册表（4 个，模型可见；渲染层执行桥执行，需审批）。
+ *
+ * 执行链路：Agent Loop 审批（显示输入/输出路径）→ 渲染层 `ai-plugin-file-tools.ts`
+ * 读取（主进程隐藏只读桥 `plugin-file.read`）→ 浏览器能力处理（WebCrypto / canvas）
+ * → 主进程隐藏写入桥 `plugin-file.write` 原子写盘（工作区内 + raw/ 禁止）。
+ */
+export const AI_PLUGIN_FILE_TOOLS: readonly AiToolDefinition[] = [
+    pluginFileTool(
+        'plugin-file.encrypt',
+        'encrypt',
+        {
+            path: FILE_INPUT_PATH_PROPERTY,
+            outputPath: FILE_OUTPUT_PATH_PROPERTY,
+            passphrase: FILE_PASSPHRASE_PROPERTY
+        },
+        ['path', 'outputPath', 'passphrase']
+    ),
+    pluginFileTool(
+        'plugin-file.decrypt',
+        'decrypt',
+        {
+            path: FILE_INPUT_PATH_PROPERTY,
+            outputPath: FILE_OUTPUT_PATH_PROPERTY,
+            passphrase: FILE_PASSPHRASE_PROPERTY
+        },
+        ['path', 'outputPath', 'passphrase']
+    ),
+    pluginFileTool(
+        'plugin-file.image-compress',
+        'imageCompress',
+        {
+            path: FILE_INPUT_PATH_PROPERTY,
+            outputPath: FILE_OUTPUT_PATH_PROPERTY,
+            quality: {
+                type: 'number',
+                descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.qualityDescription`
+            },
+            maxWidth: {
+                type: 'number',
+                descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.maxWidthDescription`
+            }
+        },
+        ['path', 'outputPath']
+    ),
+    pluginFileTool(
+        'plugin-file.image-convert',
+        'imageConvert',
+        {
+            path: FILE_INPUT_PATH_PROPERTY,
+            outputPath: FILE_OUTPUT_PATH_PROPERTY,
+            format: FILE_IMAGE_FORMAT_PROPERTY,
+            quality: {
+                type: 'number',
+                descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.qualityDescription`
+            }
+        },
+        ['path', 'outputPath', 'format']
+    )
 ]
 
-/** 只读工具数量（轨迹/测试断言共用；保持 Wave 1 语义不变） */
+/**
+ * 渲染层 P1 文件桥的隐藏底层工具（`hidden: true`，不出现在模型工具列表）。
+ *
+ * 仅由渲染层执行桥通过 `AI.EXECUTE_TOOL` 调用：
+ * - `plugin-file.read`：读工作区文件（base64 + mime + bytes；Path Guard + 扩展名白名单 + 大小上限）；
+ * - `plugin-file.write`：原子写工作区文件（Path Guard + 工作区根内 + raw/ 禁止 + 扩展名白名单）。
+ */
+export const AI_PLUGIN_FILE_BRIDGE_TOOLS: readonly AiToolDefinition[] = [
+    {
+        id: 'plugin-file.read',
+        nameKey: `${PLUGIN_FILE_I18N_PREFIX}.bridgeRead.name`,
+        descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.bridgeRead.description`,
+        category: 'read',
+        permission: 'auto',
+        hidden: true,
+        inputSchema: {
+            type: 'object',
+            properties: {
+                path: FILE_INPUT_PATH_PROPERTY
+            },
+            required: ['path']
+        }
+    },
+    {
+        id: 'plugin-file.write',
+        nameKey: `${PLUGIN_FILE_I18N_PREFIX}.bridgeWrite.name`,
+        descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.bridgeWrite.description`,
+        category: 'write',
+        permission: 'approval',
+        hidden: true,
+        inputSchema: {
+            type: 'object',
+            properties: {
+                path: FILE_OUTPUT_PATH_PROPERTY,
+                dataBase64: {
+                    type: 'string',
+                    descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.dataBase64Description`,
+                    required: true,
+                    maxLength: 16 * 1024 * 1024
+                }
+            },
+            required: ['path', 'dataBase64']
+        }
+    }
+]
+
+/** 全部已登记工具（模型可见：只读 10 + 插件 P0 15 + 写 4 + 执行 1 + 插件文件 4 = 34） */
+export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition[] = [
+    ...AI_READ_TOOLS,
+    ...AI_PLUGIN_TOOLS,
+    ...AI_WRITE_TOOLS,
+    ...AI_EXEC_TOOLS,
+    ...AI_PLUGIN_FILE_TOOLS
+]
+
+/** 全部已登记工具（含隐藏桥工具；仅主进程执行器/查询函数使用，禁止发给模型） */
+export const AI_ALL_TOOL_DEFINITIONS: readonly AiToolDefinition[] = [
+    ...AI_TOOL_DEFINITIONS,
+    ...AI_PLUGIN_FILE_BRIDGE_TOOLS
+]
+
+/** 只读工具数量（轨迹/测试断言共用；保持 Wave 1 语义不变 = 内置只读 10 个） */
 export const AI_TOOL_COUNT = AI_READ_TOOLS.length
 
-/** 全部内置工具数量（只读 + 写 + 执行） */
+/** 插件 P0 纯计算工具数量 */
+export const AI_PLUGIN_TOOL_COUNT = AI_PLUGIN_TOOLS.length
+
+/** 插件 P1 文件工具数量（模型可见） */
+export const AI_PLUGIN_FILE_TOOL_COUNT = AI_PLUGIN_FILE_TOOLS.length
+
+/** 全部模型可见工具数量（Wave 3 = 34） */
 export const AI_TOOL_TOTAL_COUNT = AI_TOOL_DEFINITIONS.length
+
+/* ============================================================================
+ * 六点六、MCP Client（REQ-AG-05）常量与工具 id 约定
+ * ========================================================================== */
+
+/** MCP 动态工具 id 前缀（`mcp:<serverId>:<toolName>`） */
+export const AI_MCP_TOOL_ID_PREFIX = 'mcp:'
+
+/** MCP 服务器 id 形态（小写字母/数字/下划线/连字符，1~64；由主进程生成/校验） */
+export const AI_MCP_SERVER_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/
+
+/** MCP 工具名形态（服务器 `tools/list` 返回名；不允许冒号/空白，1~128） */
+export const AI_MCP_TOOL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/
+
+/**
+ * MCP Client 配置与传输上限（shared 唯一真源；主进程校验、渲染层表单提示共用）。
+ *
+ * 环境变量值不落日志、不在 UI 明文回显（仅展示键名），配置结构见
+ * `shared/types/ipc.ts` 的 `McpClientServerConfig`。
+ */
+export const AI_MCP_CLIENT_LIMITS = {
+    /** 服务器数量上限 */
+    maxServers: 20,
+    /** 服务器显示名最大字符数 */
+    maxNameChars: 80,
+    /** HTTP URL 最大字符数（仅 http/https） */
+    maxUrlChars: 2_048,
+    /** stdio 命令最大字符数（单条，不含参数） */
+    maxCommandChars: 512,
+    /** stdio 参数个数上限 / 单个参数字符数上限 */
+    maxArgs: 20,
+    maxArgChars: 256,
+    /** 环境变量条数上限 / 键与值字符上限 */
+    maxEnvItems: 20,
+    maxEnvKeyChars: 128,
+    maxEnvValueChars: 1_024,
+    /** 单个服务器返回工具数量上限（超出截断，防恶意服务器刷工具列表） */
+    maxToolsPerServer: 64,
+    /** HTTP/stdio JSON-RPC 握手超时（initialize / tools/list） */
+    initTimeoutMs: 15_000,
+    /** 单次工具调用超时 */
+    toolCallTimeoutMs: 60_000,
+    /** stdio 单行/累计输出缓冲上限（超出丢弃并拒绝该请求） */
+    stdioMaxBufferBytes: 64 * 1024,
+    /** MCP 工具结果文本上限（8 KiB，超出截断并标记） */
+    toolResultMaxBytes: 8 * 1024
+} as const
+
+/** 构造 MCP 动态工具 id（`mcp:<serverId>:<toolName>`） */
+export function buildMcpAgentToolId(serverId: string, toolName: string): string {
+    return `${AI_MCP_TOOL_ID_PREFIX}${serverId}:${toolName}`
+}
+
+/**
+ * 解析 MCP 动态工具 id。
+ *
+ * @param toolId 工具 id（`mcp:<serverId>:<toolName>`）
+ * @returns 合法返回 `{ serverId, toolName }`；否则 null
+ */
+export function parseMcpAgentToolId(
+    toolId: unknown
+): { serverId: string; toolName: string } | null {
+    if (typeof toolId !== 'string' || !toolId.startsWith(AI_MCP_TOOL_ID_PREFIX)) {
+        return null
+    }
+    const rest = toolId.slice(AI_MCP_TOOL_ID_PREFIX.length)
+    const separatorIndex = rest.indexOf(':')
+    if (separatorIndex <= 0 || separatorIndex === rest.length - 1) {
+        return null
+    }
+    const serverId = rest.slice(0, separatorIndex)
+    const toolName = rest.slice(separatorIndex + 1)
+    if (!AI_MCP_SERVER_ID_PATTERN.test(serverId) || !AI_MCP_TOOL_NAME_PATTERN.test(toolName)) {
+        return null
+    }
+    return { serverId, toolName }
+}
+
+/** 是否为合法形态的 MCP 动态工具 id */
+export function isMcpAgentToolId(value: unknown): boolean {
+    return parseMcpAgentToolId(value) !== null
+}
+
+/** 是否为插件工具 id（`plugin.` 或 `plugin-file.` 前缀） */
+export function isPluginToolId(value: unknown): boolean {
+    return (
+        typeof value === 'string' &&
+        (value.startsWith('plugin.') || value.startsWith('plugin-file.'))
+    )
+}
 
 /* ============================================================================
  * 七、查询函数
  * ========================================================================== */
 
-/** 按 id 查询工具定义（未登记返回 undefined） */
+/**
+ * 按 id 查询工具定义（含隐藏桥工具；未登记返回 undefined）。
+ *
+ * 注意：模型工具列表必须使用 {@link AI_TOOL_DEFINITIONS}（已排除 hidden 工具），
+ * 本函数供执行器/校验器查找任意已登记工具。
+ */
 export function getAiToolById(id: unknown): AiToolDefinition | undefined {
     if (typeof id !== 'string' || id.length === 0) {
         return undefined
     }
-    return AI_TOOL_DEFINITIONS.find((tool) => tool.id === id)
+    return AI_ALL_TOOL_DEFINITIONS.find((tool) => tool.id === id)
 }
 
 /** 是否为已登记的 AI 工具 id */

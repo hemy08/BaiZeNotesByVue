@@ -1020,6 +1020,304 @@
                     </p>
                     <p v-if="mcpError" class="mcp-error" data-testid="mcp-error">{{ mcpError }}</p>
                 </div>
+
+                <!-- ============ 1.5.8 Wave 3：MCP 客户端（外部 MCP 服务器，REQ-AG-05） ============ -->
+                <div class="settings-group mcp-client-group" data-testid="mcp-client-group">
+                    <div class="setting-label-row">
+                        <span class="setting-label">{{
+                            t('dialogRenderer.aiAssistant.mcpClientTitle')
+                        }}</span>
+                        <InfoTip :text="t('dialogRenderer.aiAssistant.mcpClientHint')" />
+                    </div>
+                    <p class="mcp-client-desc" data-testid="mcp-client-desc">
+                        {{ t('dialogRenderer.aiAssistant.mcpClientHint') }}
+                    </p>
+                    <div class="mcp-client-toolbar">
+                        <button
+                            type="button"
+                            class="browse-btn mcp-client-add"
+                            data-testid="mcp-client-add"
+                            :disabled="mcpClientBusy || !mcpAvailable"
+                            @click="openMcpClientForm()"
+                        >
+                            {{ t('dialogRenderer.aiAssistant.mcpClientAdd') }}
+                        </button>
+                        <button
+                            type="button"
+                            class="browse-btn mcp-client-refresh"
+                            data-testid="mcp-client-refresh"
+                            :disabled="mcpClientBusy || !mcpAvailable"
+                            @click="refreshMcpClients(false)"
+                        >
+                            {{ t('dialogRenderer.aiAssistant.mcpClientRefresh') }}
+                        </button>
+                    </div>
+                    <p
+                        v-if="mcpClientError"
+                        class="mcp-client-error"
+                        data-testid="mcp-client-error"
+                        role="alert"
+                    >
+                        {{ mcpClientError }}
+                    </p>
+                    <p
+                        v-if="mcpClientMessage"
+                        class="mcp-client-success"
+                        data-testid="mcp-client-success"
+                    >
+                        {{ mcpClientMessage }}
+                    </p>
+                    <p
+                        v-if="mcpClientServers.length === 0"
+                        class="mcp-client-empty"
+                        data-testid="mcp-client-empty"
+                    >
+                        {{ t('dialogRenderer.aiAssistant.mcpClientEmpty') }}
+                    </p>
+                    <ul v-else class="mcp-client-list" data-testid="mcp-client-list">
+                        <li
+                            v-for="server in mcpClientServers"
+                            :key="server.id"
+                            class="mcp-client-item"
+                            data-testid="mcp-client-item"
+                            :data-server-id="server.id"
+                            :data-status="server.status"
+                        >
+                            <div class="mcp-client-item-head">
+                                <span class="mcp-client-name">{{ server.name }}</span>
+                                <span
+                                    class="mcp-client-badge mcp-client-badge--transport"
+                                    data-testid="mcp-client-transport-badge"
+                                >
+                                    {{ t(MCP_CLIENT_TRANSPORT_LABEL_KEYS[server.transport]) }}
+                                </span>
+                                <span
+                                    class="mcp-client-badge"
+                                    :class="`is-${server.status}`"
+                                    data-testid="mcp-client-status"
+                                >
+                                    {{ t(MCP_CLIENT_STATUS_LABEL_KEYS[server.status]) }}
+                                </span>
+                                <span
+                                    class="mcp-client-tool-count"
+                                    data-testid="mcp-client-tool-count"
+                                >
+                                    {{
+                                        t('dialogRenderer.aiAssistant.mcpClientToolCount', {
+                                            count: server.toolCount
+                                        })
+                                    }}
+                                </span>
+                            </div>
+                            <p class="mcp-client-endpoint" data-testid="mcp-client-endpoint">
+                                <code>{{
+                                    server.transport === 'http'
+                                        ? server.url
+                                        : [server.command, ...server.args].join(' ')
+                                }}</code>
+                            </p>
+                            <p v-if="server.envKeys.length > 0" class="mcp-client-env-keys">
+                                {{
+                                    t('dialogRenderer.aiAssistant.mcpClientEnvKeys', {
+                                        keys: server.envKeys.join(', ')
+                                    })
+                                }}
+                            </p>
+                            <p
+                                v-if="server.lastError"
+                                class="mcp-client-last-error"
+                                data-testid="mcp-client-last-error"
+                            >
+                                {{ server.lastError }}
+                            </p>
+                            <div class="mcp-client-toggles">
+                                <label class="mcp-client-toggle">
+                                    <input
+                                        type="checkbox"
+                                        :data-testid="`mcp-client-enabled-${server.id}`"
+                                        :checked="server.enabled"
+                                        :disabled="mcpClientBusy"
+                                        @change="handleMcpClientToggle(server, $event)"
+                                    />
+                                    {{ t('dialogRenderer.aiAssistant.mcpClientEnabled') }}
+                                </label>
+                                <label class="mcp-client-toggle">
+                                    <input
+                                        type="checkbox"
+                                        :data-testid="`mcp-client-trust-${server.id}`"
+                                        :checked="server.trustReadonly"
+                                        :disabled="mcpClientBusy"
+                                        @change="handleMcpClientTrustToggle(server, $event)"
+                                    />
+                                    {{ t('dialogRenderer.aiAssistant.mcpClientTrustReadonly') }}
+                                </label>
+                            </div>
+                            <div class="mcp-client-actions">
+                                <button
+                                    type="button"
+                                    class="browse-btn"
+                                    data-testid="mcp-client-test"
+                                    :disabled="mcpClientBusy"
+                                    @click="testMcpClientServer(server)"
+                                >
+                                    {{ t('dialogRenderer.aiAssistant.mcpClientTest') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="browse-btn"
+                                    data-testid="mcp-client-edit"
+                                    :disabled="mcpClientBusy"
+                                    @click="openMcpClientForm(server)"
+                                >
+                                    {{ t('dialogRenderer.aiAssistant.mcpClientEdit') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="browse-btn"
+                                    data-testid="mcp-client-delete"
+                                    :disabled="mcpClientBusy"
+                                    @click="deleteMcpClientServer(server)"
+                                >
+                                    {{ t('dialogRenderer.aiAssistant.mcpClientDelete') }}
+                                </button>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <!-- 添加 / 编辑表单 -->
+                    <div
+                        v-if="mcpClientForm !== null"
+                        class="mcp-client-form"
+                        data-testid="mcp-client-form"
+                    >
+                        <h4 class="mcp-client-form-title">
+                            {{
+                                mcpClientForm.id.length > 0
+                                    ? t('dialogRenderer.aiAssistant.mcpClientEditTitle')
+                                    : t('dialogRenderer.aiAssistant.mcpClientAddTitle')
+                            }}
+                        </h4>
+                        <label class="setting-label" for="mcp-client-name">
+                            {{ t('dialogRenderer.aiAssistant.mcpClientName') }}
+                        </label>
+                        <input
+                            id="mcp-client-name"
+                            v-model="mcpClientForm.name"
+                            class="setting-input"
+                            :placeholder="t('dialogRenderer.aiAssistant.mcpClientNamePlaceholder')"
+                            data-testid="mcp-client-name"
+                        />
+                        <div class="setting-row mcp-client-transport-row">
+                            <span class="setting-label">
+                                {{ t('dialogRenderer.aiAssistant.mcpClientTransport') }}
+                            </span>
+                            <div class="mcp-client-transport-options">
+                                <label
+                                    v-for="transport in MCP_CLIENT_TRANSPORT_OPTIONS"
+                                    :key="transport"
+                                    class="mcp-client-transport-option"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="mcp-client-transport"
+                                        :value="transport"
+                                        :checked="mcpClientForm.transport === transport"
+                                        data-testid="mcp-client-transport"
+                                        :disabled="mcpClientBusy"
+                                        @change="switchMcpClientTransport(transport)"
+                                    />
+                                    {{ t(MCP_CLIENT_TRANSPORT_LABEL_KEYS[transport]) }}
+                                </label>
+                            </div>
+                        </div>
+                        <template v-if="mcpClientForm.transport === 'http'">
+                            <label class="setting-label" for="mcp-client-url">URL</label>
+                            <input
+                                id="mcp-client-url"
+                                v-model="mcpClientForm.url"
+                                class="setting-input"
+                                placeholder="http://127.0.0.1:3000/mcp"
+                                data-testid="mcp-client-url"
+                            />
+                        </template>
+                        <template v-else>
+                            <label class="setting-label" for="mcp-client-command">
+                                {{ t('dialogRenderer.aiAssistant.mcpClientCommand') }}
+                            </label>
+                            <input
+                                id="mcp-client-command"
+                                v-model="mcpClientForm.command"
+                                class="setting-input"
+                                placeholder="npx"
+                                data-testid="mcp-client-command"
+                            />
+                            <label class="setting-label" for="mcp-client-args">
+                                {{ t('dialogRenderer.aiAssistant.mcpClientArgs') }}
+                            </label>
+                            <textarea
+                                id="mcp-client-args"
+                                v-model="mcpClientForm.argsText"
+                                class="setting-textarea mcp-client-textarea"
+                                rows="3"
+                                data-testid="mcp-client-args"
+                            ></textarea>
+                            <label class="setting-label" for="mcp-client-env">
+                                {{ t('dialogRenderer.aiAssistant.mcpClientEnv') }}
+                            </label>
+                            <textarea
+                                id="mcp-client-env"
+                                v-model="mcpClientForm.envText"
+                                class="setting-textarea mcp-client-textarea"
+                                rows="3"
+                                data-testid="mcp-client-env"
+                            ></textarea>
+                            <p class="mcp-client-env-hint">
+                                {{ t('dialogRenderer.aiAssistant.mcpClientEnvHint') }}
+                            </p>
+                        </template>
+                        <div class="mcp-client-toggles">
+                            <label class="mcp-client-toggle">
+                                <input
+                                    v-model="mcpClientForm.enabled"
+                                    type="checkbox"
+                                    data-testid="mcp-client-form-enabled"
+                                />
+                                {{ t('dialogRenderer.aiAssistant.mcpClientEnabled') }}
+                            </label>
+                            <label class="mcp-client-toggle">
+                                <input
+                                    v-model="mcpClientForm.trustReadonly"
+                                    type="checkbox"
+                                    data-testid="mcp-client-form-trust"
+                                />
+                                {{ t('dialogRenderer.aiAssistant.mcpClientTrustReadonly') }}
+                            </label>
+                        </div>
+                        <p v-if="mcpClientFormError" class="mcp-client-error" role="alert">
+                            {{ mcpClientFormError }}
+                        </p>
+                        <div class="mcp-client-actions">
+                            <button
+                                type="button"
+                                class="browse-btn"
+                                data-testid="mcp-client-cancel"
+                                :disabled="mcpClientBusy"
+                                @click="closeMcpClientForm"
+                            >
+                                {{ t('common.cancel') }}
+                            </button>
+                            <button
+                                type="button"
+                                class="browse-btn"
+                                data-testid="mcp-client-save"
+                                :disabled="mcpClientBusy"
+                                @click="saveMcpClientForm"
+                            >
+                                {{ t('dialogRenderer.aiAssistant.mcpClientSave') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- ==================== API 页（远程 API 模型管理 + 密钥说明） ==================== -->
@@ -1100,6 +1398,79 @@
                 </button>
             </template>
         </BaseDialog>
+
+        <!-- ==================== 1.5.8 Wave 3：stdio MCP 服务器二次确认（spawn 前） ==================== -->
+        <!--
+            安全边界：stdio 服务器启用/测试连接会真实 spawn 用户配置的子进程，
+            必须展示完整命令 + 参数 + 环境变量键名（值不展示）后才允许确认；
+            用户取消则不发 IPC（不落盘、不 spawn）。
+        -->
+        <BaseDialog
+            :visible="mcpStdioConfirm !== null"
+            :title="t('dialogRenderer.aiAssistant.mcpStdioConfirmTitle')"
+            width-size="medium"
+            @close="cancelMcpStdioConfirm"
+        >
+            <div v-if="mcpStdioConfirm" class="mcp-stdio-confirm">
+                <p class="mcp-stdio-confirm-label">
+                    {{ t('dialogRenderer.aiAssistant.mcpStdioConfirmCommand') }}
+                </p>
+                <code class="mcp-stdio-confirm-command" data-testid="mcp-stdio-confirm-command">{{
+                    mcpStdioConfirm.preview.commandLine
+                }}</code>
+                <template v-if="mcpStdioConfirm.preview.args.length > 0">
+                    <p class="mcp-stdio-confirm-label">
+                        {{ t('dialogRenderer.aiAssistant.mcpStdioConfirmArgs') }}
+                    </p>
+                    <ul class="mcp-stdio-confirm-args" data-testid="mcp-stdio-confirm-args">
+                        <li
+                            v-for="(arg, index) in mcpStdioConfirm.preview.args"
+                            :key="`${index}-${arg}`"
+                        >
+                            <code>{{ arg }}</code>
+                        </li>
+                    </ul>
+                </template>
+                <p
+                    v-if="mcpStdioConfirm.preview.envKeys.length > 0"
+                    class="mcp-stdio-confirm-env"
+                    data-testid="mcp-stdio-confirm-env"
+                >
+                    {{
+                        t('dialogRenderer.aiAssistant.mcpStdioConfirmEnvKeys', {
+                            keys: mcpStdioConfirm.preview.envKeys.join(', ')
+                        })
+                    }}
+                </p>
+                <p
+                    class="mcp-stdio-confirm-warning"
+                    role="alert"
+                    data-testid="mcp-stdio-confirm-warning"
+                >
+                    {{ t('dialogRenderer.aiAssistant.mcpStdioConfirmWarning') }}
+                </p>
+            </div>
+            <template #footer>
+                <button
+                    type="button"
+                    class="browse-btn"
+                    data-testid="mcp-stdio-confirm-cancel"
+                    :disabled="mcpClientBusy"
+                    @click="cancelMcpStdioConfirm"
+                >
+                    {{ t('common.cancel') }}
+                </button>
+                <button
+                    type="button"
+                    class="browse-btn mcp-stdio-confirm-apply"
+                    data-testid="mcp-stdio-confirm-apply"
+                    :disabled="mcpClientBusy"
+                    @click="confirmMcpStdio"
+                >
+                    {{ t('dialogRenderer.aiAssistant.mcpStdioConfirmApply') }}
+                </button>
+            </template>
+        </BaseDialog>
     </div>
 </template>
 
@@ -1146,7 +1517,7 @@
  *
  * 非 Electron 环境（测试桩 / 旧 preload）下整页降级为可读提示，不抛异常、不静默失败。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { IPC } from '../../../../../../shared/ipc-channels'
 import type {
     AiConfigSnapshot,
@@ -1158,7 +1529,15 @@ import type {
     AiSaveConfigRequest
 } from '../../../../../../shared/types/ai'
 import { AI_STATUS_COMMAND_MAX_CHARS } from '../../../../../../shared/constants/ai'
-import type { McpServerStatus } from '../../../../../../shared/types/ipc'
+import type {
+    McpClientDeleteResult,
+    McpClientListResult,
+    McpClientRefreshToolsResult,
+    McpClientSaveResult,
+    McpClientServerInfo,
+    McpClientTestConnectResult,
+    McpServerStatus
+} from '../../../../../../shared/types/ipc'
 import { describeActionError } from '../../../../common/action-feedback'
 import { t } from '../../../../common/i18n'
 import { logger } from '../../../../common/logger'
@@ -1175,14 +1554,25 @@ import {
     type AiAssistantNavItem
 } from './ai-assistant-nav'
 import {
+    MCP_CLIENT_MAX_SERVERS,
+    MCP_CLIENT_STATUS_LABEL_KEYS,
+    MCP_CLIENT_TRANSPORT_LABEL_KEYS,
+    MCP_CLIENT_TRANSPORT_OPTIONS,
     MCP_LOCAL_AGENT_STATUS_LABEL_KEYS,
     MCP_READONLY_TOOLS,
     applyMcpLocalAgentDetections,
+    buildMcpStdioConfirmPreview,
     countMcpLocalAgentStatuses,
+    createMcpClientServerDraft,
     createMcpLocalAgentStates,
+    draftFromMcpClientServer,
+    normalizeMcpClientServers,
     normalizeMcpLocalAgentDetections,
     serializeMcpClientConfig,
-    type McpLocalAgentState
+    validateMcpClientServerDraft,
+    type McpClientServerDraft,
+    type McpLocalAgentState,
+    type McpStdioConfirmPreview
 } from './ai-assistant-mcp'
 import {
     AI_LOCAL_PROVIDER_DEFAULTS,
@@ -2595,9 +2985,463 @@ async function detectLocalAgents(): Promise<void> {
     }
 }
 
+/* ============================================================================
+ * 1.5.8 Wave 3：MCP 客户端（外部 MCP 服务器，REQ-AG-05）
+ *
+ * 数据源：`MCP.CLIENT_LIST`（含实时状态与工具缓存；环境变量值不回传）；
+ * 写操作：`MCP.CLIENT_SAVE`（stdio 启用必须经二次确认 → confirmedStdio: true）、
+ * `MCP.CLIENT_DELETE`、`MCP.CLIENT_TEST_CONNECT`（stdio spawn 前确认）、
+ * `MCP.CLIENT_REFRESH_TOOLS`（连接/刷新启用服务器）。
+ * 失败全部结构化展示（不静默）；`mcpClientBusy` 防重复提交。
+ * ========================================================================== */
+
+/** MCP 客户端服务器列表（MCP.CLIENT_LIST 归一化结果） */
+const mcpClientServers = ref<McpClientServerInfo[]>([])
+/** 写操作进行中（保存/删除/测试/刷新；按钮统一禁用） */
+const mcpClientBusy = ref(false)
+/** 操作失败的内联可见提示（不静默） */
+const mcpClientError = ref('')
+/** 操作成功的瞬时提示 */
+const mcpClientMessage = ref('')
+/** 添加/编辑表单草稿（null = 表单关闭） */
+const mcpClientForm = ref<McpClientServerDraft | null>(null)
+/** 表单校验错误（key 已解析为当前语言文案） */
+const mcpClientFormError = ref('')
+/** stdio 二次确认动作（保存启用 / 测试连接） */
+type McpStdioConfirmAction =
+    | { kind: 'save'; draft: McpClientServerDraft }
+    | { kind: 'test'; serverId: string; serverName: string }
+/** 待确认的 stdio 动作（null = 无待确认） */
+const mcpStdioConfirm = ref<(McpStdioConfirmAction & { preview: McpStdioConfirmPreview }) | null>(
+    null
+)
+/** MCP 客户端成功提示复位定时器 */
+let mcpClientMessageTimer: ReturnType<typeof setTimeout> | null = null
+
+/** 显示一次性 MCP 客户端成功提示（自动清除） */
+function showMcpClientMessage(message: string): void {
+    mcpClientMessage.value = message
+    if (mcpClientMessageTimer !== null) {
+        clearTimeout(mcpClientMessageTimer)
+    }
+    mcpClientMessageTimer = setTimeout(() => {
+        mcpClientMessage.value = ''
+        mcpClientMessageTimer = null
+    }, STATUS_MESSAGE_TIMEOUT_MS)
+}
+
+/** 解析 MCP.CLIENT_LIST 返回值（非法结构返回 null） */
+function readMcpClientListResult(raw: unknown): McpClientListResult | null {
+    if (raw === null || typeof raw !== 'object') {
+        return null
+    }
+    const record = raw as Record<string, unknown>
+    if (typeof record.ok !== 'boolean' || !Array.isArray(record.servers)) {
+        return null
+    }
+    return raw as McpClientListResult
+}
+
+/** 应用服务器列表 + 可选成功提示 */
+function applyMcpClientServers(servers: McpClientServerInfo[] | undefined): void {
+    mcpClientServers.value = servers ?? []
+}
+
+/**
+ * 读取 MCP 客户端服务器列表。
+ *
+ * @param autoRefresh true = 读取后自动刷新启用服务器（打开 MCP 页时连接 HTTP 服务器）
+ */
+async function loadMcpClientServers(autoRefresh = false): Promise<void> {
+    const ipcRenderer = getRestrictedIpcRenderer()
+    if (!ipcRenderer) {
+        return
+    }
+    try {
+        if (autoRefresh) {
+            await refreshMcpClients(false, false)
+            return
+        }
+        const raw: unknown = await ipcRenderer.invoke(IPC.MCP.CLIENT_LIST)
+        const result = readMcpClientListResult(raw)
+        const servers = normalizeMcpClientServers(raw)
+        if (result === null) {
+            mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientLoadFailed')
+            return
+        }
+        if (result.ok !== true) {
+            mcpClientError.value =
+                typeof result.error === 'string' && result.error.length > 0
+                    ? result.error
+                    : t('dialogRenderer.aiAssistant.mcpClientLoadFailed')
+            return
+        }
+        if (servers === null) {
+            mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientLoadFailed')
+            return
+        }
+        mcpClientError.value = ''
+        applyMcpClientServers(servers)
+    } catch (error) {
+        logger.error('[Settings] 读取 MCP 客户端列表失败：', error)
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientLoadFailed')
+    }
+}
+
+/**
+ * 刷新 MCP 工具列表（连接启用服务器）。
+ *
+ * @param confirmedStdio 用户已确认 stdio 命令（允许 spawn）
+ * @param showMessage 是否显示成功提示（自动刷新时不提示）
+ */
+async function refreshMcpClients(confirmedStdio: boolean, showMessage = true): Promise<void> {
+    if (mcpClientBusy.value) {
+        return
+    }
+    const ipcRenderer = getRestrictedIpcRenderer()
+    if (!ipcRenderer) {
+        return
+    }
+    mcpClientBusy.value = true
+    mcpClientError.value = ''
+    try {
+        const raw: unknown = await ipcRenderer.invoke(
+            IPC.MCP.CLIENT_REFRESH_TOOLS,
+            confirmedStdio ? { confirmedStdio: true } : {}
+        )
+        const result = raw as McpClientRefreshToolsResult | null
+        if (result === null || typeof result !== 'object' || result.ok !== true) {
+            // 部分服务器失败但列表可用：仍刷新列表并展示失败原因
+            if (result !== null && typeof result === 'object' && Array.isArray(result.servers)) {
+                applyMcpClientServers(normalizeMcpClientServers(result) ?? [])
+            }
+            mcpClientError.value =
+                result !== null &&
+                typeof result === 'object' &&
+                typeof result.error === 'string' &&
+                result.error.length > 0
+                    ? result.error
+                    : t('dialogRenderer.aiAssistant.mcpClientRefreshFailed')
+            return
+        }
+        applyMcpClientServers(normalizeMcpClientServers(result) ?? [])
+        mcpClientError.value = ''
+        const connectedCount = (normalizeMcpClientServers(result) ?? []).filter(
+            (server) => server.status === 'connected'
+        ).length
+        if (showMessage) {
+            showMcpClientMessage(
+                t('dialogRenderer.aiAssistant.mcpClientRefreshSuccess', {
+                    count: connectedCount
+                })
+            )
+        }
+    } catch (error) {
+        logger.error('[Settings] 刷新 MCP 客户端工具失败：', error)
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientRefreshFailed')
+    } finally {
+        mcpClientBusy.value = false
+    }
+}
+
+/** 打开新增表单（server 缺省 = 新增） */
+function openMcpClientForm(server?: McpClientServerInfo): void {
+    if (mcpClientServers.value.length >= MCP_CLIENT_MAX_SERVERS && server === undefined) {
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientLimitReached', {
+            max: MCP_CLIENT_MAX_SERVERS
+        })
+        return
+    }
+    mcpClientError.value = ''
+    mcpClientFormError.value = ''
+    mcpClientForm.value =
+        server === undefined ? createMcpClientServerDraft() : draftFromMcpClientServer(server)
+}
+
+/** 关闭表单（清空草稿与校验错误） */
+function closeMcpClientForm(): void {
+    mcpClientForm.value = null
+    mcpClientFormError.value = ''
+}
+
+/** 切换传输方式（同时更新名称缺省值，避免 HTTP/stdio 混淆） */
+function switchMcpClientTransport(transport: 'http' | 'stdio'): void {
+    const form = mcpClientForm.value
+    if (form === null || form.transport === transport) {
+        return
+    }
+    const defaultNames = ['MCP HTTP Server', 'MCP stdio Server']
+    form.transport = transport
+    if (defaultNames.includes(form.name.trim())) {
+        form.name = transport === 'http' ? 'MCP HTTP Server' : 'MCP stdio Server'
+    }
+}
+
+/** 校验失败 → 展示可读文案（i18n key + 参数） */
+function applyMcpClientValidationError(validation: {
+    errorKey: string
+    errorParams?: Record<string, string | number>
+}): void {
+    mcpClientFormError.value = t(validation.errorKey, validation.errorParams ?? {})
+    mcpClientError.value = mcpClientFormError.value
+}
+
+/**
+ * 提交保存（内部）：调用 `MCP.CLIENT_SAVE`，成功后关闭表单并刷新列表。
+ *
+ * @param draft 表单草稿
+ * @param confirmedStdio 用户已确认 stdio 命令/参数/环境变量键名
+ */
+async function submitMcpClientSave(
+    draft: McpClientServerDraft,
+    confirmedStdio: boolean
+): Promise<void> {
+    const ipcRenderer = getRestrictedIpcRenderer()
+    if (!ipcRenderer) {
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpUnavailable')
+        return
+    }
+    const validation = validateMcpClientServerDraft(draft)
+    if (!validation.ok) {
+        applyMcpClientValidationError(validation)
+        return
+    }
+    mcpClientBusy.value = true
+    mcpClientError.value = ''
+    try {
+        const raw: unknown = await ipcRenderer.invoke(IPC.MCP.CLIENT_SAVE, {
+            server: validation.request,
+            ...(confirmedStdio ? { confirmedStdio: true } : {})
+        })
+        const result = raw as McpClientSaveResult | null
+        if (result === null || typeof result !== 'object' || result.ok !== true) {
+            const message =
+                result !== null &&
+                typeof result === 'object' &&
+                typeof result.error === 'string' &&
+                result.error.length > 0
+                    ? result.error
+                    : t('dialogRenderer.aiAssistant.mcpClientSaveFailed')
+            mcpClientError.value = message
+            mcpClientFormError.value = message
+            return
+        }
+        applyMcpClientServers(result.servers)
+        closeMcpClientForm()
+        showMcpClientMessage(t('dialogRenderer.aiAssistant.mcpClientSaved'))
+    } catch (error) {
+        logger.error('[Settings] 保存 MCP 客户端服务器失败：', error)
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientSaveFailed')
+        mcpClientFormError.value = mcpClientError.value
+    } finally {
+        mcpClientBusy.value = false
+    }
+}
+
+/** 表单「保存」：stdio 且启用时先弹二次确认，其余直接提交 */
+async function saveMcpClientForm(): Promise<void> {
+    const draft = mcpClientForm.value
+    if (draft === null || mcpClientBusy.value) {
+        return
+    }
+    const validation = validateMcpClientServerDraft(draft)
+    if (!validation.ok) {
+        applyMcpClientValidationError(validation)
+        return
+    }
+    mcpClientFormError.value = ''
+    if (draft.transport === 'stdio' && draft.enabled) {
+        mcpStdioConfirm.value = {
+            kind: 'save',
+            draft: { ...draft },
+            preview: buildMcpStdioConfirmPreview({
+                command: validation.request.command ?? '',
+                args: validation.request.args ?? [],
+                env: validation.request.env
+            })
+        }
+        return
+    }
+    await submitMcpClientSave(draft, false)
+}
+
+/** 取消 stdio 二次确认（不落盘、不 spawn） */
+function cancelMcpStdioConfirm(): void {
+    mcpStdioConfirm.value = null
+}
+
+/** 确认 stdio 二次确认：按动作类型（保存 / 测试连接）继续执行 */
+async function confirmMcpStdio(): Promise<void> {
+    const pending = mcpStdioConfirm.value
+    if (pending === null) {
+        return
+    }
+    mcpStdioConfirm.value = null
+    if (pending.kind === 'save') {
+        await submitMcpClientSave(pending.draft, true)
+        return
+    }
+    await submitMcpClientTestConnect(pending.serverId, true)
+}
+
+/** 切换启用开关（stdio 启用前必须二次确认） */
+async function handleMcpClientToggle(server: McpClientServerInfo, event: Event): Promise<void> {
+    const target = event.target as HTMLInputElement | null
+    const enabled = target?.checked === true
+    const draft = draftFromMcpClientServer(server)
+    draft.enabled = enabled
+    if (server.transport === 'stdio' && enabled) {
+        mcpStdioConfirm.value = {
+            kind: 'save',
+            draft,
+            preview: buildMcpStdioConfirmPreview({
+                command: server.command,
+                args: server.args,
+                envKeys: server.envKeys
+            })
+        }
+        return
+    }
+    await submitMcpClientSave(draft, false)
+}
+
+/** 切换「信任只读」开关（stdio 服务器仍需二次确认 command 未变但风险口径一致） */
+async function handleMcpClientTrustToggle(
+    server: McpClientServerInfo,
+    event: Event
+): Promise<void> {
+    const target = event.target as HTMLInputElement | null
+    const draft = draftFromMcpClientServer(server)
+    draft.trustReadonly = target?.checked === true
+    if (server.transport === 'stdio' && server.enabled) {
+        mcpStdioConfirm.value = {
+            kind: 'save',
+            draft,
+            preview: buildMcpStdioConfirmPreview({
+                command: server.command,
+                args: server.args,
+                envKeys: server.envKeys
+            })
+        }
+        return
+    }
+    await submitMcpClientSave(draft, false)
+}
+
+/** 测试连接（stdio 每次真实 spawn，必须先经二次确认） */
+async function testMcpClientServer(server: McpClientServerInfo): Promise<void> {
+    if (mcpClientBusy.value) {
+        return
+    }
+    if (server.transport === 'stdio') {
+        mcpStdioConfirm.value = {
+            kind: 'test',
+            serverId: server.id,
+            serverName: server.name,
+            preview: buildMcpStdioConfirmPreview({
+                command: server.command,
+                args: server.args,
+                envKeys: server.envKeys
+            })
+        }
+        return
+    }
+    await submitMcpClientTestConnect(server.id, false)
+}
+
+/** 提交测试连接（内部） */
+async function submitMcpClientTestConnect(
+    serverId: string,
+    confirmedStdio: boolean
+): Promise<void> {
+    const ipcRenderer = getRestrictedIpcRenderer()
+    if (!ipcRenderer) {
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpUnavailable')
+        return
+    }
+    mcpClientBusy.value = true
+    mcpClientError.value = ''
+    try {
+        const raw: unknown = await ipcRenderer.invoke(IPC.MCP.CLIENT_TEST_CONNECT, {
+            serverId,
+            ...(confirmedStdio ? { confirmedStdio: true } : {})
+        })
+        const result = raw as McpClientTestConnectResult | null
+        if (result === null || typeof result !== 'object' || result.ok !== true) {
+            mcpClientError.value =
+                result !== null &&
+                typeof result === 'object' &&
+                typeof result.error === 'string' &&
+                result.error.length > 0
+                    ? result.error
+                    : t('dialogRenderer.aiAssistant.mcpClientTestFailed')
+            return
+        }
+        showMcpClientMessage(
+            t('dialogRenderer.aiAssistant.mcpClientTestSuccess', {
+                count: typeof result.toolCount === 'number' ? result.toolCount : 0,
+                latency: typeof result.latencyMs === 'number' ? result.latencyMs : 0
+            })
+        )
+        await loadMcpClientServers()
+    } catch (error) {
+        logger.error('[Settings] 测试 MCP 客户端连接失败：', error)
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientTestFailed')
+    } finally {
+        mcpClientBusy.value = false
+    }
+}
+
+/** 删除服务器（断开连接 + 删除配置项） */
+async function deleteMcpClientServer(server: McpClientServerInfo): Promise<void> {
+    if (mcpClientBusy.value) {
+        return
+    }
+    const ipcRenderer = getRestrictedIpcRenderer()
+    if (!ipcRenderer) {
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpUnavailable')
+        return
+    }
+    mcpClientBusy.value = true
+    mcpClientError.value = ''
+    try {
+        const raw: unknown = await ipcRenderer.invoke(IPC.MCP.CLIENT_DELETE, {
+            serverId: server.id
+        })
+        const result = raw as McpClientDeleteResult | null
+        if (result === null || typeof result !== 'object' || result.ok !== true) {
+            mcpClientError.value =
+                result !== null &&
+                typeof result === 'object' &&
+                typeof result.error === 'string' &&
+                result.error.length > 0
+                    ? result.error
+                    : t('dialogRenderer.aiAssistant.mcpClientDeleteFailed')
+            return
+        }
+        applyMcpClientServers(result.servers)
+        if (mcpClientForm.value?.id === server.id) {
+            closeMcpClientForm()
+        }
+        showMcpClientMessage(t('dialogRenderer.aiAssistant.mcpClientDeleted'))
+    } catch (error) {
+        logger.error('[Settings] 删除 MCP 客户端服务器失败：', error)
+        mcpClientError.value = t('dialogRenderer.aiAssistant.mcpClientDeleteFailed')
+    } finally {
+        mcpClientBusy.value = false
+    }
+}
+
 onMounted(() => {
     void loadAiConfig()
     void loadMcpStatus()
+    // 1.5.8 Wave 3：切到 MCP 节点时加载外部 MCP 服务器列表（不主动连接；刷新/测试按钮触发连接，
+    // 避免打开设置页即 spawn stdio 子进程）
+    watch(activeNav, (nav) => {
+        if (nav === 'mcp') {
+            void loadMcpClientServers()
+        }
+    })
 })
 
 onBeforeUnmount(() => {
@@ -2620,6 +3464,11 @@ onBeforeUnmount(() => {
     if (mcpConfigCopiedTimer !== null) {
         clearTimeout(mcpConfigCopiedTimer)
         mcpConfigCopiedTimer = null
+    }
+    // 1.5.8 Wave 3：MCP 客户端提示复位定时器
+    if (mcpClientMessageTimer !== null) {
+        clearTimeout(mcpClientMessageTimer)
+        mcpClientMessageTimer = null
     }
 })
 </script>
@@ -3353,5 +4202,257 @@ onBeforeUnmount(() => {
     border-radius: var(--ui-radius-sm, 2px);
     color: var(--ui-danger, var(--danger-color));
     font-size: 12px;
+}
+
+/* ============================================================================
+ * 1.5.8 Wave 3：MCP 客户端（外部 MCP 服务器）区
+ * ========================================================================== */
+.mcp-client-desc {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+}
+
+.mcp-client-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.mcp-client-empty {
+    margin: 0;
+    padding: 10px 8px;
+    font-size: 12px;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+    background: var(--ui-bg-sunken, var(--theme-background-color));
+    border: var(--ui-hairline-width, 1px) dashed var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.mcp-client-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mcp-client-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+    background: var(--ui-surface, var(--card-bg));
+}
+
+.mcp-client-item-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.mcp-client-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ui-text, var(--theme-text-color));
+}
+
+.mcp-client-badge {
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.mcp-client-badge.is-connected {
+    color: var(--ui-success, var(--success-color));
+    border-color: var(--ui-success, var(--success-color));
+}
+
+.mcp-client-badge.is-error {
+    color: var(--ui-danger, var(--danger-color));
+    border-color: var(--ui-danger, var(--danger-color));
+}
+
+.mcp-client-tool-count {
+    font-size: 12px;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+}
+
+.mcp-client-endpoint code {
+    display: inline-block;
+    max-width: 100%;
+    padding: 2px 6px;
+    overflow-wrap: anywhere;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    font-size: 11px;
+    color: var(--ui-text, var(--theme-text-color));
+    background: var(--ui-bg-sunken, var(--theme-background-color));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.mcp-client-env-keys,
+.mcp-client-env-hint,
+.mcp-client-last-error {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+    overflow-wrap: anywhere;
+}
+
+.mcp-client-last-error {
+    color: var(--ui-danger, var(--danger-color));
+}
+
+.mcp-client-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.mcp-client-toggle {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--ui-text, var(--theme-text-color));
+    cursor: pointer;
+}
+
+.mcp-client-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mcp-client-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 12px;
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+    background: var(--ui-bg-sunken, var(--theme-background-color));
+}
+
+.mcp-client-form-title {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ui-text, var(--theme-text-color));
+}
+
+.mcp-client-transport-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.mcp-client-transport-option {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--ui-text, var(--theme-text-color));
+    cursor: pointer;
+}
+
+.mcp-client-textarea {
+    width: 100%;
+    min-height: 64px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    font-size: 12px;
+    color: var(--ui-text, var(--theme-text-color));
+    background: var(--ui-surface, var(--card-bg));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+    resize: vertical;
+}
+
+.mcp-client-error,
+.mcp-client-success {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.mcp-client-error {
+    color: var(--ui-danger, var(--danger-color));
+}
+
+.mcp-client-success {
+    color: var(--ui-success, var(--success-color));
+}
+
+.mcp-stdio-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: var(--ui-pad, 12px);
+}
+
+.mcp-stdio-confirm-label {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+}
+
+.mcp-stdio-confirm-command {
+    display: block;
+    padding: 8px;
+    overflow-wrap: anywhere;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ui-text, var(--theme-text-color));
+    white-space: pre-wrap;
+    background: var(--ui-bg-sunken, var(--theme-background-color));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.mcp-stdio-confirm-args {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 8px 8px 24px;
+    font-size: 11px;
+    background: var(--ui-bg-sunken, var(--theme-background-color));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+}
+
+.mcp-stdio-confirm-env {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+    overflow-wrap: anywhere;
+}
+
+.mcp-stdio-confirm-warning {
+    margin: 0;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ui-danger, var(--danger-color));
+    border: var(--ui-hairline-width, 1px) solid var(--ui-danger, var(--danger-color));
+    border-radius: var(--ui-radius-sm, 2px);
 }
 </style>
