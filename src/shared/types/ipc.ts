@@ -3,9 +3,9 @@
  *
  * ## 三张契约表
  * - `IpcRequests`：渲染层 → 主进程（send / invoke）通道 → **参数元组**。
- *   键集合与 preload 的 `ALLOWED_RENDERER_SEND_CHANNELS` 白名单**完全相等**（97 个通道）；
+ *   键集合与 preload 的 `ALLOWED_RENDERER_SEND_CHANNELS` 白名单**完全相等**（99 个通道）；
  * - `IpcResponses`：invoke（ipcMain.handle）通道 → 返回类型。
- *   键集合 = IpcRequests 中「主进程以 registerHandleOnce 注册」的通道（64 个）；
+ *   键集合 = IpcRequests 中「主进程以 registerHandleOnce 注册」的通道（66 个）；
  * - `IpcEvents`：主进程 → 渲染层广播（ipcRenderer.on/once）通道 → 监听回调参数元组
  *   （单载荷即一元元组）。键集合与 preload 的 `ALLOWED_RENDERER_RECEIVE_CHANNELS`
  *   白名单**完全相等**（30 个通道）。
@@ -47,7 +47,8 @@ import type {
     AiQueryRunningModelsRequest,
     AiQueryRunningModelsResult,
     AiSaveConfigRequest,
-    AiSaveConfigResult
+    AiSaveConfigResult,
+    LocalAgentDetection
 } from './ai'
 import type { ConfigName, ConfigReadMap, ConfigWriteMap } from './config'
 // 1.5.7 菜单可配置化批次 A：三个可配置菜单的配置 schema（真源 shared/constants，纯数据）
@@ -826,21 +827,24 @@ export interface McpSetEnabledResult {
 /* ----------------------------------------------------------------------------
  * 1.5.7 LLM Wiki L3：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批 / 运行模型查询
  * （AI.CHAT / AI.INGEST / AI.APPLY_INGEST / AI.GET_CONFIG / AI.SAVE_CONFIG /
- *  AI.QUERY_RUNNING_MODELS，6 个 invoke）
+ *  AI.QUERY_RUNNING_MODELS / AI.DETECT_LOCAL_AGENTS，7 个 invoke）
  *
  * 通信链路（IPC-17 六步）：
- *   1. 常量：shared/ipc-channels.ts 的 IPC.AI.*（6 个 invoke 通道）；
- *   2. 契约：shared/types/ai.ts（请求/返回/错误码）+ 本文件 IpcRequests / IpcResponses 登记；
+ *   1. 常量：shared/ipc-channels.ts 的 IPC.AI.*（7 个 invoke 通道）；
+ *   2. 契约：shared/types/ai.ts（请求/返回/错误码 + 本地代理检测结果类型）+
+ *      本文件 IpcRequests / IpcResponses 登记；
  *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/ai-ipc.ts（registry 编排 + withSenderCheck）→ main/ai/**：
  *      config-store（safeStorage 加密持久化 + 内存退化）/ providers（Ollama 原生
  *      /api/chat + OpenAI 兼容 /chat/completions）/ ingest（raw 扫描 + 提示词 + 行级 diff）/
  *      apply（Path Guard + raw 只读守卫 + 原子写）/ running-models（1.5.7 查询运行中模型：
- *      用户配置命令或内置 Ollama /api/ps、OpenAI 兼容 /models 只读查询）；
- *   5. 渲染层：设置页「AI 助手」分组（配置/密钥/测试连接/查询运行中模型）+ 命令面板「AI 编译」
- *      + Markdown/llm-ingest-diff.vue（diff 审批 UI）；L5 AI 面板可复用 AI.CHAT；
- *   6. 测试：ai-provider / ai-config-store / ai-ingest / ai-running-models / ai-ipc / diff UI /
- *      设置页 AI 分组 + 通道命名/契约/白名单/注册门禁。
+ *      用户配置命令或内置 Ollama /api/ps、OpenAI 兼容 /models 只读查询）/
+ *      local-agents（1.5.7 本地 AI 代理自动检测：固定命令表 where/which + `<cmd> --version`）；
+ *   5. 渲染层：设置页「AI 助手」分组（配置/密钥/测试连接/查询运行中模型 / MCP 页本地代理
+ *      一键检测）+ 命令面板「AI 编译」+ Markdown/llm-ingest-diff.vue（diff 审批 UI）；
+ *      L5 AI 面板可复用 AI.CHAT；
+ *   6. 测试：ai-provider / ai-config-store / ai-ingest / ai-running-models / ai-ipc /
+ *      local-agents / diff UI / 设置页 AI 分组 + 通道命名/契约/白名单/注册门禁。
  *
  * 安全边界：
  * - 请求统一走主进程 fetch（渲染层不直连、不持有 API Key；兼容 CSP 与密钥安全）；
@@ -854,6 +858,9 @@ export interface McpSetEnabledResult {
  *   且载荷必须带 `confirmExecution === true`（渲染层每次执行前弹确认框）；命令单行、
  *   长度 ≤500、固定 15s 超时/1MB 缓冲，输出合并截断 64KB；未配置命令时只做内置只读查询；
  *   命令/输出不写日志（仅记录模型 id、命令长度与结果摘要）；
+ * - AI.DETECT_LOCAL_AGENTS：**无参数**，只执行 `src/main/ai/local-agents.ts` 的固定命令表
+ *   （`where`/`which` + `<cmd> --version`，渲染层输入不参与命令拼接），4s 超时/输出截断；
+ *   日志只记录代理 id / installed / 版本，不记录完整路径列表；
  * - 所有失败返回结构化结构，不向渲染层抛异常/堆栈。
  * -------------------------------------------------------------------------- */
 
@@ -1262,7 +1269,7 @@ export interface MenuConfigOpenDirResult {
 /* ============================================================================
  * 二、渲染层 → 主进程（send / invoke）请求参数元组
  *
- * 键集合 == preload ALLOWED_RENDERER_SEND_CHANNELS（97 个，双向核对见测试）。
+ * 键集合 == preload ALLOWED_RENDERER_SEND_CHANNELS（99 个，双向核对见测试）。
  * 元组即 ipcRenderer.send/invoke 除通道名之外的实参列表（可为空元组）。
  * ========================================================================== */
 export interface IpcRequests {
@@ -1395,6 +1402,13 @@ export interface IpcRequests {
      * 只读查询（Ollama /api/ps、OpenAI 兼容 /models）。空结果 ok=true（不误报）。
      */
     [IPC.AI.QUERY_RUNNING_MODELS]: [payload: AiQueryRunningModelsRequest]
+    /**
+     * 检测本机已安装的本地 AI 代理（invoke；1.5.7 新功能，**无参数**）。
+     *
+     * 主进程只执行固定命令表（`where`/`which` + `<cmd> --version`），不接受渲染层传入的
+     * 任何命令/路径；每次点击都真实扫描（不做缓存），逐项容错返回 8 个代理的检测结果。
+     */
+    [IPC.AI.DETECT_LOCAL_AGENTS]: []
 
     // ============ 1.5.7 LLM Wiki 迁移批次（invoke；工作区根取主进程 appState.rootPath） ============
     /** 检测工作区是否已初始化 LLM Wiki（invoke；无参，只做 stat 不读内容） */
@@ -1512,7 +1526,7 @@ export interface IpcRequests {
 /* ============================================================================
  * 三、invoke 通道返回类型
  *
- * 键集合 = IpcRequests 中由主进程 registerHandleOnce 注册的通道（64 个）。
+ * 键集合 = IpcRequests 中由主进程 registerHandleOnce 注册的通道（66 个）。
  * send 通道无返回值，故不在此表。
  * ========================================================================== */
 export interface IpcResponses {
@@ -1580,6 +1594,12 @@ export interface IpcResponses {
     [IPC.AI.SAVE_CONFIG]: AiSaveConfigResult
     /** 查询当前运行的模型（invoke；成功返回来源/输出/模型列表，失败返回 error + 可选 code） */
     [IPC.AI.QUERY_RUNNING_MODELS]: AiQueryRunningModelsResult
+    /**
+     * 检测本机本地代理（invoke；固定顺序 8 项结果）。
+     *
+     * 单项检测失败不抛异常：对应项 `installed=false` + `error`；整体结果恒为数组。
+     */
+    [IPC.AI.DETECT_LOCAL_AGENTS]: LocalAgentDetection[]
 
     // ============ 1.5.7 LLM Wiki 迁移批次（invoke） ============
     /** 检测工作区是否已初始化 LLM Wiki（invoke；安全失败/无工作区全部 false） */
@@ -1755,7 +1775,7 @@ export interface IpcEvents {
  *
  * 这些通道不经过渲染层白名单（preload 在自身闭包内直接用原始 ipcRenderer 调用，
  * 不向渲染层暴露），单独建表以完整覆盖「渲染层 → 主进程」方向的全部通道；
- * 不计入 IpcRequests 的 85 通道统计（白名单键集合以第 2 节为准）。
+ * 不计入 IpcRequests 的 99 通道统计（白名单键集合以第 2 节为准）。
  * 对应实现：src/preload/index.ts 的 api.config / api.app / api.file。
  * ========================================================================== */
 export interface IpcPreloadApiRequests {

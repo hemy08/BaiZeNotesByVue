@@ -314,7 +314,7 @@ export const IPC = {
     } as const,
 
     // ============ 1.5.7 LLM Wiki L3：AI Provider（本地 + 远程 BYOK，domain=ai） ============
-    // 六通道全部为 invoke + 仅主窗口可信（withSenderCheck）。请求统一走主进程 fetch
+    // 七通道全部为 invoke + 仅主窗口可信（withSenderCheck）。请求统一走主进程 fetch
     // （渲染层不直连、不持有 API Key；兼容 CSP 与密钥安全），支持超时（默认 60s）/取消/
     // 错误归一化；API Key 经 safeStorage 加密后落独立文件 `config/ai-config.json`，
     // safeStorage 不可用时退化为仅会话内存（不落盘），禁止明文落盘。
@@ -325,13 +325,17 @@ export const IPC = {
     // - QUERY_RUNNING_MODELS（1.5.7 新功能）：查询当前运行的模型。模型配置了用户查询命令
     //   （statusCommand）时由主进程执行该命令（每次执行前渲染层必须二次确认）；未配置时走
     //   内置只读查询（Ollama /api/ps、OpenAI 兼容 /models），返回可读输出 + 模型列表。
+    // - DETECT_LOCAL_AGENTS（1.5.7 新功能）：AI 助手配置「MCP」页「本地代理」区的一键检测。
+    //   无参 invoke：主进程只执行**固定命令表**（where/which + `<cmd> --version`，不接受渲染层
+    //   输入），逐项容错返回 8 个本地代理的 installed/version/path/error，供卡片回填状态。
     AI: {
         CHAT: 'baize:ai:chat',
         INGEST: 'baize:ai:ingest',
         APPLY_INGEST: 'baize:ai:apply-ingest',
         GET_CONFIG: 'baize:ai:get-config',
         SAVE_CONFIG: 'baize:ai:save-config',
-        QUERY_RUNNING_MODELS: 'baize:ai:query-running-models'
+        QUERY_RUNNING_MODELS: 'baize:ai:query-running-models',
+        DETECT_LOCAL_AGENTS: 'baize:ai:detect-local-agents'
     } as const,
 
     // ============ 1.5.7 LLM Wiki 迁移批次（传统工作区 → LLM Wiki，domain=llm-wiki） ============

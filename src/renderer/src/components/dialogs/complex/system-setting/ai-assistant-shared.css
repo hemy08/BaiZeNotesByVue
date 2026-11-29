@@ -1,0 +1,81 @@
+/* ============================================================================
+ * AI 助手配置 —— 面板与子页面共用样式（1.5.7 体验调整：左右分栏 + API 子组件）
+ *
+ * 引入方式：`AiAssistantPanel.vue` 与 `AiAssistantApiSection.vue` 各自在自己的
+ * `<style scoped>` 内 `@import './ai-assistant-shared.css'`（与 settings-panel.css 同一
+ * 既有模式），构建时各组件获得自己的 scoped 属性，公共视觉不会泄漏到其它对话框。
+ *
+ * 主题：全部消费 --ui-* 设计令牌（四风格 × 三密度自适应），不写死颜色。
+ * 本文件只放「跨组件复用」的 AI 助手视觉片段；面板私有布局（导航树 / 表单 / 查询结果 /
+ * MCP 服务）仍保留在 AiAssistantPanel.vue 的 scoped 样式块。
+ * ========================================================================== */
+
+/* 状态徽标（默认 / 密钥 / 类型等） */
+.ai-badge {
+    padding: 0 8px;
+    border: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--border-color));
+    border-radius: var(--ui-radius-sm, 2px);
+    font-size: 12px;
+    line-height: 20px;
+}
+
+.ai-default-badge {
+    color: var(--ui-accent, var(--accent-color));
+    border-color: var(--ui-accent, var(--accent-color));
+}
+
+.ai-key-badge {
+    color: var(--ui-success, var(--accent-color));
+    border-color: var(--ui-success, var(--accent-color));
+}
+
+/* 未配置密钥：警示色徽标（API 页 / 列表使用） */
+.ai-key-missing-badge {
+    color: var(--ui-warning, var(--warning-color, var(--accent-color)));
+    border-color: var(--ui-warning, var(--warning-color, var(--accent-color)));
+}
+
+/* 行内操作按钮组 */
+.ai-model-actions,
+.ai-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-pad, 8px);
+}
+
+/* API Key 存储形态提示（safe = 加密保存 / memory = 仅本会话） */
+.ai-storage-hint {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ui-text-secondary, var(--secondary-text-color));
+}
+
+/* 隐私说明（远程模型数据发送口径） */
+.ai-privacy-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ui-text-secondary, var(--secondary-text-color));
+}
+
+/* 连接测试结果 / 操作成功 / 失败提示 */
+.ai-test-result {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.ai-success {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ui-success, var(--accent-color));
+}
+
+.ai-error {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ui-danger, var(--danger-color));
+}

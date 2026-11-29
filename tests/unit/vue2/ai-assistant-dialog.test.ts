@@ -113,16 +113,40 @@ describe('AiAssistantDialog：打开与内容渲染', () => {
         expect(wrapper.find('.title-text').text()).toBe(t('dialogRenderer.aiAssistant.title'))
         expect(t('dialogRenderer.aiAssistant.title')).toBe('AI 助手')
 
-        // 正文复用 system-setting/AiAssistantPanel.vue：模型管理 + MCP 分组均在
+        // 正文复用 system-setting/AiAssistantPanel.vue：左侧导航树 + 默认模型页
         expect(wrapper.find('.ai-assistant-panel').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="ai-nav-tree"]').exists()).toBe(true)
+        expect(wrapper.findAll('[role="treeitem"]')).toHaveLength(3)
+        expect(wrapper.find('[data-nav-id="models"]').attributes('aria-selected')).toBe('true')
         expect(wrapper.find('.ai-models-group').exists()).toBe(true)
         expect(wrapper.find('#ai-assistant-enabled').exists()).toBe(true)
-        expect(wrapper.find('#mcp-server-enabled').exists()).toBe(true)
+        // 1.5.7 左右分栏：未选中的 MCP 节点内容不渲染
+        expect(wrapper.find('#mcp-server-enabled').exists()).toBe(false)
+        expect(wrapper.find('.mcp-server-group').exists()).toBe(false)
+
+        // 切到 MCP 节点后渲染 MCP 服务配置
+        await wrapper.find('[data-nav-id="mcp"]').trigger('click')
+        await flushPromises()
         expect(wrapper.find('.mcp-server-group').exists()).toBe(true)
+        expect(wrapper.find('#mcp-server-enabled').exists()).toBe(true)
 
         // 底栏只有一个「关闭」按钮（配置即时保存，无需应用/确定）
         expect(wrapper.findAll('.footer button')).toHaveLength(1)
         expect(wrapper.find('.ai-assistant-close-btn').text()).toBe(t('common.close'))
+    })
+
+    it('对话框尺寸加宽为 1000×700（左右分栏所需），正文容器不再自行滚动', async () => {
+        const wrapper = mountDialog()
+        await flushPromises()
+
+        const style = wrapper.find('.dialog-container').attributes('style') ?? ''
+        expect(style).toContain('width: 1000px')
+        expect(style).toContain('height: 700px')
+        const body = wrapper.find('.ai-assistant-dialog-body')
+        expect(body.exists()).toBe(true)
+        // 面板根节点为左右分栏 flex 容器（左导航固定宽 + 右内容自适应）
+        expect(wrapper.find('.ai-assistant-nav').exists()).toBe(true)
+        expect(wrapper.find('.ai-assistant-content').exists()).toBe(true)
     })
 
     it('打开时刷新：面板挂载即读取 AI 配置与 MCP 状态', async () => {

@@ -179,9 +179,16 @@ async function setFixedMcpPort(wrapper: VueWrapper, value: string): Promise<void
     await wrapper.find('#mcp-port-input').setValue(value)
 }
 
-/** 打开添加模型表单 */
+/** 打开添加模型表单（默认本地模型 tab） */
 async function openAddForm(wrapper: VueWrapper): Promise<void> {
     await wrapper.find('.ai-add-model-btn').trigger('click')
+    await flushPromises()
+}
+
+/** 打开添加模型表单并切到「API 模型」tab */
+async function openAddApiForm(wrapper: VueWrapper): Promise<void> {
+    await openAddForm(wrapper)
+    await wrapper.find('[data-model-kind="remote"]').trigger('click')
     await flushPromises()
 }
 
@@ -189,6 +196,19 @@ async function openAddForm(wrapper: VueWrapper): Promise<void> {
 async function openEditForm(wrapper: VueWrapper, index = 0): Promise<void> {
     await wrapper.findAll('.ai-model-item')[index].find('.ai-edit-model-btn').trigger('click')
     await flushPromises()
+}
+
+type NavId = 'models' | 'mcp' | 'api'
+
+/** 切换左侧导航树节点（1.5.7 左右分栏：未选中节点内容不渲染） */
+async function switchNav(wrapper: VueWrapper, id: NavId): Promise<void> {
+    await wrapper.find(`[data-nav-id="${id}"]`).trigger('click')
+    await flushPromises()
+}
+
+/** 切到 MCP 页（保持既有 MCP 用例断言口径） */
+async function switchToMcp(wrapper: VueWrapper): Promise<void> {
+    await switchNav(wrapper, 'mcp')
 }
 
 beforeEach(() => {
@@ -364,10 +384,21 @@ describe('AiAssistantPanel：模型列表与空态', () => {
 })
 
 describe('AiAssistantPanel：添加 / 编辑 / 删除 / 默认模型保存载荷', () => {
-    it('添加本地模型：保存 models + defaultModelId（首个模型自动成为默认）', async () => {
+    it('添加本地模型：预填本地默认值，保存 models + defaultModelId（首个模型自动成为默认）', async () => {
         const wrapper = mountPanel()
         await flushPromises()
         await openAddForm(wrapper)
+
+        // 1.5.7 体验调整（参考图）：本地模型 tab 预填 Ollama 名称与 11434 基础 URL
+        expect((wrapper.find('#ai-model-form-name').element as HTMLInputElement).value).toBe(
+            'Ollama'
+        )
+        expect((wrapper.find('#ai-model-form-base-url').element as HTMLInputElement).value).toBe(
+            'http://127.0.0.1:11434/v1'
+        )
+        expect(wrapper.find('[data-testid="ai-local-key-storage-none"]').text()).toBe(
+            t('dialogRenderer.aiAssistant.formLocalKeyStorageNone')
+        )
 
         await wrapper.find('#ai-model-form-name').setValue('本地 Qwen')
         await wrapper.find('#ai-model-form-model').setValue('qwen2.5')
@@ -381,7 +412,7 @@ describe('AiAssistantPanel：添加 / 编辑 / 删除 / 默认模型保存载荷
                 name: '本地 Qwen',
                 provider: 'local',
                 localProvider: 'ollama',
-                baseUrl: '',
+                baseUrl: 'http://127.0.0.1:11434/v1',
                 model: 'qwen2.5'
             }
         ])
@@ -396,13 +427,23 @@ describe('AiAssistantPanel：添加 / 编辑 / 删除 / 默认模型保存载荷
         )
     })
 
-    it('添加远程模型：携带 baseUrl 与 modelApiKey，保存后展示密钥已配置标记', async () => {
+    it('添加远程模型：API 模型 tab 预填 OpenAI 默认值，携带 baseUrl 与 modelApiKey', async () => {
         const wrapper = mountPanel()
         await flushPromises()
-        await openAddForm(wrapper)
+        await openAddApiForm(wrapper)
+
+        // API 模型 tab：名称默认 OpenAI、baseUrl 默认官方地址、密钥存储显示本地保存
+        expect((wrapper.find('#ai-model-form-name').element as HTMLInputElement).value).toBe(
+            'OpenAI'
+        )
+        expect((wrapper.find('#ai-model-form-base-url').element as HTMLInputElement).value).toBe(
+            'https://api.openai.com/v1'
+        )
+        expect(wrapper.find('[data-testid="ai-remote-key-storage-local"]').text()).toBe(
+            t('dialogRenderer.aiAssistant.formRemoteKeyStorageLocal')
+        )
 
         await wrapper.find('#ai-model-form-name').setValue('DeepSeek')
-        await wrapper.find('#ai-model-form-provider').setValue('remote')
         await wrapper.find('#ai-model-form-base-url').setValue('https://api.example.com/v1')
         await wrapper.find('#ai-model-form-api-key').setValue('sk-test-key')
         await wrapper.find('#ai-model-form-model').setValue('deepseek-chat')
@@ -432,7 +473,8 @@ describe('AiAssistantPanel：添加 / 编辑 / 删除 / 默认模型保存载荷
         await flushPromises()
         await openAddForm(wrapper)
 
-        // 名称缺失
+        // 名称缺失（清空预填的 Ollama）
+        await wrapper.find('#ai-model-form-name').setValue('')
         await wrapper.find('[data-testid="ai-model-form"]').trigger('submit')
         expect(wrapper.find('[data-testid="ai-form-error"]').text()).toBe(
             t('dialogRenderer.aiAssistant.formNameRequired')
@@ -443,9 +485,13 @@ describe('AiAssistantPanel：添加 / 编辑 / 删除 / 默认模型保存载荷
         expect(wrapper.find('[data-testid="ai-form-error"]').text()).toBe(
             t('dialogRenderer.aiAssistant.formModelRequired')
         )
-        // 远程基址缺失
+        expect(callsOf(IPC.AI.SAVE_CONFIG)).toHaveLength(0)
+
+        // 切到 API 模型 tab：填齐模型名后清空 baseUrl 要求基址
+        await wrapper.find('[data-model-kind="remote"]').trigger('click')
+        await flushPromises()
         await wrapper.find('#ai-model-form-model').setValue('deepseek-chat')
-        await wrapper.find('#ai-model-form-provider').setValue('remote')
+        await wrapper.find('#ai-model-form-base-url').setValue('')
         await wrapper.find('[data-testid="ai-model-form"]').trigger('submit')
         expect(wrapper.find('[data-testid="ai-form-error"]').text()).toBe(
             t('dialogRenderer.aiAssistant.formBaseUrlRequired')
@@ -700,6 +746,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
     it('停止态：徽标 + 只读工具清单 + 安全说明，不展示令牌行', async () => {
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         const status = wrapper.find('[data-testid="mcp-server-status"]').text()
         expect(status).toContain(t('dialogRenderer.aiAssistant.mcpStopped'))
@@ -731,6 +778,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         mcpState = runningStatus()
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         const status = wrapper.find('[data-testid="mcp-server-status"]').text()
         expect(status).toContain(t('dialogRenderer.aiAssistant.mcpRunning'))
@@ -747,6 +795,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
     it('启用：开关立即调用 SET_ENABLED（自动端口 = null），成功后展示运行态与令牌', async () => {
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('#mcp-server-enabled').setValue(true)
         await flushPromises()
@@ -765,6 +814,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         mcpState = runningStatus()
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('#mcp-server-enabled').setValue(false)
         await flushPromises()
@@ -779,6 +829,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
     it('固定端口：停止时仅记录（不发 IPC），启用时随 SET_ENABLED 提交端口', async () => {
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await setFixedMcpPort(wrapper, '4100')
         await wrapper.find('.mcp-apply-port-btn').trigger('click')
@@ -801,6 +852,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         mcpState = runningStatus()
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await setFixedMcpPort(wrapper, '4200')
         await wrapper.find('.mcp-apply-port-btn').trigger('click')
@@ -815,6 +867,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
     it('非法端口：展示校验提示且不发起 IPC', async () => {
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
         await setFixedMcpPort(wrapper, '0')
         await wrapper.find('.mcp-apply-port-btn').trigger('click')
         await flushPromises()
@@ -828,6 +881,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         mcpState = runningStatus()
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('.mcp-regenerate-token').trigger('click')
         await flushPromises()
@@ -850,6 +904,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         mcpState = runningStatus()
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('.mcp-copy-token').trigger('click')
         await flushPromises()
@@ -868,6 +923,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('#mcp-server-enabled').setValue(true)
         await flushPromises()
@@ -885,6 +941,7 @@ describe('AiAssistantPanel：MCP 状态展示与配置', () => {
         overrides.getMcpStatus = () => ({ ok: true })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         expect(wrapper.find('[data-testid="mcp-error"]').text()).toBe(
             t('dialogRenderer.aiAssistant.mcpUnavailable')
@@ -903,6 +960,8 @@ describe('AiAssistantPanel：环境降级', () => {
             t('dialogRenderer.aiAssistant.unavailable')
         )
         expect((wrapper.find('.ai-add-model-btn').element as HTMLButtonElement).disabled).toBe(true)
+
+        await switchToMcp(wrapper)
         expect(wrapper.find('[data-testid="mcp-error"]').text()).toBe(
             t('dialogRenderer.aiAssistant.mcpUnavailable')
         )

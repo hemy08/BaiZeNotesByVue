@@ -3915,6 +3915,30 @@ aliases:
                         >（独立对话框；模型管理与 MCP 服务配置都在这里）。
                     </li>
                 </ul>
+                <p><strong>配置页结构（左右分栏 + 左侧导航树）</strong>：</p>
+                <ul>
+                    <li>
+                        <strong>模型</strong>：模型列表（类型徽标
+                        本地/API、默认/编辑/删除/测试连接/查询运行中）+
+                        新增模型表单分「<strong>本地模型</strong>」「<strong>API 模型</strong>」两个
+                        tab——本地模型选 Ollama/LM Studio、预填本机地址、无密钥说明；API 模型选
+                        OpenAI/自定义兼容、填 Base URL/模型 ID/密钥（密钥本地保存、不回显）。
+                    </li>
+                    <li>
+                        <strong>MCP</strong>：MCP
+                        服务状态/开关/端口/令牌/工具列表；上方「<strong>本地代理</strong>」区可一键<strong
+                            >检测本机已安装的 AI CLI 代理</strong
+                        >（Claude Code / Codex / GitHub Copilot / OpenCode / Pi / Antigravity CLI /
+                        Kiro / Hermes Agent，显示已安装版本或缺失），并可「<strong
+                            >复制 MCP 配置</strong
+                        >」（生成可直接粘贴到客户端的 mcpServers JSON，需服务运行中）。
+                    </li>
+                    <li>
+                        <strong>API</strong
+                        >：远程（API）模型卡片列表——名称/端点/密钥状态（已配置显示掩码）/默认徽标，支持编辑、测试连接、清除密钥；附密钥存储与隐私说明。
+                    </li>
+                    <li>左侧导航树支持键盘上下移动/Enter 激活，切换节点不丢失模型表单草稿。</li>
+                </ul>
                 <p><strong>测试连接</strong>（每个模型行）：</p>
                 <ul>
                     <li>
@@ -4007,6 +4031,12 @@ aliases:
                     <li>
                         在支持 MCP 的客户端中把「MCP 地址 + Bearer
                         token」填入即可连接；退出应用或关闭服务后 token 失效，重启应用后需重新启用。
+                    </li>
+                    <li>
+                        <strong>本地代理检测</strong>：「设置 → AI 助手 → MCP」页可一键检测本机常用
+                        AI CLI 代理是否安装（显示版本或缺失）；<strong>复制 MCP 配置</strong
+                        >可生成标准
+                        <code>mcpServers</code> JSON（含服务地址与令牌），粘贴到客户端即可接入。
                     </li>
                 </ul>
                 <h3 id="sec-123">26.6 关系图谱与 raw 资料嵌入</h3>

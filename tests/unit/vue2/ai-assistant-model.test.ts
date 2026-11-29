@@ -8,6 +8,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+    AI_LOCAL_PROVIDER_DEFAULTS,
+    AI_REMOTE_PROVIDER_DEFAULTS,
+    createAddApiModelFormDraft,
+    createAddLocalModelFormDraft,
     createAddModelFormDraft,
     createAiModelId,
     createEditModelFormDraft,
@@ -88,6 +92,38 @@ describe('表单草稿', () => {
 
     it('编辑模型无查询命令时草稿为空串（不写入 undefined）', () => {
         expect(createEditModelFormDraft(model()).statusCommand).toBe('')
+    })
+
+    it('添加本地模型草稿（1.5.7 参考图）：预填提供商默认名称与基础 URL', () => {
+        const ollama = createAddLocalModelFormDraft()
+        expect(ollama.mode).toBe('add')
+        expect(ollama.provider).toBe('local')
+        expect(ollama.localProvider).toBe('ollama')
+        expect(ollama.name).toBe('Ollama')
+        expect(ollama.baseUrl).toBe('http://127.0.0.1:11434/v1')
+        expect(ollama.apiKey).toBe('')
+        expect(ollama.apiKeyConfigured).toBe(false)
+
+        const lmStudio = createAddLocalModelFormDraft('lmstudio')
+        expect(lmStudio.localProvider).toBe('lmstudio')
+        expect(lmStudio.name).toBe('LM Studio')
+        expect(lmStudio.baseUrl).toBe('http://127.0.0.1:1234/v1')
+        // 默认值常量与草稿同源
+        expect(AI_LOCAL_PROVIDER_DEFAULTS.lmstudio.baseUrl).toBe('http://127.0.0.1:1234/v1')
+    })
+
+    it('添加 API 模型草稿（1.5.7 参考图）：provider=remote，OpenAI 默认地址 / 自定义留空', () => {
+        const openai = createAddApiModelFormDraft()
+        expect(openai.mode).toBe('add')
+        expect(openai.provider).toBe('remote')
+        expect(openai.name).toBe('OpenAI')
+        expect(openai.baseUrl).toBe('https://api.openai.com/v1')
+
+        const custom = createAddApiModelFormDraft('custom')
+        expect(custom.provider).toBe('remote')
+        expect(custom.name).toBe('OpenAI')
+        expect(custom.baseUrl).toBe('')
+        expect(AI_REMOTE_PROVIDER_DEFAULTS.custom.baseUrl).toBe('')
     })
 })
 

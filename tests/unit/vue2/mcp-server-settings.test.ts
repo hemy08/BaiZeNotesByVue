@@ -69,6 +69,12 @@ function mountPanel(): VueWrapper {
     return wrapper
 }
 
+/** 切换左侧导航树节点（1.5.7 左右分栏：MCP 内容在 MCP 节点下按需渲染） */
+async function switchToMcp(wrapper: VueWrapper): Promise<void> {
+    await wrapper.find('[data-nav-id="mcp"]').trigger('click')
+    await flushPromises()
+}
+
 /** 按通道分流的 invoke 桩：AI 通道返回合法空配置，MCP 通道可分别定制 */
 function stubIpc(
     options: {
@@ -144,6 +150,7 @@ describe('AiAssistantPanel MCP：状态与降级', () => {
         stubIpc()
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         expect(callsOf(IPC.MCP.GET_STATUS)).toHaveLength(1)
         expect(wrapper.text()).toContain(t('dialogRenderer.aiAssistant.groupMcp'))
@@ -167,6 +174,7 @@ describe('AiAssistantPanel MCP：状态与降级', () => {
         stubIpc({ getStatusError: new Error('preload 不可用') })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         expect(wrapper.find('[data-testid="mcp-error"]').exists()).toBe(true)
         expect(statusText(wrapper)).toContain(t('dialogRenderer.aiAssistant.mcpStopped'))
@@ -177,6 +185,7 @@ describe('AiAssistantPanel MCP：状态与降级', () => {
         stubIpc({ status: { ok: true } })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         expect(wrapper.find('[data-testid="mcp-error"]').text()).toBe(
             t('dialogRenderer.aiAssistant.mcpUnavailable')
@@ -190,6 +199,7 @@ describe('AiAssistantPanel MCP：端口配置边界', () => {
         stubIpc({ status: RUNNING_STATUS })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         // 首选端口 3847 → 固定模式并回填
         expect((wrapper.find('#mcp-port-auto').element as HTMLInputElement).checked).toBe(false)
@@ -208,6 +218,7 @@ describe('AiAssistantPanel MCP：端口配置边界', () => {
     it('端口边界：65535 合法，0 / 65536 / 小数 / 空值非法且不发起 IPC', async () => {
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         // 合法边界：65535（停止态只记录本地配置，不发 IPC）
         await setFixedPort(wrapper, '65535')
@@ -234,6 +245,7 @@ describe('AiAssistantPanel MCP：端口配置边界', () => {
         })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await setFixedPort(wrapper, '')
         await enableCheckbox(wrapper).setValue(false)
@@ -256,6 +268,7 @@ describe('AiAssistantPanel MCP：令牌操作失败路径', () => {
         })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('.mcp-regenerate-token').trigger('click')
         await flushPromises()
@@ -274,6 +287,7 @@ describe('AiAssistantPanel MCP：令牌操作失败路径', () => {
         })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('.mcp-regenerate-token').trigger('click')
         await flushPromises()
@@ -293,6 +307,7 @@ describe('AiAssistantPanel MCP：令牌操作失败路径', () => {
         stubIpc({ status: RUNNING_STATUS })
         const wrapper = mountPanel()
         await flushPromises()
+        await switchToMcp(wrapper)
 
         await wrapper.find('.mcp-copy-token').trigger('click')
         await flushPromises()

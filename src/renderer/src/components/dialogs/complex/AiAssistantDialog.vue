@@ -3,10 +3,15 @@
         1.5.7 体验微调（用户反馈 2026-11-28）：AI 助手配置从「系统设置」对话框的第 7 页签
         改为菜单栏「设置 → AI 助手」打开的**独立对话框**。
 
-        - 外壳复用 BaseDialog，尺寸（900×650）/ 标题栏变体 / 关闭按钮 / 底栏内边距与
-          系统设置对话框保持同一视觉口径（标题 16px/600、关闭按钮 18px + Electron no-drag）；
-        - 正文复用 `system-setting/AiAssistantPanel.vue`（多模型管理 + MCP 服务配置，
-          面板自身逻辑零改动，配置独立保存、立即生效，不经过系统设置草稿）；
+        1.5.7 体验调整（用户需求 + 参考图）：配置页改为**左右分栏**——左侧导航树
+        （模型 / MCP / API 三类）+ 右侧配置内容区，对话框尺寸同步加宽到 1000×700
+        （与菜单栏配置对话框同一口径）。正文容器不再自己滚动/加内边距，由面板内部
+        左导航 + 右内容区各自滚动（面板根节点为 flex 布局，占满标题栏与底栏之间高度）。
+
+        - 外壳复用 BaseDialog（1000×700）/ 标题栏变体 / 关闭按钮 / 底栏内边距与系统设置
+          对话框同一视觉口径（标题 16px/600、关闭按钮 18px + Electron no-drag）；
+        - 正文复用 `system-setting/AiAssistantPanel.vue`（导航树 + 模型 / MCP / API 三页，
+          配置独立保存、立即生效，不经过系统设置草稿）；
         - 打开即刷新：BaseDialog 以 v-if 渲染正文，每次重新打开都会重新挂载面板，
           面板 onMounted 重新读取 AI 配置与 MCP 状态，不会展示上一次打开时的过期状态；
         - 关闭途径：右上角 ×、ESC、遮罩空白处点击、底栏「关闭」按钮（均由 BaseDialog
@@ -17,7 +22,7 @@
         :title="t('dialogRenderer.aiAssistant.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="900px"
+        width="1000px"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"
@@ -25,8 +30,8 @@
         :footer-style="footerStyle"
         @close="handleClose"
     >
-        <!-- 正文滚动容器：面板自身按系统设置页签的「内容区」形态设计（padding 24px 滚动），
-             这里补等价容器，不修改面板内部布局/逻辑。 -->
+        <!-- 正文容器：只承载面板，不滚动、不加内边距——左右分栏由面板内部负责
+             （左导航树 200px 固定宽 + 右侧内容区自适应独立滚动）。 -->
         <div class="ai-assistant-dialog-body">
             <AiAssistantPanel />
         </div>
@@ -76,8 +81,9 @@ interface DialogStyleOverrides extends CSSProperties {
     WebkitAppRegion?: 'drag' | 'no-drag'
 }
 
-// 与系统设置对话框同一尺寸口径：900 × 650（宽度由 width 属性承载）。
-const containerStyle: CSSProperties = { height: '650px' }
+// 与菜单栏配置对话框同一尺寸口径：1000 × 700（宽度由 width 属性承载；
+// 1.5.7 体验调整：左右分栏后内容区加宽，避免 900px 下右侧配置/表格过窄）。
+const containerStyle: CSSProperties = { height: '700px' }
 // 标题栏不随内容压缩（容器固定高，显式 flex-shrink: 0 保持布局稳定）。
 const titleBarStyle: CSSProperties = { flexShrink: 0 }
 // 标题 16px/600（regular 变体默认 14px/500，与系统设置对话框一致）。
@@ -100,22 +106,14 @@ function handleClose(): void {
 </script>
 
 <style scoped>
-/* 正文容器：占满 BaseDialog 标题栏与底栏之间的剩余高度，独立滚动；
-   内边距沿用系统设置「内容区」的 24px 节奏（面板本身以此为设计基准）。 */
+/* 正文容器：占满 BaseDialog 标题栏与底栏之间的剩余高度，仅作为面板的 flex 容器；
+   左右分栏与内部滚动（左导航树 / 右内容区）由 AiAssistantPanel 自身负责，
+   因此这里不设内边距、不设 overflow（避免出现双重滚动条）。 */
 .ai-assistant-dialog-body {
     flex: 1;
     min-height: 0;
-    padding: 24px;
-    overflow-y: auto;
-}
-
-/* 标题适配（最小调整，不修改面板）：对话框标题栏已展示「AI 助手」，面板自带的
-   页签标题会与其重复；这里只隐藏该行标题、收紧间距，保留「用途说明」段落。 */
-.ai-assistant-dialog-body :deep(.panel-header h3) {
-    display: none;
-}
-
-.ai-assistant-dialog-body :deep(.panel-header) {
-    margin-bottom: 16px;
+    display: flex;
+    padding: 0;
+    overflow: hidden;
 }
 </style>

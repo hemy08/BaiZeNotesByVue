@@ -76,6 +76,65 @@ export function createAddModelFormDraft(): AiModelFormDraft {
     }
 }
 
+/**
+ * 远程 API 表单的「提供商」UI 分类（1.5.7 体验调整：模型页新增「本地模型 / API 模型」两 tab）。
+ *
+ * 仅影响新增表单的默认名称 / baseUrl 预设，**不落库**：契约 `AiModelConfig` 只有
+ * provider=remote 一种远程类型（OpenAI 官方与自定义 OpenAI 兼容接口在保存载荷上等价，
+ * 区别只体现在 baseUrl 默认值），因此无需扩展 shared/types。
+ */
+export type AiRemoteProviderKind = 'openai' | 'custom'
+
+/** 本地模型新增表单默认值（基础 URL 预填本机服务地址，可手动改写） */
+export const AI_LOCAL_PROVIDER_DEFAULTS: Record<
+    AiLocalProviderId,
+    { name: string; baseUrl: string }
+> = {
+    ollama: { name: 'Ollama', baseUrl: 'http://127.0.0.1:11434/v1' },
+    lmstudio: { name: 'LM Studio', baseUrl: 'http://127.0.0.1:1234/v1' }
+}
+
+/** API 模型新增表单默认值（OpenAI 官方 / 自定义兼容接口；自定义留空由用户填写） */
+export const AI_REMOTE_PROVIDER_DEFAULTS: Record<
+    AiRemoteProviderKind,
+    { name: string; baseUrl: string }
+> = {
+    openai: { name: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
+    custom: { name: 'OpenAI', baseUrl: '' }
+}
+
+/**
+ * 创建「添加本地模型」表单草稿（参考图形态：名称 / 基础 URL 预填对应本地服务默认值）。
+ * 与 `createAddModelFormDraft()` 的区别：本地表单直接确定 provider=local，不再让用户选类型。
+ */
+export function createAddLocalModelFormDraft(
+    localProvider: AiLocalProviderId = 'ollama'
+): AiModelFormDraft {
+    const defaults = AI_LOCAL_PROVIDER_DEFAULTS[localProvider]
+    return {
+        ...createAddModelFormDraft(),
+        localProvider,
+        name: defaults.name,
+        baseUrl: defaults.baseUrl
+    }
+}
+
+/**
+ * 创建「添加 API 模型」表单草稿（provider=remote；密钥由用户输入，编辑时仍只显示掩码）。
+ * 名称默认 OpenAI、baseUrl 默认官方地址；选择「自定义 OpenAI 兼容」时 baseUrl 留空。
+ */
+export function createAddApiModelFormDraft(
+    remoteProvider: AiRemoteProviderKind = 'openai'
+): AiModelFormDraft {
+    const defaults = AI_REMOTE_PROVIDER_DEFAULTS[remoteProvider]
+    return {
+        ...createAddModelFormDraft(),
+        provider: 'remote',
+        name: defaults.name,
+        baseUrl: defaults.baseUrl
+    }
+}
+
 /** 由既有模型生成「编辑模型」表单草稿（密钥不回显，apiKey 恒为空串） */
 export function createEditModelFormDraft(model: AiModelConfig): AiModelFormDraft {
     return {

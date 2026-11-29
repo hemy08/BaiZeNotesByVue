@@ -568,7 +568,84 @@ const dialogRenderer = {
         formStatusCommandPlaceholderOllama: '例如 ollama ps',
         formStatusCommandPlaceholderLmStudio: '例如 lms ps',
         formStatusCommandPlaceholderRemote: '可选：自定义命令；留空使用内置 /v1/models 查询',
-        formStatusCommandTooLong: '查询命令不能超过 {max} 个字符'
+        formStatusCommandTooLong: '查询命令不能超过 {max} 个字符',
+        // ==================== 1.5.7 体验调整：左右分栏 + 三节点导航树 ====================
+        // 左侧导航树（模型 / MCP / API）+ 模型页「本地模型 / API 模型」两 tab 表单 +
+        // MCP 页本地代理检测 + API 页远程模型管理。统一 dialogRenderer.aiAssistant.* 命名空间。
+        navLabel: 'AI 助手配置导航',
+        navModels: '模型',
+        navMcp: 'MCP',
+        navApi: 'API',
+        navBadgeModelsAria: '模型：共 {count} 个',
+        navBadgeMcpAria: 'MCP 服务：{status}',
+        modelKindTabsLabel: '模型类型',
+        modelKindLocal: '本地模型',
+        modelKindApi: 'API 模型',
+        localProviderField: '提供商',
+        remoteProviderField: '提供商',
+        remoteProviderCustom: '自定义 OpenAI 兼容',
+        addLocalModel: '添加本地模型',
+        addApiModel: '添加 API 模型',
+        testModel: '测试模型',
+        testModelNeedsSave: '请先添加并保存模型，再在模型列表或 API 页中测试连接。',
+        formKeyStorageLabel: 'API 密钥存储',
+        formLocalKeyStorageNone: '无密钥（本地模型无需 API 密钥）',
+        formRemoteKeyStorageLocal: '本地保存（系统安全存储加密）',
+        formLocalModelHint:
+            '本地模型保持聊天模式：无论是否配置 API 密钥都可以运行，请求只发送到本机的本地提供程序（Ollama / LM Studio）。如需密钥，请保存在本地文件或环境变量中。',
+        formRemoteModelHint:
+            'API 密钥仅保存在本地应用数据的系统安全存储中，当前用户可读、不同步到任何云端。对话内容与要处理的资料会发送给所配置的服务商，请先确认其隐私政策与数据处理方式。',
+        formModelPlaceholderLocal: '例如 llama3.2',
+        formModelPlaceholderRemote: '例如 gpt-4.1-mini',
+        // 模型列表中的类型徽标（本地 / API），与完整类型文案（本地模型 · Ollama 等）并存
+        modelTypeBadgeLocal: '本地',
+        modelTypeBadgeApi: 'API',
+        // MCP 页：本地代理（1.5.7 新功能：真实自动检测；点击「检测本地代理」才扫描，进入页面不自动检测）
+        mcpLocalAgentsTitle: '本地代理',
+        mcpLocalAgentsHint:
+            '为本地 AI 代理提供 MCP 配置：启用 MCP 服务后可复制包含地址、端口与访问令牌的客户端配置；点击「检测本地代理」可扫描本机已安装的代理。',
+        mcpLocalAgentStatusUndetected: '未检测',
+        mcpLocalAgentStatusInstalled: '已安装',
+        mcpLocalAgentStatusInstalledVersion: '已安装 · 版本 {version}',
+        mcpLocalAgentStatusInstalledUnknown: '已安装 · 版本未知',
+        mcpLocalAgentStatusMissing: '缺失',
+        mcpLocalAgentStatusError: '检测失败',
+        mcpLocalAgentDetect: '检测本地代理',
+        mcpLocalAgentDetecting: '检测中…',
+        mcpLocalAgentDetectHint:
+            '检测只扫描本机 PATH 中固定的代理命令（不执行任何自定义命令），每次点击都会重新检测。',
+        mcpLocalAgentDetectSummary:
+            '检测完成：已安装 {installed} 个 · 缺失 {missing} 个 · 失败 {failed} 个',
+        mcpLocalAgentDetectError: '检测本地代理失败：{error}',
+        mcpLocalAgentDetectErrorItem: '{name}：{error}',
+        mcpCopyConfig: '复制 MCP 配置',
+        mcpConfigCopied: '已复制',
+        mcpConfigCopyFailed: '复制 MCP 配置失败，请重试。',
+        mcpConfigNeedsRunning:
+            '启用 MCP 服务后可复制客户端配置（配置包含当前地址、端口与访问令牌）。',
+        mcpConfigTokenMissingNote:
+            '当前配置不含访问令牌，需在 MCP 页面复制令牌后手动补充 Authorization 请求头。',
+        // API 页：远程（provider=remote）模型管理
+        apiPageTitle: 'API 连接与密钥',
+        apiPageDesc:
+            '管理远程 API 模型：查看连接端点与密钥状态，编辑或测试连接。本地模型请在「模型 → 本地模型」中配置。',
+        apiConnectionModesTitle: '连接方式',
+        apiConnectionLocalTitle: '本地模型',
+        apiConnectionLocalDesc: 'Ollama / LM Studio 服务地址，默认只监听本机，不需要 API 密钥。',
+        apiConnectionRemoteTitle: '远程 API',
+        apiConnectionRemoteDesc:
+            'OpenAI 兼容接口：baseUrl + API 密钥，可对接 OpenAI、DeepSeek 等服务商。',
+        apiGoModels: '去模型页配置',
+        apiGoModelsHint: '本地模型与 API 模型的新增、编辑入口都在「模型」页。',
+        apiAddApiModel: '去模型页添加 API 模型',
+        apiRemoteModelsTitle: 'API 模型列表',
+        apiEndpointLabel: '端点',
+        apiEndpointDefault: '默认地址（未自定义 baseUrl）',
+        apiKeyStatusLabel: '密钥状态',
+        apiKeyMissingStatus: '未配置',
+        apiEmptyTitle: '还没有 API 模型',
+        apiEmptyDesc: 'API 模型通过远程 OpenAI 兼容服务提供能力，需要填写 baseUrl 与 API 密钥。',
+        apiSecurityTitle: '密钥与隐私'
     },
     themeSetting: {
         title: '主题设置',

@@ -596,7 +596,88 @@ const dialogRenderer = {
         formStatusCommandPlaceholderLmStudio: 'e.g. lms ps',
         formStatusCommandPlaceholderRemote:
             'Optional custom command; leave empty to use the built-in /v1/models query',
-        formStatusCommandTooLong: 'The query command cannot exceed {max} characters'
+        formStatusCommandTooLong: 'The query command cannot exceed {max} characters',
+        // ==================== 1.5.7 experience tweak: split layout + 3-node nav tree ====================
+        // Left navigation (Models / MCP / API) + Models page with "Local model / API model" tabs,
+        // MCP page local-agent detection, and the API page managing remote models.
+        navLabel: 'AI assistant configuration navigation',
+        navModels: 'Models',
+        navMcp: 'MCP',
+        navApi: 'API',
+        navBadgeModelsAria: 'Models: {count} in total',
+        navBadgeMcpAria: 'MCP server: {status}',
+        modelKindTabsLabel: 'Model type',
+        modelKindLocal: 'Local model',
+        modelKindApi: 'API model',
+        localProviderField: 'Provider',
+        remoteProviderField: 'Provider',
+        remoteProviderCustom: 'Custom OpenAI-compatible',
+        addLocalModel: 'Add local model',
+        addApiModel: 'Add API model',
+        testModel: 'Test model',
+        testModelNeedsSave:
+            'Add and save the model first, then test the connection from the model list or the API page.',
+        formKeyStorageLabel: 'API key storage',
+        formLocalKeyStorageNone: 'No key (local models need no API key)',
+        formRemoteKeyStorageLocal: 'Stored locally (encrypted with OS secure storage)',
+        formLocalModelHint:
+            'Local models stay in chat mode: they work with or without an API key, and requests go only to the local provider on this machine (Ollama / LM Studio). If you need a key, keep it in a local file or environment variable.',
+        formRemoteModelHint:
+            'The API key is stored only in the local app data using OS secure storage - readable by the current user and never synced. Chat content and processed material are sent to the configured provider, so check its privacy policy and data processing terms first.',
+        formModelPlaceholderLocal: 'e.g. llama3.2',
+        formModelPlaceholderRemote: 'e.g. gpt-4.1-mini',
+        // Type badges in the model list (Local / API) shown alongside the detailed type text
+        modelTypeBadgeLocal: 'Local',
+        modelTypeBadgeApi: 'API',
+        // MCP page: local agents (new in 1.5.7: real automatic detection; scanning starts only
+        // after the user clicks "Detect local agents" - entering the page never scans)
+        mcpLocalAgentsTitle: 'Local agents',
+        mcpLocalAgentsHint:
+            'Give local AI agents an MCP configuration: once the MCP server is running, copy a client config with the URL, port and access token. Click "Detect local agents" to scan for agents installed on this machine.',
+        mcpLocalAgentStatusUndetected: 'Not detected',
+        mcpLocalAgentStatusInstalled: 'Installed',
+        mcpLocalAgentStatusInstalledVersion: 'Installed · version {version}',
+        mcpLocalAgentStatusInstalledUnknown: 'Installed · version unknown',
+        mcpLocalAgentStatusMissing: 'Missing',
+        mcpLocalAgentStatusError: 'Detection failed',
+        mcpLocalAgentDetect: 'Detect local agents',
+        mcpLocalAgentDetecting: 'Detecting…',
+        mcpLocalAgentDetectHint:
+            'Detection only scans the fixed agent commands on this machine PATH (it never runs custom commands) and rescans on every click.',
+        mcpLocalAgentDetectSummary:
+            'Detection complete: {installed} installed · {missing} missing · {failed} failed',
+        mcpLocalAgentDetectError: 'Failed to detect local agents: {error}',
+        mcpLocalAgentDetectErrorItem: '{name}: {error}',
+        mcpCopyConfig: 'Copy MCP config',
+        mcpConfigCopied: 'Copied',
+        mcpConfigCopyFailed: 'Failed to copy the MCP config. Please retry.',
+        mcpConfigNeedsRunning:
+            'Enable the MCP server to copy the client config (it includes the current URL, port and access token).',
+        mcpConfigTokenMissingNote:
+            'The copied config has no access token. Copy the token on the MCP page and add the Authorization header manually.',
+        // API page: remote (provider=remote) model management
+        apiPageTitle: 'API connections and keys',
+        apiPageDesc:
+            'Manage remote API models: review endpoints and key status, edit or test connections. Configure local models under Models -> Local model.',
+        apiConnectionModesTitle: 'Connection types',
+        apiConnectionLocalTitle: 'Local models',
+        apiConnectionLocalDesc:
+            'Ollama / LM Studio service URLs. They listen on this machine by default and need no API key.',
+        apiConnectionRemoteTitle: 'Remote APIs',
+        apiConnectionRemoteDesc:
+            'OpenAI-compatible endpoints: base URL plus API key, e.g. OpenAI or DeepSeek.',
+        apiGoModels: 'Configure on the Models page',
+        apiGoModelsHint: 'Local and API models are added and edited on the Models page.',
+        apiAddApiModel: 'Add an API model on the Models page',
+        apiRemoteModelsTitle: 'API models',
+        apiEndpointLabel: 'Endpoint',
+        apiEndpointDefault: 'Default URL (no custom base URL)',
+        apiKeyStatusLabel: 'Key status',
+        apiKeyMissingStatus: 'Not configured',
+        apiEmptyTitle: 'No API models yet',
+        apiEmptyDesc:
+            'API models use a remote OpenAI-compatible service and need a base URL plus an API key.',
+        apiSecurityTitle: 'Keys and privacy'
     },
     themeSetting: {
         title: 'Theme settings',

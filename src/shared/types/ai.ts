@@ -8,6 +8,9 @@
  * - 审批写盘契约：`AiApplyIngestRequest` / `AiApplyIngestResult`；
  * - 运行状态查询契约：`AiQueryRunningModelsRequest` / `AiQueryRunningModelsResult`
  *   （1.5.7「查询当前运行的模型」；用户可配置 `statusCommand`，每次执行前渲染层确认）；
+ * - 本地代理检测契约：`LocalAgentId` / `LocalAgentDetection`
+ *   （1.5.7 新功能：MCP 页「本地代理」区 `AI.DETECT_LOCAL_AGENTS` 返回项；
+ *   渲染层卡片与主进程检测表共用同一稳定 id 集合）；
  * - 错误码：`AiErrorCode`（主进程结构化失败，永不向渲染层抛堆栈）。
  *
  * 取值白名单/默认值/限额的运行时真源见 `src/shared/constants/ai.ts`；本文件不引用它，
@@ -381,3 +384,53 @@ export interface AiQueryRunningModelsFailure {
 
 /** `AI.QUERY_RUNNING_MODELS` 返回：成功 / 失败统一结构化（不向渲染层抛异常） */
 export type AiQueryRunningModelsResult = AiQueryRunningModelsSuccess | AiQueryRunningModelsFailure
+
+/* ============================================================================
+ * 八、本地 AI 代理检测（AI.DETECT_LOCAL_AGENTS，1.5.7 新功能）
+ * ========================================================================== */
+
+/**
+ * 本地 AI 代理标识（渲染层卡片与主进程检测表共用的稳定 id 集合）。
+ *
+ * 新增/删除代理必须三处同步：
+ * 1. 本联合类型；
+ * 2. 主进程检测表 `src/main/ai/local-agents.ts#LOCAL_AGENT_DEFINITIONS`（命令名/版本参数）；
+ * 3. 渲染层卡片表 `src/renderer/src/components/dialogs/complex/system-setting/ai-assistant-mcp.ts#MCP_LOCAL_AGENTS`
+ *    （显示名）。
+ * 由 `tests/unit/local-agents.test.ts` 校验两侧 id/名称完全一致，防止契约漂移。
+ */
+export type LocalAgentId =
+    | 'claude-code'
+    | 'codex'
+    | 'github-copilot'
+    | 'opencode'
+    | 'pi'
+    | 'antigravity-cli'
+    | 'kiro'
+    | 'hermes-agent'
+
+/**
+ * 单个本地代理检测结果（`AI.DETECT_LOCAL_AGENTS` 返回数组项，顺序与检测表一致）。
+ *
+ * 语义：
+ * - `installed=true`：PATH 中找到命令；`version` 为版本检测成功时的版本文本（可缺省 =
+ *   已安装但版本未知），`path` 为安装检测命令返回的首个可执行文件路径；
+ * - `installed=false`：未安装（`error` 缺省）或检测失败（`error` 为非空可读原因，渲染层
+ *   展示「检测失败」并允许重试）；
+ * - `installed=true` 时 `error` 可能非空（版本检测失败，例如 CLI 不识别 `--version`），
+ *   仅作提示，不影响「已安装」判定。
+ */
+export interface LocalAgentDetection {
+    /** 稳定代理标识（与渲染层卡片一一对应） */
+    id: LocalAgentId
+    /** 显示名（品牌名，按 I18N-15 不翻译；主进程检测表为唯一真源） */
+    name: string
+    /** 是否检测到已安装（PATH 中存在命令） */
+    installed: boolean
+    /** 版本文本（版本检测成功时返回；如 `2.1.0`，解析失败时缺省） */
+    version?: string
+    /** 可执行文件路径（Windows `where` / POSIX `which` 输出的首个路径；检测失败时缺省） */
+    path?: string
+    /** 检测失败的可读原因（未安装时缺省；已安装时表示版本检测失败，仅提示） */
+    error?: string
+}

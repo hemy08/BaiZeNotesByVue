@@ -2,7 +2,7 @@
  * 1.5.7 LLM Wiki L3 / 体验升级批次 C：AI IPC 单测（`src/main/ipc/ai-ipc.ts`）
  *
  * 覆盖：
- * 1. 注册：6 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册（withSenderCheck），
+ * 1. 注册：7 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册（withSenderCheck），
  *    componentId 透传（缺省 `global-ai-ipc`），非受信 sender 返回统一拒绝对象且不执行业务；
  * 2. AI.CHAT：载荷校验 / 未启用 → AI_NOT_CONFIGURED / 成功对话 / 空 messages 连接测试
  *    （**1.5.7 缺陷修复：空模型列表 → 失败透传；404/405 → 成功但文案标注「未校验模型」**）/
@@ -12,9 +12,13 @@
  * 5. AI.GET_CONFIG / SAVE_CONFIG：快照读取（多模型 + 每模型密钥状态）与
  *    **多模型保存载荷（models/defaultModelId/modelApiKey）校验**；
  * 6. AI.QUERY_RUNNING_MODELS（1.5.7 新功能）：载荷校验 / AI 未启用 / 模型不存在 /
- *    未确认命令拒绝 / 确认后执行命令（exec 注入）/ 内置查询（fetch 注入）。
+ *    未确认命令拒绝 / 确认后执行命令（exec 注入）/ 内置查询（fetch 注入）；
+ * 7. AI.DETECT_LOCAL_AGENTS（1.5.7 新功能）：注册形状 / 无参调用 / sender 校验 /
+ *    注入依赖透传 / 检测服务异常时的安全兜底（不向渲染层抛异常）。
  *
- * 说明：AI Provider 的 HTTP 行为由注入的 fetch 替身模拟（真正的网络分支见 ai-provider.test.ts）。
+ * 说明：AI Provider 的 HTTP 行为由注入的 fetch 替身模拟（真正的网络分支见 ai-provider.test.ts）；
+ * 本地代理检测服务本身由 `tests/unit/local-agents.test.ts` 覆盖，本文件把检测服务替换为
+ * 替身，只验证 IPC 接线与 sender/无参契约（不在单测中执行真实命令）。
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { promises as fs } from 'fs'
@@ -23,7 +27,26 @@ import * as path from 'path'
 
 const mocks = vi.hoisted(() => ({
     registerHandleOnce: vi.fn(),
-    logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
+    logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+    /** 本地代理检测服务替身（IPC 层不执行真实命令） */
+    detectLocalAgents: vi.fn(),
+    /** 兜底路径使用的检测定义（与生产结构同构的最小集合） */
+    localAgentDefinitions: [
+        {
+            id: 'claude-code',
+            name: 'Claude Code',
+            commands: ['claude'],
+            versionArg: '--version',
+            installHint: '测试替身'
+        },
+        {
+            id: 'codex',
+            name: 'Codex',
+            commands: ['codex'],
+            versionArg: '--version',
+            installHint: '测试替身'
+        }
+    ]
 }))
 
 vi.mock('electron', () => ({
@@ -49,11 +72,22 @@ vi.mock('../../src/main/ipc/ipc-listener-manager', () => ({
 
 vi.mock('../../src/main/utils/logger', () => ({ logger: mocks.logger }))
 
+// 1.5.7 新功能：本地代理检测服务替身（真实服务见 tests/unit/local-agents.test.ts）
+vi.mock('../../src/main/ai/local-agents', () => ({
+    detectLocalAgents: mocks.detectLocalAgents,
+    LOCAL_AGENT_DEFINITIONS: mocks.localAgentDefinitions
+}))
+
 import { IPC } from '../../src/shared/ipc-channels'
-import type { AiConfigSnapshot, AiModelConfig } from '../../src/shared/types/ai'
+import type {
+    AiConfigSnapshot,
+    AiModelConfig,
+    LocalAgentDetection
+} from '../../src/shared/types/ai'
 import {
     aiApplyIngest,
     aiChat,
+    aiDetectLocalAgents,
     aiIngest,
     aiQueryRunningModels,
     AI_IPC_COMPONENT_ID,
@@ -157,12 +191,27 @@ function makeOllamaFetch(content = 'AI 回复'): AiFetchLike {
     }
 }
 
+/** 构造本地代理检测结果替身（IPC 层只透传，不关心检测细节） */
+function fakeLocalAgentDetections(): LocalAgentDetection[] {
+    return [
+        {
+            id: 'claude-code',
+            name: 'Claude Code',
+            installed: true,
+            version: '2.1.0',
+            path: 'C:\\fake\\bin\\claude.cmd'
+        },
+        { id: 'codex', name: 'Codex', installed: false }
+    ]
+}
+
 beforeEach(async () => {
     vi.clearAllMocks()
     registered = []
     appState._resetForTesting()
     resetTrustedSenderRegistry()
     setTrustedMainWindow(mainWindow as never)
+    mocks.detectLocalAgents.mockResolvedValue(fakeLocalAgentDetections())
     tempWorkspace = await fs.mkdtemp(path.join(os.tmpdir(), 'baize-ai-ipc-'))
     await fs.mkdir(path.join(tempWorkspace, 'raw'), { recursive: true })
     await fs.mkdir(path.join(tempWorkspace, 'wiki'), { recursive: true })
@@ -193,16 +242,17 @@ function getRegisteredHandler(channel: string): (...args: unknown[]) => unknown 
 }
 
 describe('registerAiIpc：注册形状', () => {
-    it('注册 6 个 invoke 通道，缺省 componentId 为 global-ai-ipc', () => {
+    it('注册 7 个 invoke 通道，缺省 componentId 为 global-ai-ipc', () => {
         registerAiIpc()
-        expect(registered).toHaveLength(6)
+        expect(registered).toHaveLength(7)
         expect(registered.map((item) => item.channel)).toEqual([
             IPC.AI.CHAT,
             IPC.AI.INGEST,
             IPC.AI.APPLY_INGEST,
             IPC.AI.GET_CONFIG,
             IPC.AI.SAVE_CONFIG,
-            IPC.AI.QUERY_RUNNING_MODELS
+            IPC.AI.QUERY_RUNNING_MODELS,
+            IPC.AI.DETECT_LOCAL_AGENTS
         ])
         expect(registered.every((item) => item.componentId === AI_IPC_COMPONENT_ID)).toBe(true)
         expect(AI_IPC_COMPONENT_ID).toBe('global-ai-ipc')
@@ -220,7 +270,15 @@ describe('registerAiIpc：注册形状', () => {
         expect(isUntrustedSenderResult(result)).toBe(true)
     })
 
-    it('受信 sender 可调用 6 个通道（真实 handler 闭包接线）', async () => {
+    it('AI.DETECT_LOCAL_AGENTS：非受信 sender 返回拒绝对象且不执行检测', async () => {
+        registerAiIpc()
+        const handler = getRegisteredHandler(IPC.AI.DETECT_LOCAL_AGENTS)
+        const result = await handler({ sender: { id: 999 } })
+        expect(isUntrustedSenderResult(result)).toBe(true)
+        expect(mocks.detectLocalAgents).not.toHaveBeenCalled()
+    })
+
+    it('受信 sender 可调用 7 个通道（真实 handler 闭包接线）', async () => {
         // 注入运行时替身，避免 handler 走生产 stderr 目录/真实网络
         setAiRuntimeForTesting({
             store: makeStore({ enabled: true }),
@@ -263,6 +321,14 @@ describe('registerAiIpc：注册形状', () => {
             {}
         )) as { ok: boolean; source?: string }
         expect(queryResult).toMatchObject({ ok: true, source: 'builtin' })
+
+        // 1.5.7 新功能：本地代理检测（无参通道；检测服务为替身，不执行真实命令）
+        const detectResult = (await getRegisteredHandler(IPC.AI.DETECT_LOCAL_AGENTS)(
+            trustedCall()
+        )) as LocalAgentDetection[]
+        expect(detectResult).toHaveLength(2)
+        expect(detectResult[0]).toMatchObject({ id: 'claude-code', installed: true })
+        expect(mocks.detectLocalAgents).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -270,6 +336,33 @@ describe('registerAiIpc：注册形状', () => {
 function trustedCall(): { sender: { id: number; send: ReturnType<typeof vi.fn> } } {
     return { sender: mainWindow.webContents }
 }
+
+describe('AI.DETECT_LOCAL_AGENTS（1.5.7 本地代理检测）', () => {
+    it('无参业务入口：不接收渲染层载荷，直接委托检测服务', async () => {
+        const detections = await aiDetectLocalAgents()
+        expect(detections).toEqual(fakeLocalAgentDetections())
+        expect(mocks.detectLocalAgents).toHaveBeenCalledTimes(1)
+        // 无参：检测服务只收到（缺省）依赖对象，不包含任何渲染层传入的命令/路径
+        expect(mocks.detectLocalAgents).toHaveBeenCalledWith({})
+    })
+
+    it('注入依赖透传（平台 / exec 替身）', async () => {
+        const execImpl = vi.fn()
+        await aiDetectLocalAgents({ execImpl, platform: 'linux' })
+        expect(mocks.detectLocalAgents).toHaveBeenCalledWith({ execImpl, platform: 'linux' })
+    })
+
+    it('检测服务意外异常：安全兜底为全部失败项（不向渲染层抛堆栈）', async () => {
+        mocks.detectLocalAgents.mockRejectedValueOnce(new Error('unexpected crash'))
+        const detections = await aiDetectLocalAgents()
+        expect(detections).toHaveLength(2)
+        for (const item of detections) {
+            expect(item.installed).toBe(false)
+            expect(item.error).toContain('检测失败')
+        }
+        expect(mocks.logger.warn).toHaveBeenCalled()
+    })
+})
 
 describe('AI.CHAT（对话 / 连接测试 / 多模型）', () => {
     it('载荷非法 → AI_INVALID_PAYLOAD（不发起请求）', async () => {

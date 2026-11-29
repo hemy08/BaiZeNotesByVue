@@ -3,16 +3,18 @@
  *
  * 链路（IPC-17 六步）：
  *   1. 常量：`IPC.AI.CHAT / INGEST / APPLY_INGEST / GET_CONFIG / SAVE_CONFIG /
- *      QUERY_RUNNING_MODELS`（6 个 invoke）；
- *   2. 契约：shared/types/ai.ts（请求/返回/错误码）+ shared/types/ipc.ts 三张契约表登记；
+ *      QUERY_RUNNING_MODELS / DETECT_LOCAL_AGENTS`（7 个 invoke）；
+ *   2. 契约：shared/types/ai.ts（请求/返回/错误码 + 本地代理检测结果）+ shared/types/ipc.ts
+ *      三张契约表登记；
  *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：本模块注册 handler（withSenderCheck）→ main/ai/**（配置存储/Provider/ingest/apply/
- *      running-models 运行状态查询）；
- *   5. 渲染层：设置页「AI 助手」独立对话框（多模型配置/每模型密钥/连接测试/查询运行中模型）+
- *      命令面板「AI 编译」+ `Markdown/llm-ingest-diff.vue`（diff 审批 UI）；L5 AI 面板经 AI.CHAT
- *      传 `modelId`；
- *   6. 测试：ai-ipc（参数校验/未配置/多模型选择/写盘守卫/sender/运行模型查询）+ ai-provider /
- *      ai-ingest / ai-config-store / ai-running-models + 通道命名/契约/白名单/注册门禁。
+ *      running-models 运行状态查询 / local-agents 本地 AI 代理检测）；
+ *   5. 渲染层：设置页「AI 助手」独立对话框（多模型配置/每模型密钥/连接测试/查询运行中模型 /
+ *      MCP 页本地代理一键检测）+ 命令面板「AI 编译」+ `Markdown/llm-ingest-diff.vue`
+ *      （diff 审批 UI）；L5 AI 面板经 AI.CHAT 传 `modelId`；
+ *   6. 测试：ai-ipc（参数校验/未配置/多模型选择/写盘守卫/sender/运行模型查询/代理检测）+
+ *      ai-provider / ai-ingest / ai-config-store / ai-running-models / local-agents +
+ *      通道命名/契约/白名单/注册门禁。
  *
  * 多模型（批次 C）：
  * - `AI.GET_CONFIG` 返回多模型快照（每模型仅 `apiKeyConfigured` 状态位，密钥永不出主进程）；
@@ -26,6 +28,12 @@
  * - 未配置命令时走内置只读查询：Ollama `GET /api/ps` / OpenAI 兼容 `GET /models`；
  * - 空结果 ok=true + output「未检测到运行中的模型」（只读展示不误报）；
  * - 命令/输出不写日志（仅记录 model id、命令长度与结果摘要）。
+ *
+ * 本地代理检测（1.5.7 新功能，`AI.DETECT_LOCAL_AGENTS`）：
+ * - **无参 invoke**：只执行 `src/main/ai/local-agents.ts` 的固定命令表（where/which +
+ *   `<cmd> --version`），渲染层输入不参与命令拼接；
+ * - 每次点击真实扫描（不缓存）；单项失败不抛异常（返回 installed=false + error）；
+ * - 日志只记录代理 id / installed / 版本，不记录完整路径列表。
  *
  * 安全边界：
  * - 仅主窗口可信调用（withSenderCheck，`kind: 'handle'` 拒绝返回统一错误对象）；
@@ -41,7 +49,8 @@ import type {
     AiGetConfigResult,
     AiIngestResult,
     AiQueryRunningModelsResult,
-    AiSaveConfigResult
+    AiSaveConfigResult,
+    LocalAgentDetection
 } from '../../shared/types/ai'
 import { AI_CHAT_CONTEXT_MAX_CHARS } from '../../shared/constants/ai'
 import { appState } from '../utils/app-state'
@@ -59,6 +68,11 @@ import { runAiIngest } from '../ai/ingest'
 import type { AiConfigStore } from '../ai/config-store'
 import type { AiFetchLike, AiProviderTestResult } from '../ai/providers/types'
 import { runAiQueryRunningModels, type AiCommandExecLike } from '../ai/running-models'
+import {
+    detectLocalAgents,
+    LOCAL_AGENT_DEFINITIONS,
+    type LocalAgentDetectDeps
+} from '../ai/local-agents'
 import {
     normalizeAiApplyIngestRequest,
     normalizeAiChatRequest,
@@ -355,7 +369,33 @@ export async function aiQueryRunningModels(
 }
 
 /**
- * 注册 AI IPC（6 个 invoke 通道）。
+ * `AI.DETECT_LOCAL_AGENTS` 业务入口（1.5.7 新功能：MCP 页本地代理自动检测）。
+ *
+ * - 无载荷（载荷被忽略）：只有主进程固定命令表参与命令拼接，渲染层不能传入命令/路径；
+ * - 每次调用都真实扫描（不做 TTL 缓存）；`detectLocalAgents` 内部逐项容错，永不 reject，
+ *   即使发生意外异常也只返回「全部检测失败」的安全结构，不向渲染层抛堆栈。
+ *
+ * @param deps 可注入依赖（单测注入 exec 替身/平台；生产缺省走 child_process.exec）
+ */
+export async function aiDetectLocalAgents(
+    deps: LocalAgentDetectDeps = {}
+): Promise<LocalAgentDetection[]> {
+    try {
+        return await detectLocalAgents(deps)
+    } catch (error) {
+        // 防御：detectLocalAgents 自身已保证逐项容错，这里兜底意外异常（不抛堆栈）
+        logger.warn('[AI] 本地代理检测整体异常：', error)
+        return LOCAL_AGENT_DEFINITIONS.map((definition) => ({
+            id: definition.id,
+            name: definition.name,
+            installed: false,
+            error: '检测失败：检测服务异常'
+        }))
+    }
+}
+
+/**
+ * 注册 AI IPC（7 个 invoke 通道）。
  *
  * @param componentId 监听台账组件 ID（来源 registry 编排；缺省用本域常量）
  */
@@ -409,6 +449,14 @@ export function registerAiIpc(componentId: string = AI_IPC_COMPONENT_ID): void {
                 aiQueryRunningModels(payload),
             { kind: 'handle' }
         ),
+        componentId
+    )
+    ipcListenerManager.registerHandleOnce(
+        IPC.AI.DETECT_LOCAL_AGENTS,
+        // 无参通道：不读取任何渲染层实参，命令只来自主进程固定命令表（安全边界见模块头注释）
+        withSenderCheck(IPC.AI.DETECT_LOCAL_AGENTS, async () => aiDetectLocalAgents(), {
+            kind: 'handle'
+        }),
         componentId
     )
 }
