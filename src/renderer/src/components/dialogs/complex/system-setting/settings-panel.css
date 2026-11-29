@@ -136,7 +136,7 @@
     accent-color: var(--accent-color);
 }
 
-/* 次要操作按钮（浏览目录 / 打开主题设置，文件页签 + 外观页签共用） */
+/* 次要操作按钮（浏览目录；1.5.7 设置菜单分类重组后外观页签已迁出，本样式只剩文件页签使用） */
 .browse-btn {
     padding: 8px 16px;
     border: 1px solid var(--border-color);

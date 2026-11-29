@@ -8,8 +8,24 @@ import InfoTip from '@renderer/components/common/InfoTip.vue'
 import EditorSettingDialog from '@renderer/components/dialogs/complex/EditorSettingDialog.vue'
 import ThemeSettingDialog from '@renderer/components/dialogs/complex/ThemeSettingDialog.vue'
 import SystemSettingDialog from '@renderer/components/dialogs/complex/SystemSettingDialog.vue'
+import AboutDialog from '@renderer/components/dialogs/complex/AboutDialog.vue'
 import FontSelectDialog from '@renderer/components/dialogs/complex/FontSelectDialog.vue'
 import MermaidEditDialog from '@renderer/components/dialogs/complex/MermaidEditDialog.vue'
+// 1.5.7 设置菜单分类重组：编辑器设置 →「外观与主题 → 编辑器主题」跳转的待页签状态复位
+import {
+    requestAppearanceThemeTab,
+    resetAppearanceThemeTabStateForTesting
+} from '@renderer/components/dialogs/complex/theme-setting/appearance-theme-dialog-state'
+// 1.5.7 设置菜单分类重组：关于对话框信息常量（版本 / 链接 / 许可）
+import {
+    ABOUT_LICENSE_NAME,
+    ABOUT_LICENSE_URL,
+    ABOUT_PROJECT_HOME_URL,
+    ABOUT_RELEASES_URL
+} from '@renderer/components/dialogs/complex/about-dialog-info'
+import { closeAboutDialogState } from '@renderer/components/dialogs/complex/about-dialog-state'
+// 1.5.7 外观与主题：外观即时预览复用 useTheme 单例，用例间复位模块状态
+import { resetThemeStateForTesting } from '@renderer/composables/useTheme'
 
 const dialogMountOptions = { global: { stubs: { teleport: true } } }
 
@@ -166,6 +182,34 @@ describe('EditorSettingDialog', () => {
         expect(wrapper.emitted('close')).toHaveLength(1)
     })
 
+    // 1.5.7 设置菜单分类重组（方案 B）：编辑器主题入口改为跳转「外观与主题」对话框，
+    // 并定位「编辑器主题」页签（待页签经模块单例传递，不新增 IPC / 不改对话框名契约）。
+    it('外观设置页签的「编辑器主题」入口：关闭本对话框并打开外观与主题（定位编辑器主题页签）', async () => {
+        resetAppearanceThemeTabStateForTesting()
+        const store = getConfigStore()
+        store.hideDialog('themeSettings')
+        const wrapper = mount(EditorSettingDialog, {
+            ...dialogMountOptions,
+            props: { visible: true }
+        })
+        await flushPromises()
+
+        // 切到外观设置页签，入口按钮可见
+        await wrapper.findAll('.sidebar-item')[1].trigger('click')
+        const entry = wrapper.find('[data-testid="open-appearance-theme"]')
+        expect(entry.exists()).toBe(true)
+        expect(entry.text()).toBe(t('dialogRenderer.editorSetting.labelOpenAppearanceTheme'))
+
+        await entry.trigger('click')
+        await flushPromises()
+
+        // 先关闭编辑器设置（避免两个模态叠加），再经既有 configStore 调用链打开主题对话框宿主
+        expect(wrapper.emitted('close')).toHaveLength(1)
+        expect(store.dialogs.themeSettings.visible).toBe(true)
+        store.hideDialog('themeSettings')
+        wrapper.unmount()
+    })
+
     // P1-FE-05：打开时从主进程回填真实生效值（config:read('editor') 已路由到
     // Monaco 同源 editorSetting 的反算结果；自动保存字段来自 system 配置）
     it('loads persisted values from the main process when opened', async () => {
@@ -227,9 +271,10 @@ describe('EditorSettingDialog', () => {
     })
 })
 
-describe('ThemeSettingDialog', () => {
+describe('ThemeSettingDialog（外观与主题）', () => {
     let invoke: ReturnType<typeof vi.fn>
     let configRead: ReturnType<typeof vi.fn>
+    let configWrite: ReturnType<typeof vi.fn>
 
     beforeEach(() => {
         // 按类型返回主题列表（浅色/深色/护眼各一条）
@@ -292,13 +337,32 @@ describe('ThemeSettingDialog', () => {
             }
             return Promise.resolve(null)
         })
-        configRead = vi.fn().mockResolvedValue({
-            currentTheme: 'baize',
-            separateEditorTheme: false,
-            editorTheme: 'vs'
+        configRead = vi.fn().mockImplementation((name: string) => {
+            if (name === 'system') {
+                return Promise.resolve({
+                    fontFamily: 'Microsoft YaHei',
+                    fontSize: 14,
+                    useSystemTheme: false,
+                    uiStyle: 'workbench',
+                    uiDensity: 'default',
+                    uiReduceTransparency: false
+                })
+            }
+            return Promise.resolve({
+                currentTheme: 'baize',
+                separateEditorTheme: false,
+                editorTheme: 'vs'
+            })
         })
+        // 1.5.7 设置菜单分类重组：应用/确定会额外写 system 外观字段（只提交外观字段）
+        configWrite = vi.fn().mockResolvedValue(true)
         vi.stubGlobal('electron', { ipcRenderer: { invoke } })
-        vi.stubGlobal('api', { config: { read: configRead } })
+        vi.stubGlobal('api', { config: { read: configRead, write: configWrite } })
+        // 外观即时预览会写主题单例状态与根元素 dataset / 本地字体预览样式：
+        // 用例间复位，避免互相污染
+        resetThemeStateForTesting()
+        resetAppearanceThemeTabStateForTesting()
+        document.getElementById('baize-appearance-theme-font-preview')?.remove()
     })
 
     afterEach(() => {
@@ -427,8 +491,9 @@ describe('ThemeSettingDialog', () => {
         ).toBe(true)
         expect(wrapper.emitted('change')).toBeUndefined()
 
-        // 确定：change 携带所选编辑器主题 + separate=true
+        // 确定：change 携带所选编辑器主题 + separate=true（1.5.7 起还需等待外观字段写盘完成才关闭）
         await wrapper.find('.btn-confirm').trigger('click')
+        await flushPromises()
         const changes = wrapper.emitted('change')!
         expect(changes).toHaveLength(1)
         expect(changes[0]).toEqual(['baize', 'vs-dark', true])
@@ -491,20 +556,240 @@ describe('ThemeSettingDialog', () => {
         expect(wrapper.emitted('close')).toHaveLength(1)
     })
 
-    it('shows font settings with editable selects', async () => {
+    // 1.5.7 设置菜单分类重组（方案 B）：原 3 页签扩展为 4 页签
+    //（应用主题 / 编辑器主题 / 界面风格与密度 / 字体设置），并合并原系统设置的外观控件。
+    it('renders four sidebar items in the merged dialog', async () => {
+        const wrapper = await mountVisible()
+        const items = wrapper.findAll('.sidebar-item')
+        expect(items.map((item) => item.text())).toEqual([
+            '🎨应用主题',
+            '📝编辑器主题',
+            '🧊界面风格与密度',
+            '🔤字体设置'
+        ])
+    })
+
+    it('shows font settings with editable selects (merged system + editor fonts)', async () => {
         const wrapper = await mountVisible()
         await wrapper
             .findAll('.sidebar-item')
             .find((item) => item.text().includes('字体设置'))!
             .trigger('click')
 
+        // 1.5.7 合并后：界面字体 + 编辑器字体 + 预览字体 3 个下拉；2 个数字输入（界面字号/编辑器字号）
         const selects = wrapper.findAll('.setting-select')
-        expect(selects).toHaveLength(2)
-        expect(selects[0].findAll('option')).toHaveLength(8)
+        expect(selects).toHaveLength(3)
+        // 界面字体下拉：默认项 + 微软雅黑 / 苹方 / Segoe UI / Arial（5 项）
+        expect(selects[0].findAll('option')).toHaveLength(5)
+        // 编辑器/预览字体下拉沿用拆分前 8 项
         expect(selects[1].findAll('option')).toHaveLength(8)
+        expect(selects[2].findAll('option')).toHaveLength(8)
+        const numberInputs = wrapper.findAll('input[type="number"]')
+        expect(numberInputs).toHaveLength(2)
+        expect((numberInputs[0].element as HTMLInputElement).value).toBe('14')
 
-        await selects[0].setValue('Fira Code')
-        expect((selects[0].element as HTMLSelectElement).value).toBe('Fira Code')
+        await selects[1].setValue('Fira Code')
+        expect((selects[1].element as HTMLSelectElement).value).toBe('Fira Code')
+    })
+
+    // 1.5.7 设置菜单分类重组：界面风格与密度页签（迁移自系统设置外观页签）——
+    // 控件渲染 + 即时预览（写根元素 data-*）+ 应用时只提交外观字段到 system 配置。
+    it('interface tab: renders style/density/transparency controls and previews them immediately', async () => {
+        const wrapper = await mountVisible()
+        await wrapper
+            .findAll('.sidebar-item')
+            .find((item) => item.text().includes('界面风格与密度'))!
+            .trigger('click')
+
+        const styleSelect = wrapper.find('[data-testid="ui-style-select"]')
+        const densitySelect = wrapper.find('[data-testid="ui-density-select"]')
+        const reduceCheckbox = wrapper.find('[data-testid="ui-reduce-transparency"]')
+        expect(styleSelect.findAll('option').map((option) => option.attributes('value'))).toEqual([
+            'paper',
+            'glass',
+            'workbench',
+            'hybrid'
+        ])
+        expect(densitySelect.findAll('option').map((option) => option.attributes('value'))).toEqual(
+            ['compact', 'default', 'spacious']
+        )
+        expect((styleSelect.element as HTMLSelectElement).value).toBe('workbench')
+
+        // 即时预览：修改草稿即写根元素 data-*（不写盘）
+        await styleSelect.setValue('hybrid')
+        await densitySelect.setValue('compact')
+        await reduceCheckbox.setValue(true)
+        expect(document.documentElement.dataset.style).toBe('hybrid')
+        expect(document.documentElement.dataset.density).toBe('compact')
+        expect(document.documentElement.dataset.transparency).toBe('reduced')
+        expect(configWrite).not.toHaveBeenCalled()
+
+        // 应用：只提交外观字段到 system 配置（主进程浅合并，不覆盖其它设置），不关闭对话框
+        await wrapper.find('.btn-apply').trigger('click')
+        await flushPromises()
+        expect(configWrite).toHaveBeenCalledTimes(1)
+        expect(configWrite).toHaveBeenCalledWith('system', {
+            fontFamily: 'Microsoft YaHei',
+            fontSize: 14,
+            useSystemTheme: false,
+            uiStyle: 'hybrid',
+            uiDensity: 'compact',
+            uiReduceTransparency: true
+        })
+        expect(wrapper.emitted('change')).toBeDefined()
+        expect(wrapper.emitted('close')).toBeUndefined()
+        wrapper.unmount()
+    })
+
+    // 取消回滚：界面风格/密度/透明预览恢复到打开时值；外观字段不写盘。
+    it('interface tab: cancel rolls back the appearance preview without writing config', async () => {
+        const wrapper = await mountVisible()
+        await wrapper
+            .findAll('.sidebar-item')
+            .find((item) => item.text().includes('界面风格与密度'))!
+            .trigger('click')
+
+        await wrapper.find('[data-testid="ui-style-select"]').setValue('glass')
+        expect(document.documentElement.dataset.style).not.toBe('workbench')
+
+        await wrapper.find('.btn-cancel').trigger('click')
+        await flushPromises()
+
+        expect(configWrite).not.toHaveBeenCalled()
+        expect(wrapper.emitted('close')).toHaveLength(1)
+        // 回滚到打开时的初始外观（workbench / default / normal）
+        expect(document.documentElement.dataset.style).toBe('workbench')
+        expect(document.documentElement.dataset.density).toBe('default')
+        expect(document.documentElement.dataset.transparency).toBe('normal')
+        wrapper.unmount()
+    })
+
+    // 字体即时预览：界面字体/字号以本地 <style> 覆盖预览；保存成功由主进程注入接管。
+    it('font tab: previews interface font through a local style sheet and saves it to system config', async () => {
+        const wrapper = await mountVisible()
+        await wrapper
+            .findAll('.sidebar-item')
+            .find((item) => item.text().includes('字体设置'))!
+            .trigger('click')
+
+        const styleElementId = 'baize-appearance-theme-font-preview'
+        expect(document.getElementById(styleElementId)).toBeNull()
+
+        const systemFontSelect = wrapper.find('[data-testid="system-font-select"]')
+        expect((systemFontSelect.element as HTMLSelectElement).value).toBe('Microsoft YaHei')
+        await systemFontSelect.setValue('Arial')
+        const systemFontSize = wrapper.find('[data-testid="system-font-size"]')
+        await systemFontSize.setValue('16')
+
+        // 即时预览：本地样式覆盖 body 字体与字号（不写盘）
+        const preview = document.getElementById(styleElementId) as HTMLStyleElement | null
+        expect(preview).not.toBeNull()
+        expect(preview!.textContent).toContain('font-family: Arial')
+        expect(preview!.textContent).toContain('font-size: 16px')
+        expect(configWrite).not.toHaveBeenCalled()
+
+        // 保存：写入 system 外观字段并移除本地预览（主进程按新配置注入字体 CSS）
+        await wrapper.find('.btn-confirm').trigger('click')
+        await flushPromises()
+        expect(configWrite).toHaveBeenCalledWith(
+            'system',
+            expect.objectContaining({ fontFamily: 'Arial', fontSize: 16 })
+        )
+        expect(document.getElementById(styleElementId)).toBeNull()
+        expect(wrapper.emitted('close')).toHaveLength(1)
+        wrapper.unmount()
+    })
+
+    // 取消时字体预览样式必须移除（回到主进程已注入的配置字体），避免预览残留。
+    it('font tab: cancel removes the local font preview style', async () => {
+        const wrapper = await mountVisible()
+        await wrapper
+            .findAll('.sidebar-item')
+            .find((item) => item.text().includes('字体设置'))!
+            .trigger('click')
+
+        await wrapper.find('[data-testid="system-font-select"]').setValue('Segoe UI')
+        expect(document.getElementById('baize-appearance-theme-font-preview')).not.toBeNull()
+
+        await wrapper.find('.btn-cancel').trigger('click')
+        await flushPromises()
+        expect(document.getElementById('baize-appearance-theme-font-preview')).toBeNull()
+        expect(configWrite).not.toHaveBeenCalled()
+        wrapper.unmount()
+    })
+
+    // 「使用系统主题」开关：迁移到应用主题页签顶部；保存时随 system 配置写入；
+    // 手动选择主题会自动关闭该开关（与主进程写 theme 配置的既有互斥逻辑一致）。
+    it('app theme tab: use-system-theme toggle is saved and turned off when picking a theme', async () => {
+        const wrapper = await mountVisible()
+        const toggle = wrapper.find('[data-testid="use-system-theme"]')
+        expect(toggle.exists()).toBe(true)
+        expect((toggle.element as HTMLInputElement).checked).toBe(false)
+
+        await toggle.setValue(true)
+        await wrapper.find('.btn-apply').trigger('click')
+        await flushPromises()
+        expect(configWrite).toHaveBeenCalledWith(
+            'system',
+            expect.objectContaining({ useSystemTheme: true })
+        )
+
+        // 手动选择应用主题：草稿中的跟随系统开关自动关闭，再次应用写入 false
+        const darkCard = wrapper
+            .findAll('.theme-card')
+            .find((card) => card.text().includes('深色'))!
+        await darkCard.trigger('click')
+        expect((toggle.element as HTMLInputElement).checked).toBe(false)
+        configWrite.mockClear()
+        await wrapper.find('.btn-apply').trigger('click')
+        await flushPromises()
+        expect(configWrite).toHaveBeenCalledWith(
+            'system',
+            expect.objectContaining({ useSystemTheme: false })
+        )
+        wrapper.unmount()
+    })
+
+    // 保存失败（主进程返回 false）：弹错误提示、不关闭对话框，草稿不丢可重试。
+    it('keeps the dialog open and reports an error when the appearance write is rejected', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        configWrite.mockResolvedValue(false)
+        const wrapper = await mountVisible()
+        await wrapper
+            .findAll('.sidebar-item')
+            .find((item) => item.text().includes('界面风格与密度'))!
+            .trigger('click')
+        await wrapper.find('[data-testid="ui-density-select"]').setValue('spacious')
+
+        await wrapper.find('.btn-confirm').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.emitted('close')).toBeUndefined()
+        const store = getConfigStore()
+        expect(store.dialogs.messageDialog.visible).toBe(true)
+        expect(store.dialogs.messageDialog.type).toBe('error')
+        expect(store.dialogs.messageDialog.title).toBe(
+            t('dialogRenderer.systemSetting.saveFailedTitle')
+        )
+        store.hideDialog('message')
+        expect(errorSpy).toHaveBeenCalled()
+        wrapper.unmount()
+    })
+
+    // 1.5.7：编辑器设置 →「外观与主题」跳转时，通过模块单例登记待打开页签，
+    // 对话框打开后直接定位到「编辑器主题」页签。
+    it('opens on the requested tab when a pending tab is registered (editor settings jump)', async () => {
+        resetAppearanceThemeTabStateForTesting()
+        requestAppearanceThemeTab('editor-theme')
+        const wrapper = mount(ThemeSettingDialog, {
+            ...dialogMountOptions,
+            props: { visible: true }
+        })
+        await flushPromises()
+        expect(wrapper.find('.editor-theme-toolbar').exists()).toBe(true)
+        expect(wrapper.find('.monaco-theme-list').exists()).toBe(true)
+        expect(wrapper.findAll('.sidebar-item')[1].classes()).toContain('active')
+        wrapper.unmount()
     })
 
     it('emits change with the current values when applying', async () => {
@@ -584,6 +869,7 @@ describe('ThemeSettingDialog', () => {
         await darkCard.trigger('click')
 
         await wrapper.find('.btn-confirm').trigger('click')
+        await flushPromises()
         const changes = wrapper.emitted('change')!
         // 点选 1 次 + 确认应用 1 次，两次都是用户选择值（没有初始值回滚）
         expect(changes).toHaveLength(2)
@@ -620,23 +906,22 @@ describe('SystemSettingDialog', () => {
         vi.restoreAllMocks()
     })
 
-    it('renders six sidebar items with the general panel visible (AI assistant tab moved out)', () => {
+    it('renders five sidebar items with the general panel visible (AI/appearance tabs moved out)', () => {
         const wrapper = mount(SystemSettingDialog, {
             ...dialogMountOptions,
             props: { visible: true }
         })
         const items = wrapper.findAll('.sidebar-item')
-        expect(items).toHaveLength(6)
+        expect(items).toHaveLength(5)
         expect(items.map((item) => item.text())).toEqual([
             '⚙️通用设置',
             '📁文件设置',
-            '🎨外观设置',
             '🧩功能',
             '✍️编写体验',
             '💾备份与恢复'
         ])
-        // 1.5.7 体验微调：AI 助手配置已迁出为菜单「设置 → AI 助手」独立对话框
-        expect(wrapper.findAll('.setting-panel')).toHaveLength(6)
+        // 1.5.7 设置菜单分类重组方案 B：AI 设置与外观与主题均为独立对话框，系统设置收敛为 5 页签
+        expect(wrapper.findAll('.setting-panel')).toHaveLength(5)
         expect(wrapper.findAll('.setting-panel')[0].isVisible()).toBe(true)
         expect(wrapper.findAll('.setting-panel')[1].isVisible()).toBe(false)
     })
@@ -772,8 +1057,8 @@ describe('SystemSettingDialog', () => {
             ...dialogMountOptions,
             props: { visible: true }
         })
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
-        expect(wrapper.findAll('.setting-panel')[5].isVisible()).toBe(true)
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
+        expect(wrapper.findAll('.setting-panel')[4].isVisible()).toBe(true)
         const actions = wrapper.findAll('.action-btn')
         expect(actions).toHaveLength(2)
         expect(actions.map((btn) => btn.text())).toEqual(['立即备份', '从备份恢复'])
@@ -810,9 +1095,10 @@ describe('SystemSettingDialog', () => {
         )
     })
 
-    // 批次 A/B/C：启动恢复/开机自启动/窗口记忆/最近列表数量/托盘/跟随系统主题/
-    // 自动备份已全部实现；应用主题收口为只读显示 + 「打开主题设置」按钮，
-    // 不再存在「暂未实现」禁用项
+    // 批次 A/B/C：启动恢复/开机自启动/窗口记忆/最近列表数量/托盘/自动备份已全部实现，
+    // 不存在「暂未实现」禁用项。
+    // 1.5.7 设置菜单分类重组（方案 B）：外观页签已迁出为「外观与主题」对话框，
+    // 本用例只校验系统设置保留的 5 个页签（外观控件/预览见「外观与主题」用例）。
     it('enables every setting after batches A/B/C', async () => {
         const wrapper = mount(SystemSettingDialog, {
             ...dialogMountOptions,
@@ -857,33 +1143,9 @@ describe('SystemSettingDialog', () => {
         expect(recentCountInput.attributes('title')).toBeUndefined()
         expect(filePanel.findAll('.setting-row')[2].find('.info-tip__trigger').exists()).toBe(true)
 
-        // 外观面板（批次 C #10）：应用主题下拉已替换为只读显示名 + 「打开主题设置」
-        // 按钮（无禁用下拉）；「使用系统主题」已实现（批次 B #7，带互斥说明 tooltip）
-        await wrapper.findAll('.sidebar-item')[2].trigger('click')
-        const appearancePanel = wrapper.findAll('.setting-panel')[2]
-        const selects = appearancePanel.findAll('select.setting-select')
-        // 视觉升级（P0）：字体下拉 + 界面风格下拉 + 界面密度下拉（共 3 个，均可用）
-        expect(selects).toHaveLength(3)
-        expect(selects[0].attributes('disabled')).toBeUndefined()
-        expect(appearancePanel.find('[data-testid="ui-style-select"]').exists()).toBe(true)
-        expect(appearancePanel.find('[data-testid="ui-density-select"]').exists()).toBe(true)
-        expect(appearancePanel.find('[data-testid="ui-reduce-transparency"]').exists()).toBe(true)
-        expect(appearancePanel.find('.theme-current-name').exists()).toBe(true)
-        const themeButtons = appearancePanel.findAll('.browse-btn')
-        expect(themeButtons).toHaveLength(1)
-        expect(themeButtons[0].text()).toContain('打开主题设置')
-        const useSystemThemeCheckbox = appearancePanel.find('.setting-checkbox')
-        expect(useSystemThemeCheckbox.attributes('disabled')).toBeUndefined()
-        // 1.5.6 UI 简洁化：跟随系统说明收进标签旁 ⓘ，不再用原生 title
-        expect(useSystemThemeCheckbox.attributes('title')).toBeUndefined()
-        expect(appearancePanel.findAll('.setting-row')[1].find('.info-tip__trigger').exists()).toBe(
-            true
-        )
-        expect(appearancePanel.find('input[type="number"]').attributes('disabled')).toBeUndefined()
-
         // 备份面板（批次 C #8/#9）：自动备份/间隔已启用（不再禁用），保留数量仍可用
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
-        const backupPanel = wrapper.findAll('.setting-panel')[5]
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
+        const backupPanel = wrapper.findAll('.setting-panel')[4]
         expect(backupPanel.findAll('.setting-checkbox:disabled')).toHaveLength(0)
         expect(backupPanel.findAll('input[type="number"]:disabled')).toHaveLength(0)
         expect(backupPanel.findAll('input[type="number"]')).toHaveLength(2)
@@ -894,42 +1156,20 @@ describe('SystemSettingDialog', () => {
         )
     })
 
-    // 批次 C #10：应用主题收口（方案 A）——只读显示当前主题名（config:read('theme')
-    // + 既有 GET_ALL_THEMES 通道映射显示名），「打开主题设置」复用菜单动作同款调用链
-    // （configStore.showDialog('themeSettings')）并先关闭本对话框，不新增 IPC
-    it('renders the current theme name read-only and opens the theme settings dialog', async () => {
-        configRead.mockImplementation((name: string) =>
-            Promise.resolve(
-                name === 'backup'
-                    ? { backups: [], latest: null }
-                    : name === 'theme'
-                      ? { currentTheme: 'dark' }
-                      : {}
-            )
-        )
-        invoke.mockImplementation((channel: string) =>
-            Promise.resolve(
-                channel === 'baize:theme:get-all'
-                    ? [{ type: 'dark', styles: { name: '深邃夜空' } }]
-                    : { ok: true }
-            )
-        )
+    // 1.5.7 设置菜单分类重组（方案 B）：系统设置不再提供外观页签与「打开主题设置」入口，
+    // 应用主题显示名 / 跟随系统主题 / 界面风格密度等外观控件已迁至「外观与主题」对话框
+    // （本文件前部「外观与主题」用例覆盖其渲染 / 即时预览 / 保存 / 取消回滚）。
+    // 系统设置仅保留外观字段快照写回语义（快照字段完整，避免覆盖主进程其它设置）。
+    it('no longer renders the appearance tab or theme entry (moved to Appearance & Theme)', () => {
         const wrapper = mount(SystemSettingDialog, {
             ...dialogMountOptions,
-            props: { visible: false }
+            props: { visible: true }
         })
-        await wrapper.setProps({ visible: true })
-        await flushPromises()
-        await wrapper.findAll('.sidebar-item')[2].trigger('click')
-
-        const appearancePanel = wrapper.findAll('.setting-panel')[2]
-        expect(appearancePanel.find('.theme-current-name').text()).toBe('深邃夜空')
-
-        await appearancePanel.find('.browse-btn').trigger('click')
-        expect(wrapper.emitted('close')).toHaveLength(1)
-        expect(getConfigStore().dialogs.themeSettings.visible).toBe(true)
-        // 清理：重置主题设置对话框状态，避免污染后续用例
-        getConfigStore().hideDialog('themeSettings')
+        expect(wrapper.find('.theme-current-name').exists()).toBe(false)
+        // 文件页签仍有「浏览目录」按钮；这里只校验外观专属控件/入口不存在
+        expect(wrapper.text()).not.toContain('打开主题设置')
+        expect(wrapper.find('[data-testid="ui-style-select"]').exists()).toBe(false)
+        expect(wrapper.findAll('.sidebar-item')).toHaveLength(5)
     })
 
     // 批次 C #8/#9：自动备份组已实现——「暂未实现」提示替换为行为说明，
@@ -940,8 +1180,8 @@ describe('SystemSettingDialog', () => {
             ...dialogMountOptions,
             props: { visible: true }
         })
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
-        const backupPanel = wrapper.findAll('.setting-panel')[5]
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
+        const backupPanel = wrapper.findAll('.setting-panel')[4]
         // 1.5.6 UI 简洁化：自动备份行为说明收进分组标题旁 ⓘ，不再常显
         const backupTips = wrapper
             .findAllComponents(InfoTip)
@@ -1000,7 +1240,7 @@ describe('SystemSettingDialog', () => {
             ...dialogMountOptions,
             props: { visible: true }
         })
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
         await wrapper.findAll('.action-btn')[0].trigger('click')
         await flushPromises()
 
@@ -1016,7 +1256,7 @@ describe('SystemSettingDialog', () => {
             ...dialogMountOptions,
             props: { visible: true }
         })
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
         await wrapper.findAll('.action-btn')[1].trigger('click')
         await flushPromises()
 
@@ -1040,7 +1280,7 @@ describe('SystemSettingDialog', () => {
             ...dialogMountOptions,
             props: { visible: true }
         })
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
         await wrapper.findAll('.action-btn')[1].trigger('click')
         await flushPromises()
 
@@ -1122,7 +1362,6 @@ describe('SystemSettingDialog i18n', () => {
         expect(wrapper.findAll('.sidebar-item').map((item) => item.text())).toEqual([
             '⚙️General',
             '📁Files',
-            '🎨Appearance',
             '🧩Features',
             '✍️Writing experience',
             '💾Backup & restore'
@@ -1130,16 +1369,138 @@ describe('SystemSettingDialog i18n', () => {
         expect(wrapper.findAll('.setting-panel')[0].text()).toContain('Interface language')
         // AS-9：隐私开关文案同步英文
         expect(wrapper.findAll('.setting-panel')[0].text()).toContain('Allow loading remote images')
-        // 批次 C：主题按钮与自动备份组说明同步英文
-        await wrapper.findAll('.sidebar-item')[2].trigger('click')
-        expect(wrapper.findAll('.setting-panel')[2].text()).toContain('Open theme settings')
-        await wrapper.findAll('.sidebar-item')[5].trigger('click')
-        expect(wrapper.findAll('.setting-panel')[5].text()).toContain('Enable auto backup')
+        // 1.5.7 设置菜单分类重组：系统设置不再有外观页签（外观与主题为独立对话框）；
+        // 切换到备份页签校验自动备份组说明同步英文
+        await wrapper.findAll('.sidebar-item')[4].trigger('click')
+        expect(wrapper.findAll('.setting-panel')[4].text()).toContain('Enable auto backup')
         // 1.5.6 UI 简洁化：备份间隔说明收进 ⓘ（文案随 locale 同步翻译）
         const backupTips = wrapper
             .findAllComponents(InfoTip)
             .map((tip) => String(tip.props('text')))
         expect(backupTips.some((text) => text.includes('1~72 hours'))).toBe(true)
+        wrapper.unmount()
+    })
+})
+
+// 1.5.7 设置菜单分类重组（方案 B）：设置 → 关于（版本 / 运行环境 / 项目主页 / 检查更新 / 开源许可）
+describe('AboutDialog（关于）', () => {
+    const versionInfo = {
+        appVersion: '1.5.7',
+        electronVersion: '43.0.0',
+        chromeVersion: '150.0.0',
+        nodeVersion: '24.0.0',
+        vueVersion: '3.5.0',
+        viteVersion: '8.0.0',
+        typescriptVersion: '6.0.0',
+        monacoEditorVersion: '0.57.0',
+        markdownItVersion: '15.0.0'
+    }
+    let getVersion: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+        getVersion = vi.fn().mockResolvedValue(versionInfo)
+        vi.stubGlobal('api', {
+            app: { getVersion },
+            config: { read: vi.fn().mockResolvedValue(null), write: vi.fn() }
+        })
+        closeAboutDialogState()
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        vi.restoreAllMocks()
+    })
+
+    function mountAbout(visible = true) {
+        return mount(AboutDialog, {
+            ...dialogMountOptions,
+            props: { visible }
+        })
+    }
+
+    it('renders app version, runtime versions, license and external links', async () => {
+        const wrapper = mountAbout()
+        await flushPromises()
+
+        expect(wrapper.find('.title-text').text()).toBe(t('dialogRenderer.about.title'))
+        expect(wrapper.find('[data-testid="about-app-version"]').text()).toBe('v1.5.7')
+        // 运行环境：Electron / Chromium / Node（来自 SYSTEM.APP_VERSION 的 AppVersionInfo）
+        expect(wrapper.find('[data-testid="about-electron-version"]').text()).toBe('v43.0.0')
+        expect(wrapper.find('[data-testid="about-chromium-version"]').text()).toBe('v150.0.0')
+        expect(wrapper.find('[data-testid="about-node-version"]').text()).toBe('v24.0.0')
+        // 开源许可：MIT（真源仓库根 LICENSE）
+        expect(wrapper.text()).toContain(ABOUT_LICENSE_NAME)
+        expect(wrapper.text()).toContain(t('dialogRenderer.about.licenseCopyright'))
+        // 三个外链入口
+        expect(wrapper.find('[data-testid="about-link-project"]').text()).toBe(
+            t('dialogRenderer.about.projectHome')
+        )
+        expect(wrapper.find('[data-testid="about-link-updates"]').text()).toBe(
+            t('dialogRenderer.about.checkUpdates')
+        )
+        expect(wrapper.find('[data-testid="about-link-license"]').text()).toBe(
+            t('dialogRenderer.about.viewLicense')
+        )
+        // 底栏关闭按钮
+        const closeBtn = wrapper.find('.footer .btn-close')
+        expect(closeBtn.text()).toBe(t('common.close'))
+        await closeBtn.trigger('click')
+        expect(wrapper.emitted('close')).toHaveLength(1)
+        wrapper.unmount()
+    })
+
+    it('opens the project home / releases / license URLs through the existing external-link chain', async () => {
+        const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
+        const wrapper = mountAbout()
+        await flushPromises()
+
+        await wrapper.find('[data-testid="about-link-project"]').trigger('click')
+        expect(openSpy).toHaveBeenCalledWith(
+            ABOUT_PROJECT_HOME_URL,
+            '_blank',
+            'noopener, noreferrer'
+        )
+
+        await wrapper.find('[data-testid="about-link-updates"]').trigger('click')
+        expect(openSpy).toHaveBeenCalledWith(ABOUT_RELEASES_URL, '_blank', 'noopener, noreferrer')
+        // 「检查更新」打开 GitHub Releases（不伪造版本检测结果）
+        expect(ABOUT_RELEASES_URL.endsWith('/releases')).toBe(true)
+
+        await wrapper.find('[data-testid="about-link-license"]').trigger('click')
+        expect(openSpy).toHaveBeenCalledWith(ABOUT_LICENSE_URL, '_blank', 'noopener, noreferrer')
+        expect(ABOUT_LICENSE_URL.endsWith('/LICENSE')).toBe(true)
+        wrapper.unmount()
+    })
+
+    it('keeps the dialog usable and shows an inline hint when version loading fails', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        getVersion.mockRejectedValue(new Error('IPC 不可用'))
+        const wrapper = mountAbout()
+        await flushPromises()
+
+        expect(errorSpy).toHaveBeenCalled()
+        expect(wrapper.find('[data-testid="about-app-version"]').text()).toBe('—')
+        expect(wrapper.find('[data-testid="about-electron-version"]').text()).toBe('—')
+        expect(wrapper.find('.about-error').text()).toBe(
+            t('dialogRenderer.about.versionUnavailable')
+        )
+        wrapper.unmount()
+    })
+
+    it('reloads version info when reopened (visible false → true)', async () => {
+        const wrapper = mountAbout(false)
+        await flushPromises()
+        // 未打开时不读取版本（BaseDialog v-if 语义）
+        expect(getVersion).not.toHaveBeenCalled()
+
+        await wrapper.setProps({ visible: true })
+        await flushPromises()
+        expect(getVersion).toHaveBeenCalledTimes(1)
+
+        await wrapper.setProps({ visible: false })
+        await wrapper.setProps({ visible: true })
+        await flushPromises()
+        expect(getVersion).toHaveBeenCalledTimes(2)
         wrapper.unmount()
     })
 })

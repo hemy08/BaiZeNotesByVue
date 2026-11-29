@@ -103,7 +103,7 @@ describe('AiAssistantDialog：打开与内容渲染', () => {
         expect(invoke).not.toHaveBeenCalled()
     })
 
-    it('打开后渲染 BaseDialog 外壳、标题「AI 助手」与复用的 AI 助手面板', async () => {
+    it('打开后渲染 BaseDialog 外壳、标题「AI 设置」与复用的 AI 助手面板', async () => {
         const wrapper = mountDialog()
         await flushPromises()
 
@@ -111,7 +111,10 @@ describe('AiAssistantDialog：打开与内容渲染', () => {
         expect(container.exists()).toBe(true)
         expect(container.attributes('role')).toBe('dialog')
         expect(wrapper.find('.title-text').text()).toBe(t('dialogRenderer.aiAssistant.title'))
-        expect(t('dialogRenderer.aiAssistant.title')).toBe('AI 助手')
+        // 1.5.7 设置菜单分类重组（方案 B）：菜单与配置对话框标题统一为「AI 设置」，
+        // 内部面板标题/组件名保留「AI 助手」
+        expect(t('dialogRenderer.aiAssistant.title')).toBe('AI 设置')
+        expect(t('dialogRenderer.aiAssistant.panelTitle')).toBe('AI 助手')
 
         // 正文复用 system-setting/AiAssistantPanel.vue：左侧导航树 + 默认模型页
         expect(wrapper.find('.ai-assistant-panel').exists()).toBe(true)

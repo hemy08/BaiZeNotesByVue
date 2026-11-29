@@ -3,9 +3,10 @@
  * 系统设置对话框行为基线（设置页拆分 P0：拆分前后等价的行为契约）
  *
  * 覆盖点（只断言用户可见行为 / 对外 emit / IPC 载荷，不依赖组件内部状态形状）：
- * 1. 6 个页签 × 6 个面板的切换（active 类与 v-show 可见性同步）；
- *    （1.5.7 体验微调：原第 7 页签「AI 助手」已迁出为菜单「设置 → AI 助手」独立对话框，
- *    系统设置恢复 6 页签，见 `ai-assistant-dialog.test.ts` / `system-setting-ai-panel.test.ts`）
+ * 1. 5 个页签 × 5 个面板的切换（active 类与 v-show 可见性同步）；
+ *    （1.5.7 设置菜单分类重组方案 B：原第 7 页签「AI 助手」迁出为独立对话框，
+ *    原「外观设置」页签迁出为独立「外观与主题」对话框，系统设置收敛为 5 页签，
+ *    见 `ai-assistant-dialog.test.ts` / `complex-dialogs.test.ts` 的「外观与主题」用例）
  * 2. 草稿语义：修改不落盘、跨页签保留、取消丢弃并恢复打开时的值；
  * 3. 保存语义：应用写入完整快照并 emit apply（不关闭）；确定 apply + close；
  *    取消不写配置；写入被主进程拒绝（返回 false）时不抛异常、不改变既有 emit 契约；
@@ -14,7 +15,7 @@
  *    加载失败回退默认值并记录错误；重复打开重新加载；
  * 5. 保存/校验失败契约：自动保存 IPC 返回 ok:false 时弹错误提示并回滚开关（不再静默）。
  *
- * 该文件在「拆分前单文件」与「拆分后壳层 + 4 panel + composable」两种结构下都必须通过。
+ * 该文件在「拆分前单文件」与「拆分后壳层 + panel + composable」两种结构下都必须通过。
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
@@ -32,8 +33,8 @@ import { resetActionFailureThrottleForTesting } from '@renderer/common/action-fe
 
 const dialogMountOptions = { global: { stubs: { teleport: true } } }
 
-/** 面板在 DOM 中的固定顺序（与侧边栏项 1:1） */
-const PANEL_ORDER = ['general', 'file', 'appearance', 'features', 'writing', 'backup'] as const
+/** 面板在 DOM 中的固定顺序（与侧边栏项 1:1；1.5.7 分类重组后为 5 个） */
+const PANEL_ORDER = ['general', 'file', 'features', 'writing', 'backup'] as const
 
 function mountDialog(visible = true): VueWrapper {
     return mount(SystemSettingDialog, {
@@ -98,16 +99,22 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         vi.restoreAllMocks()
     })
 
-    it('渲染 6 个侧边栏项与 6 个面板，默认仅通用设置面板可见', () => {
+    it('渲染 5 个侧边栏项与 5 个面板，默认仅通用设置面板可见', () => {
         const wrapper = mountDialog()
-        expect(wrapper.findAll('.sidebar-item')).toHaveLength(6)
-        // 1.5.7 体验微调：原第 7 页签「AI 助手」已迁出为独立对话框，系统设置恢复 6 页签
-        expect(wrapper.findAll('.setting-panel')).toHaveLength(6)
+        expect(wrapper.findAll('.sidebar-item')).toHaveLength(5)
+        // 1.5.7 设置菜单分类重组方案 B：原「AI 助手」「外观设置」页签已迁出为独立对话框
+        expect(wrapper.findAll('.setting-panel')).toHaveLength(5)
         expect(wrapper.findAll('.sidebar-item')[0].classes()).toContain('active')
         expect(isPanelShown(wrapper, 0)).toBe(true)
-        for (const index of [1, 2, 3, 4, 5]) {
+        for (const index of [1, 2, 3, 4]) {
             expect(isPanelShown(wrapper, index)).toBe(false)
         }
+        // 外观页签已移除（外观字段唯一编辑入口是「外观与主题」对话框）
+        const sidebarText = wrapper
+            .findAll('.sidebar-item')
+            .map((item) => item.text())
+            .join('|')
+        expect(sidebarText).not.toContain('外观')
         wrapper.unmount()
     })
 
@@ -138,12 +145,12 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         // 文件：关闭自动保存（会触发运行时 IPC，但不写配置）
         await switchPanel(wrapper, 1)
         await panel(wrapper, 1).findAll('.setting-checkbox')[0].setValue(false)
-        // 外观：字体大小改为 16
+        // 功能：开启多标签/会话恢复
         await switchPanel(wrapper, 2)
-        await panel(wrapper, 2).find('input[type="number"]').setValue('16')
+        await panel(wrapper, 2).findAll('.setting-checkbox')[0].setValue(true)
         // 备份：保留数量改为 3
-        await switchPanel(wrapper, 5)
-        await panel(wrapper, 5).find('input[max="10"]').setValue('3')
+        await switchPanel(wrapper, 4)
+        await panel(wrapper, 4).find('input[max="10"]').setValue('3')
 
         expect(configWrite).not.toHaveBeenCalled()
 
@@ -158,10 +165,10 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         ).toBe(false)
         await switchPanel(wrapper, 2)
         expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('16')
+            (panel(wrapper, 2).findAll('.setting-checkbox')[0].element as HTMLInputElement).checked
+        ).toBe(true)
         await switchPanel(wrapper, 4)
-        expect((panel(wrapper, 5).find('input[max="10"]').element as HTMLInputElement).value).toBe(
+        expect((panel(wrapper, 4).find('input[max="10"]').element as HTMLInputElement).value).toBe(
             '3'
         )
 
@@ -174,12 +181,12 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         await panel(wrapper, 0).find('select.setting-select').setValue('en-US')
         const generalCheckboxes = panel(wrapper, 0).findAll('.setting-checkbox')
         await generalCheckboxes[5].setValue(true)
-        // 外观：字体大小 16
+        // 功能：开启多标签/会话恢复
         await switchPanel(wrapper, 2)
-        await panel(wrapper, 2).find('input[type="number"]').setValue('16')
+        await panel(wrapper, 2).findAll('.setting-checkbox')[0].setValue(true)
         // 备份：保留数量 3
         await switchPanel(wrapper, 4)
-        await panel(wrapper, 5).find('input[max="10"]').setValue('3')
+        await panel(wrapper, 4).find('input[max="10"]').setValue('3')
 
         await wrapper.find('.btn-apply').trigger('click')
         await flushPromises()
@@ -188,7 +195,7 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
             ...defaults(),
             language: 'en-US',
             allowRemoteImages: true,
-            fontSize: 16,
+            featureTabs: true,
             backupCount: 3
         }
         expect(configWrite).toHaveBeenCalledTimes(1)
@@ -223,12 +230,12 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
 
     it('功能页签：11 个可选能力（新增非模态工具对话框默认开启），开启后随保存写入 system 配置', async () => {
         const wrapper = mountDialog()
-        await switchPanel(wrapper, 3)
+        await switchPanel(wrapper, 2)
 
         // 1.5.7 体验升级 B：原「MCP 服务」「AI 助手」分组迁移出「功能」页签；
-        // 1.5.7 体验微调后它们只存在于菜单「设置 → AI 助手」独立对话框（系统设置不再有 AI 页签），
-        // 本页签只剩 11 个纯功能开关（checkbox id 均为 feature-*）。
-        const allCheckboxes = panel(wrapper, 3).findAll('.setting-checkbox')
+        // 1.5.7 设置菜单分类重组后它们只存在于菜单「设置 → AI 设置」独立对话框
+        //（系统设置不再有 AI 页签），本页签只剩 11 个纯功能开关（checkbox id 均为 feature-*）。
+        const allCheckboxes = panel(wrapper, 2).findAll('.setting-checkbox')
         expect(allCheckboxes).toHaveLength(11)
         const checkboxes = allCheckboxes.filter((checkbox) =>
             (checkbox.attributes('id') ?? '').startsWith('feature-')
@@ -254,9 +261,9 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
 
     it('编写体验页签：9 项写作能力默认关闭，开启后随保存写入 system 配置', async () => {
         const wrapper = mountDialog()
-        await switchPanel(wrapper, 4)
+        await switchPanel(wrapper, 3)
 
-        const checkboxes = panel(wrapper, 4).findAll('.setting-checkbox')
+        const checkboxes = panel(wrapper, 3).findAll('.setting-checkbox')
         expect(checkboxes).toHaveLength(9)
         for (const checkbox of checkboxes) {
             expect((checkbox.element as HTMLInputElement).checked).toBe(false)
@@ -292,39 +299,26 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         wrapper.unmount()
     })
 
-    it('外观页签：界面风格/密度/减少透明随保存写入 system 配置（视觉升级 P0）', async () => {
+    // 1.5.7 设置菜单分类重组（方案 B）：外观字段（风格/密度/透明/字体/跟随系统）已从
+    // 系统设置迁出到「外观与主题」对话框，其即时预览 / 保存写入 / 取消回滚由
+    // `complex-dialogs.test.ts` 的「外观与主题对话框」用例覆盖；系统设置不再提供外观控件。
+    it('不再渲染外观控件（外观字段无编辑入口，仅随快照原样写回）', () => {
         const wrapper = mountDialog()
-        await flushPromises()
-        await switchPanel(wrapper, 2)
-
-        await panel(wrapper, 2).find('[data-testid="ui-style-select"]').setValue('hybrid')
-        await panel(wrapper, 2).find('[data-testid="ui-density-select"]').setValue('compact')
-        await panel(wrapper, 2).find('[data-testid="ui-reduce-transparency"]').setValue(true)
-        await wrapper.find('.btn-apply').trigger('click')
-        await flushPromises()
-
-        expect(configWrite).toHaveBeenCalledWith(
-            'system',
-            expect.objectContaining({
-                uiStyle: 'hybrid',
-                uiDensity: 'compact',
-                uiReduceTransparency: true
-            })
-        )
+        expect(wrapper.find('[data-testid="ui-style-select"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="ui-density-select"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="ui-reduce-transparency"]').exists()).toBe(false)
+        expect(wrapper.find('.theme-current-name').exists()).toBe(false)
+        expect(wrapper.text()).not.toContain('打开主题设置')
         wrapper.unmount()
     })
 
-    it('打开时加载 system 配置并映射到 6 个面板（含语言历史值归一化）', async () => {
+    it('打开时加载 system 配置并映射到 5 个面板（含语言历史值归一化）', async () => {
         configRead.mockImplementation((name: string) => {
             if (name === 'backup') {
                 return Promise.resolve({ backups: [], latest: null })
             }
-            if (name === 'theme') {
-                return Promise.resolve({ currentTheme: 'dark' })
-            }
             return Promise.resolve({
                 language: 'en-us',
-                fontSize: 16,
                 autoSaveEnabled: false,
                 autoSaveInterval: 120,
                 recentFilesCount: 12,
@@ -332,17 +326,9 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
                 enableAutoBackup: true,
                 backupInterval: 12,
                 backupCount: 3,
-                allowRemoteImages: true,
-                useSystemTheme: true
+                allowRemoteImages: true
             })
         })
-        invoke.mockImplementation((channel: string) =>
-            Promise.resolve(
-                channel === 'baize:theme:get-all'
-                    ? [{ type: 'dark', styles: { name: '深邃夜空' } }]
-                    : { ok: true }
-            )
-        )
 
         const wrapper = mountDialog(false)
         await openDialog(wrapper)
@@ -367,25 +353,15 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
             (panel(wrapper, 1).find('.path-input-group input').element as HTMLInputElement).value
         ).toBe('D:\\notes')
 
-        // 外观面板：只读主题显示名、跟随系统主题、字体大小
-        await switchPanel(wrapper, 2)
-        expect(panel(wrapper, 2).find('.theme-current-name').text()).toBe('深邃夜空')
-        expect(
-            (panel(wrapper, 2).find('.setting-checkbox').element as HTMLInputElement).checked
-        ).toBe(true)
-        expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('16')
-
         // 备份面板：自动备份、间隔、保留数量
         await switchPanel(wrapper, 4)
         expect(
-            (panel(wrapper, 5).find('.setting-checkbox').element as HTMLInputElement).checked
+            (panel(wrapper, 4).find('.setting-checkbox').element as HTMLInputElement).checked
         ).toBe(true)
-        expect((panel(wrapper, 5).find('input[max="72"]').element as HTMLInputElement).value).toBe(
+        expect((panel(wrapper, 4).find('input[max="72"]').element as HTMLInputElement).value).toBe(
             '12'
         )
-        expect((panel(wrapper, 5).find('input[max="10"]').element as HTMLInputElement).value).toBe(
+        expect((panel(wrapper, 4).find('input[max="10"]').element as HTMLInputElement).value).toBe(
             '3'
         )
 
@@ -411,7 +387,6 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
                 autoOpenLastFile: true,
                 autoOpenLastFolder: true,
                 language: 'en-us',
-                fontSize: 16,
                 allowRemoteImages: true
             })
         })
@@ -431,55 +406,54 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         expect(
             (panel(wrapper, 0).find('select.setting-select').element as HTMLSelectElement).value
         ).toBe('en-US')
-        // 外观面板：字体大小持久化值已回填（默认值为 13，持久化值为 16）
-        await switchPanel(wrapper, 2)
-        expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('16')
 
         wrapper.unmount()
     })
 
     it('加载后取消恢复到「打开时加载值」而非硬编码默认值', async () => {
         configRead.mockImplementation((name: string) =>
-            Promise.resolve(name === 'backup' ? { backups: [], latest: null } : { fontSize: 16 })
+            Promise.resolve(name === 'backup' ? { backups: [], latest: null } : { backupCount: 7 })
         )
         const wrapper = mountDialog(false)
         await openDialog(wrapper)
-        await switchPanel(wrapper, 2)
-        expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('16')
+        await switchPanel(wrapper, 4)
+        expect((panel(wrapper, 4).find('input[max="10"]').element as HTMLInputElement).value).toBe(
+            '7'
+        )
 
-        await panel(wrapper, 2).find('input[type="number"]').setValue('18')
+        await panel(wrapper, 4).find('input[max="10"]').setValue('9')
         await wrapper.find('.btn-cancel').trigger('click')
         await flushPromises()
 
-        expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('16')
+        expect((panel(wrapper, 4).find('input[max="10"]').element as HTMLInputElement).value).toBe(
+            '7'
+        )
         wrapper.unmount()
     })
 
     it('重新打开时重新加载配置（visible false → true）', async () => {
         configRead.mockImplementation((name: string) =>
-            Promise.resolve(name === 'backup' ? { backups: [], latest: null } : { fontSize: 15 })
+            Promise.resolve(
+                name === 'backup' ? { backups: [], latest: null } : { recentFilesCount: 12 }
+            )
         )
         const wrapper = mountDialog(false)
         await openDialog(wrapper)
-        await switchPanel(wrapper, 2)
-        expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('15')
+        await switchPanel(wrapper, 1)
+        expect((panel(wrapper, 1).find('input[min="5"]').element as HTMLInputElement).value).toBe(
+            '12'
+        )
 
         await wrapper.setProps({ visible: false })
         configRead.mockImplementation((name: string) =>
-            Promise.resolve(name === 'backup' ? { backups: [], latest: null } : { fontSize: 19 })
+            Promise.resolve(
+                name === 'backup' ? { backups: [], latest: null } : { recentFilesCount: 15 }
+            )
         )
         await openDialog(wrapper)
-        expect(
-            (panel(wrapper, 2).find('input[type="number"]').element as HTMLInputElement).value
-        ).toBe('19')
+        expect((panel(wrapper, 1).find('input[min="5"]').element as HTMLInputElement).value).toBe(
+            '15'
+        )
 
         wrapper.unmount()
     })

@@ -47,6 +47,15 @@ import {
     AI_ASSISTANT_DIALOG_MENU_ACTION,
     openAiAssistantDialogState
 } from '../dialogs/complex/ai-assistant-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：「外观与主题」入口动作 id（沿用历史 setting:theme，
+// 仍经 configStore.showDialog('themeSettings') 打开既有对话框宿主，不转发主进程）
+import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../dialogs/complex/theme-setting/appearance-theme-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：新增「设置 → 关于」纯渲染层对话框
+//（显隐状态为模块单例，宿主 BaiZeNotes.vue 挂载）
+import {
+    ABOUT_DIALOG_MENU_ACTION,
+    openAboutDialogState
+} from '../dialogs/complex/about-dialog-state'
 // 1.5.7 菜单可配置化批次 C：「设置 → 菜单栏配置」（纯渲染层对话框；显隐状态为模块单例，
 // 宿主 BaiZeNotes.vue 挂载，对话框内部三份草稿/校验/保存逻辑见 dialogs/complex/MenuBarConfigDialog.vue）。
 import {
@@ -174,13 +183,23 @@ export function HandleMenuAction(action: string) {
         return
     }
 
+    // ========== 1.5.7 设置菜单分类重组（方案 B）：设置 → 关于 ==========
+    // 纯渲染层对话框（版本 / 运行环境 / 项目主页 / 检查更新 / 开源许可）。
+    // 必须在通用回退分发之前精确命中：不转发主进程 IPC.MENU.ACTION
+    //（主进程没有该动作 handler），否则会形成点击无反应的死入口。
+    if (action === ABOUT_DIALOG_MENU_ACTION) {
+        openAboutDialogState()
+        return
+    }
+
     // 获取配置 store
     const configStore = getConfigStore()
 
     // ========== 前端可直接处理的对话框 ==========
 
-    // 主题设置对话框
-    if (action === 'baize:menu:setting:theme') {
+    // 外观与主题对话框（1.5.7 设置菜单分类重组：原「主题设置」扩展而来；
+    // 动作 id 沿用 baize:menu:setting:theme，保证既有拦截与外部引用兼容）
+    if (action === APPEARANCE_THEME_DIALOG_MENU_ACTION) {
         configStore.showDialog('themeSettings')
         return
     }

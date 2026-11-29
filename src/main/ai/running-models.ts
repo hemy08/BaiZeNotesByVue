@@ -490,14 +490,14 @@ async function runBuiltinQuery(
             throw new AiProviderError(
                 'AI_NOT_CONFIGURED',
                 model.provider === 'remote'
-                    ? 'AI 配置不完整：远程 BYOK 需先填写接口基址（baseUrl），可在「设置 → AI 助手」中配置'
-                    : 'AI 配置不完整：未找到本地 Provider 的接口基址，可在「设置 → AI 助手」中配置'
+                    ? 'AI 配置不完整：远程 BYOK 需先填写接口基址（baseUrl），可在「设置 → AI 设置」中配置'
+                    : 'AI 配置不完整：未找到本地 Provider 的接口基址，可在「设置 → AI 设置」中配置'
             )
         }
         if (model.model.trim().length === 0) {
             throw new AiProviderError(
                 'AI_NOT_CONFIGURED',
-                'AI 配置不完整：请先在「设置 → AI 助手」中为该模型填写模型名（model）'
+                'AI 配置不完整：请先在「设置 → AI 设置」中为该模型填写模型名（model）'
             )
         }
         const apiKey = await deps.store.getRuntimeApiKey(model.id)
@@ -562,7 +562,7 @@ export async function runAiQueryRunningModels(
         if (!snapshot.enabled) {
             throw new AiProviderError(
                 'AI_NOT_CONFIGURED',
-                'AI 助手未启用：请先在「设置 → AI 助手」中启用并完成配置'
+                'AI 设置未启用：请先在「设置 → AI 设置」中启用并完成配置'
             )
         }
         model = resolveAiModel(config, request.modelId)

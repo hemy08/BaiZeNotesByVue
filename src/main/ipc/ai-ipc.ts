@@ -9,7 +9,7 @@
  *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：本模块注册 handler（withSenderCheck）→ main/ai/**（配置存储/Provider/ingest/apply/
  *      running-models 运行状态查询 / local-agents 本地 AI 代理检测）；
- *   5. 渲染层：设置页「AI 助手」独立对话框（多模型配置/每模型密钥/连接测试/查询运行中模型 /
+ *   5. 渲染层：「AI 设置」独立对话框（多模型配置/每模型密钥/连接测试/查询运行中模型 /
  *      MCP 页本地代理一键检测）+ 命令面板「AI 编译」+ `Markdown/llm-ingest-diff.vue`
  *      （diff 审批 UI）；L5 AI 面板经 AI.CHAT 传 `modelId`；
  *   6. 测试：ai-ipc（参数校验/未配置/多模型选择/写盘守卫/sender/运行模型查询/代理检测）+

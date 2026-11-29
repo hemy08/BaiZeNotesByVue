@@ -154,14 +154,20 @@ export default {
     setting: {
         label: '设置',
         system: '系统设置',
-        // 1.5.7 体验微调（用户反馈 2026-11-28）：AI 助手配置入口从系统设置页签改为「设置」菜单项
-        aiAssistant: 'AI 助手',
-        theme: '主题设置',
+        // 1.5.7 设置菜单分类重组（方案 B）：系统设置移除「外观设置」页签，
+        // 应用主题 + 编辑器主题 + 界面风格/密度 + 字体合并为独立「外观与主题」对话框。
+        appearanceTheme: '外观与主题',
+        editor: '编辑器设置',
+        // 1.5.7 设置菜单分类重组：快速链接设置 / 菜单栏配置收进「界面定制」子菜单
+        interfaceCustomize: '界面定制',
         quickLink: '快速链接设置',
         // 1.5.7 菜单可配置化批次 C：在线 / AI 导航 / GitHub 三个菜单的可视化配置入口
         //（纯渲染层对话框，动作 id 由 dialogs/complex/menu-bar-config-dialog-state.ts 提供）
         menuBarConfig: '菜单栏配置',
-        editor: '编辑器设置'
+        // 1.5.7 设置菜单分类重组：原「AI 助手」改名「AI 设置」（配置对话框标题同步）
+        aiSettings: 'AI 设置',
+        // 1.5.7 设置菜单分类重组：新增「关于」（版本 / 检查更新 / 开源许可）
+        about: '关于'
     },
     tools: {
         label: '工具',

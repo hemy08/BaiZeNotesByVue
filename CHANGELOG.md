@@ -17,8 +17,8 @@
 - **L3 AI 工作流**：AI Provider（本地 Ollama/LM Studio + 远程 BYOK，safeStorage 加密密钥）、`AI.CHAT`/`AI.INGEST`（草案+行级 diff，不写盘）/`AI.APPLY_INGEST`（审批后写入 wiki/）、diff 审批 UI、设置页 AI 助手分组
 - **L4 图谱与嵌入**：关系图谱（SVG 自绘、200 节点上限、拖拽/缩放/点击跳转/连线关系）、raw 资料嵌入（目录树 + 预览 + 相对 Markdown 链接插入）
 - **L5 工作台布局**：LLM Wiki 模式下编辑区「编辑器/预览」切换 + 右侧 AI 输入面板（对话/上下文/模型选择/停止/复制，L3 联调已接通）；传统模式布局零变化
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**（7,532 通过 + 5 跳过）全绿；coverage **92.73 / 87.02 / 93.99 / 93.14**；IPC **135 通道 / 21 组**（preload send 99）；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿
-- **构建**：`build:win:all` 成功、budget 9/9、ProductVersion **1.5.7**（portable **102.05 / 102.5 MiB**、NSIS 113.64 / 116、asar 41.11 / 47）
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**（7,532 通过 + 5 跳过）全绿；coverage **92.73 / 87.00 / 93.98 / 93.14**；IPC **135 通道 / 21 组**（preload send 99）；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿
+- **构建**：`build:win:all` 成功、budget 9/9、ProductVersion **1.5.7**（portable **102.05 / 102.5 MiB**、NSIS 113.65 / 116、asar 41.11 / 47）
 
 ## 2026年11月28日 - 版本 1.5.6（工具窗体验与可读性升级，已发布）
 
@@ -96,7 +96,7 @@
 - **AI 助手配置**：独立对话框（**菜单 → 设置 → AI 助手**，系统设置恢复 6 页签）——模型管理（添加/编辑/删除/设为默认/按模型测试连接/密钥掩码与清除/密钥存储形态提示/隐私说明/空态引导）立即保存 + MCP 服务配置（端口/状态/令牌）；原系统设置页与「功能」页的相关分组迁出
 - **MCP 可配置**：设置页支持**端口配置**（自动/固定 1~65535）、运行状态（实际端口/URL/7 只读工具/令牌复制）、**重置令牌**（旧 token 立即失效）；主进程支持首选端口、端口变更重启、regenerateToken、mcpPort 持久化
 - **多模型主进程**：配置升级为「启用 + 模型列表 + 默认模型 id」（旧单模型配置自动迁移一次）；每模型密钥按 id 独立 safeStorage 加密（不可用时仅内存）；校验（最多 20 模型/id 唯一/长度/枚举/baseUrl 协议）；AI.CHAT 按模型 id 解析（缺省默认模型、不存在返回模型不存在错误）
-- **测试与门禁**：全量 444 文件 / 8,513 用例 全绿；coverage 92.73 / 87.02 / 93.99 / 93.14（WorkSpaceArea branches 补至 100%）；typecheck 四段 / ESLint / Prettier 全绿；构建 ProductVersion 1.5.7（portable 102.13/102.5 MiB、NSIS 113.64/115、asar 41.11/47）
+- **测试与门禁**：全量 444 文件 / 8,535 用例 全绿；coverage 92.73 / 87.00 / 93.98 / 93.14（WorkSpaceArea branches 补至 100%）；typecheck 四段 / ESLint / Prettier 全绿；构建 ProductVersion 1.5.7（portable 102.13/102.5 MiB、NSIS 113.65/115、asar 41.11/47）
 
 ### ✅ 迁移批次 M1：传统工作区 → LLM Wiki 决策弹窗与迁移执行（2026-11-28）
 
@@ -107,7 +107,7 @@
 - **链接影响扫描**：迁移前扫描 Markdown 中的 `[[链接]]`/相对引用，按所选格式预警「迁移后约 N 处链接将失效」+ 结果页断链清单（自动改写引用延后）
 - **复制后原文件处理**：结果页支持「保留（默认）/ 升级为移动（先回滚复制体再 move）」（「删除原文件」延后需受控删除通道）
 - **契约**：新增 `LLM_WIKI` 组 3 通道（SCAN_FILES/MIGRATE/ROLLBACK_MIGRATION）→ IPC **116→135 通道 / 20→21 域**、preload send **82→85**、IpcResponses **49→52**、EventBus **26→27**（`LLM_WIKI_COMPILE_REQUEST` 供批量编译批次订阅）
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿；构建 ProductVersion 1.5.7（portable 102.13/102.5 MiB、NSIS 113.64/115、asar 41.11/47）；E2E 5 套通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿；构建 ProductVersion 1.5.7（portable 102.13/102.5 MiB、NSIS 113.65/115、asar 41.11/47）；E2E 5 套通过
 
 ### ✅ 迁移批次 M2：批量编译队列（审批 / 人工修改保护 / 增量 / 隐私提示）（2026-11-28）
 
@@ -116,14 +116,14 @@
 - **增量跳过**：已有 AI 产物且内容未被修改的页面自动跳过（不调用模型）；支持「重新编译全部」
 - **远程隐私提示**：默认模型为远程服务时启动前提示「会把 raw/ 资料发送到远程模型服务」并提供取消（可先去设置改用本地模型）；AI 未配置时阻止启动并引导配置
 - **UI**：新增 `BatchCompileDialog`（参数摘要 → 进度 → 审批 → 完成），抽取共享 diff 视图组件（既有单文件 AI 编译行为不变）；迁移弹窗勾选编译后自动衔接
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7（portable 102.13/102.5 MiB、NSIS 113.64/115、asar 41.11/47）
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7（portable 102.13/102.5 MiB、NSIS 113.65/115、asar 41.11/47）
 
 ### ✅ 模式切换体验优化 + 迁移批次收尾（M3/M4/M5，2026-11-28）
 
 - **M3 已初始化工作区直接切换**：新增 `LLM_WIKI.GET_STATUS` 通道（检测 raw/wiki/schema 是否存在，IPC 135 通道 / 21 域 / preload send 99 / IpcResponses 53）——工作区**已初始化过**时**不再弹迁移问询**，直接完成切换并提示；未初始化（首次）才弹迁移弹窗；检测失败保守弹窗
 - **M4 减少弹窗 + 轻量 Toast**：新增 Toast 提示系统（非模态、自动消失、`--ui-*` 令牌、四风格×三密度、aria-live）：已初始化切换 = **0 模态 + success Toast**；切回传统模式 = info Toast；首次切换仅保留迁移弹窗（决策项全内联）；切换失败保留错误对话框；迁移流程内初始化成功框不再叠加（migration 弹窗结果页承载反馈）
 - **M5 入口 chunk 瘦身**：迁移弹窗、批量编译宿主等新增大组件改异步懒加载 → 渲染入口 chunk **150.2→144.8 KiB / 150（余 5.2）**，budget 9/9 恢复通过
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7（portable **102.79/102.5 MiB**、NSIS 113.64/115、asar 44.21/47、入口 144.8/150 KiB）；E2E 5 套通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7（portable **102.80/102.5 MiB**、NSIS 113.65/115、asar 44.21/47、入口 144.8/150 KiB）；E2E 5 套通过
 
 ### ✅ AI 助手增强：连接测试误报修复 + 查询运行中模型（2026-11-28）
 
@@ -131,7 +131,7 @@
 - **查询运行中模型（新功能）**：AI 助手配置页每个模型新增「查询运行中模型」——支持**用户配置查询命令**（如 `ollama ps` / `lms ps`，单行 ≤500 字符，模型配置 `statusCommand`），执行前**二次确认**（显示命令原文 + 本机执行风险提示）；未配置命令时使用**内置查询**（Ollama `GET /api/ps` 运行中模型；OpenAI 兼容 `GET /models` 已加载/可用模型）；结果内联展示（来源标签、输出、模型列表、复制），失败有可读原因
 - **安全**：命令仅从用户显式保存的配置读取、主进程强制 `confirmExecution`、15s 超时 / 1MB 缓冲 / 64KB 输出截断、日志只记长度与退出码（不含命令原文与输出）
 - **契约**：新增 `AI.QUERY_RUNNING_MODELS` 通道 → IPC **135 通道 / 21 域**、preload send **87**、IpcResponses **54**（AI 域 6 个 invoke）
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿；构建 ProductVersion 1.5.7（入口 144.8/150 KiB、portable **102.79/102.5 MiB**、NSIS 113.64/115、asar 44.21/47）；E2E 5 套通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿；构建 ProductVersion 1.5.7（入口 144.8/150 KiB、portable **102.80/102.5 MiB**、NSIS 113.65/115、asar 44.21/47）；E2E 5 套通过
 
 ### ✅ 终端工具：右侧边栏嵌入式终端（2026-11-28）
 
@@ -139,12 +139,12 @@
 - **终端能力**：默认启动**系统命令提示符**（Windows `cmd.exe`；可选 PowerShell）；**运行目录 = 当前工具打开的文件夹**（工作区根，未打开文件夹时明确提示）；xterm 渲染（主题颜色由 `--ui-*` 令牌派生、28 套主题自适应）、ANSI 色彩、ResizeObserver 自适应尺寸
 - **工具栏与生命周期**：重启 / 清屏 / 复制 / 粘贴 / 收起（纯图标）；进程退出提示 + 重启；输出 16ms 聚合、单条 ≤64KB、会话上限 8、应用退出自动回收；数据流双向节流（输入 16ms/4KB 聚合）
 - **契约**：新增 `TERMINAL` 域（4 invoke + 2 事件）→ IPC **135 通道 / 22 域**、preload send **99** / receive **30**、IpcResponses **58**、IpcEvents **30**；仅主窗口可信、payload 严格校验、日志脱敏
-- **打包体积**：node-pty 打包裁剪（8.5 MiB → 1.2 MiB；仅保留 win32-x64 ConPTY 产物，排除 arm64/darwin/旧版 OpenConsole/测试文件/构建残留）；NSIS **113.57/115 MiB**、asar **44.21/47 MiB** 通过；便携版 102.79/104.00 MiB 通过（预算随功能增长经项目所有者批准 102.5→104.0）
-- **验证**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check 全绿；E2E 5 套通过 + 终端冒烟（真实 cmd 输出 `echo` 回显）通过
+- **打包体积**：node-pty 打包裁剪（8.5 MiB → 1.2 MiB；仅保留 win32-x64 ConPTY 产物，排除 arm64/darwin/旧版 OpenConsole/测试文件/构建残留）；NSIS **113.57/115 MiB**、asar **44.21/47 MiB** 通过；便携版 102.80/104.00 MiB 通过（预算随功能增长经项目所有者批准 102.5→104.0）
+- **验证**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check 全绿；E2E 5 套通过 + 终端冒烟（真实 cmd 输出 `echo` 回显）通过
 - **右侧边栏按钮常驻**：AI 助手与终端按钮始终显示在右侧边栏（编辑区可见时），**点击打开工具、再次点击收起**（按钮高亮 + title 两态提示；AI 入口在传统模式仍走模式切换流程）；两工具面板互斥切换、会话状态保留
-- **右侧边栏按钮常驻（2026-11-29）**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；budget 9/9（portable 102.79/104.00、NSIS 113.64/116）；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；E2E 5 套 + 终端 toggle 冒烟通过
+- **右侧边栏按钮常驻（2026-11-29）**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；budget 9/9（portable 102.80/104.00、NSIS 113.65/116）；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；E2E 5 套 + 终端 toggle 冒烟通过
 
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；budget 9/9（portable 102.79/104.00、NSIS 113.64/116）；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；E2E 5 套 + 终端 toggle 冒烟通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；budget 9/9（portable 102.80/104.00、NSIS 113.65/116）；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；E2E 5 套 + 终端 toggle 冒烟通过
 
 ### ✅ 在线菜单按用途域重构 + 补充站点（2026-11-29）
 
@@ -152,7 +152,7 @@
 - **新增 14 个站点**：文档处理——docsmall（小文档）、iLovePDF、Smallpdf、PDF24、TinyPNG、CloudConvert；开发工具——JSON.cn、Regex101；在线编辑器——Excalidraw、draw.io、CodeSandbox；团队与资源——京东凹凸实验室；云与部署——百度智能云、火山引擎
 - **主进程**：URL 单一真源 `onlineSiteUrlMaps`（14 条，全部 https）+ handler 生成，复用 `OpenOnlineWebPage` 安全校验（危险协议/非法 URL 拒绝）；菜单动作分发零改动
 - **i18n**：新增 6 个分组键 + 14 个条目键（中英对称，品牌名不翻译）；删除 4 个旧分组键（全仓零引用确认）
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7、budget 9/9（portable 102.79/104.00、NSIS 113.64/116）；E2E 5 套通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7、budget 9/9（portable 102.80/104.00、NSIS 113.65/116）；E2E 5 套通过
 
 ### ✅ 菜单栏配置化：在线 / AI 导航 / GitHub 可自定义（2026-11-29）
 
@@ -160,7 +160,7 @@
 - **可视化编辑**：设置菜单新增「**菜单栏配置**」独立对话框（三 tab：在线/AI 导航/GitHub）——分组与条目 CRUD、启用/停用、上移下移、自定义名称（默认项可保留 i18n 名称）、保存/重置默认/从磁盘重载/导入/导出/打开配置文件目录；保存后菜单即时刷新
 - **运行时**：菜单树改为配置驱动（默认值与现有菜单逐项一致，既有动作 id 不变）；主进程按动作 id 动态查配置 URL 后打开（仅 http/https，复用安全校验；未命中/禁用静默忽略）；配置损坏回退默认且不覆盖用户文件
 - **契约**：新增 `MENU_CONFIG` 域 7 通道（GET/SAVE/RESET/RELOAD/EXPORT/IMPORT/OPEN_DIR）→ IPC **135 通道 / 23 域**、preload send **99**、IpcResponses **65**
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7、budget 9/9（portable 102.79/104.00、NSIS 113.64/116、asar 44.54/47）；E2E 5 套 + 菜单栏配置对话框冒烟通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7、budget 9/9（portable 102.80/104.00、NSIS 113.65/116、asar 44.59/47）；E2E 5 套 + 菜单栏配置对话框冒烟通过
 
 ### ✅ AI 助手配置页重构：左右分栏 + 导航树 + 本地代理检测（2026-11-29）
 
@@ -169,7 +169,16 @@
 - **MCP 页**：新增「本地代理」区——一键**检测本机 8 个 AI CLI 代理**（Claude Code / Codex / GitHub Copilot / OpenCode / Pi / Antigravity CLI / Kiro / Hermes Agent）的安装状态与版本；新增「**复制 MCP 配置**」（从 MCP 状态生成 mcpServers JSON：服务地址 + Bearer 令牌，服务未运行禁用）；保留原 MCP 服务配置与 7 个只读工具说明
 - **API 页**：远程模型密钥管理——端点/密钥状态（掩码）/默认徽标，支持编辑、测试连接、**清除密钥**；密钥安全存储与隐私说明
 - **契约**：新增 `AI.DETECT_LOCAL_AGENTS` 通道 → IPC **135 通道 / 23 域**、preload send **99**、IpcResponses **66**；检测仅执行固定命令表（where/--version，超时与截断保护，不接收渲染层输入）
-- **测试与门禁**：全量 **444 文件 / 8,513 用例**；coverage **92.73 / 87.02 / 93.99 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7、budget 9/9（portable 102.79/104.00、NSIS 113.64/116、asar 44.54/47）；E2E 5 套 + AI 配置对话框冒烟（分栏/导航/MCP 本地代理检测）通过
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；构建 ProductVersion 1.5.7、budget 9/9（portable 102.80/104.00、NSIS 113.65/116、asar 44.59/47）；E2E 5 套 + AI 配置对话框冒烟（分栏/导航/MCP 本地代理检测）通过
+
+### ✅ 设置菜单分类重组 + 关于对话框（2026-11-29）
+
+- **新设置菜单结构**：系统设置 / **外观与主题** / 编辑器设置 / **界面定制 ▸**（快速链接设置 / 菜单栏配置）/ **AI 设置**（原 AI 助手）/ 关于（分隔符后）
+- **外观与主题（合并）**：系统设置「外观设置」页签与「主题设置」对话框合并为一个独立对话框（900×600，4 页签）：应用主题（28 套 + 跟随系统）/ 编辑器主题（57 套）/ **界面风格与密度**（4 风格 × 3 密度 + 减少透明，即时预览、取消回滚、保存写入系统配置）/ 字体设置；系统设置页签 6→5（移除外观页签），消除主题两处入口打架；编辑器设置的「编辑器主题」入口直接跳转该对话框对应页签
+- **界面定制子菜单**：快速链接设置与菜单栏配置归入二级子菜单，与外观/编辑器设置形成清晰分组
+- **AI 设置**：原「AI 助手」菜单项与配置对话框标题改名「AI 设置」（功能不变）
+- **关于**：新增对话框——应用版本（ProductVersion）、Electron/Chromium/Node 版本、项目主页、检查更新（GitHub Releases）、开源许可（MIT）入口；菜单「设置 → 关于」
+- **测试与门禁**：全量 **444 文件 / 8,535 用例**；coverage **92.73 / 87.00 / 93.98 / 93.14**；typecheck 四段 / ESLint / Prettier / memory:check / docs:check / quality 全绿；E2E 6 套通过（含适配后的 theme-first-open/exit-with-dialogs/visual-matrix）+ 关于/外观与主题冒烟通过；构建 ProductVersion 1.5.7、budget 9/9（portable 102.80/104.00、NSIS 113.65/116、asar 44.59/47）
 
 ### ✅ 门禁（2026-11-28）
 

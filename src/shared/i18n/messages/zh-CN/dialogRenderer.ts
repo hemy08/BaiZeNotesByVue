@@ -181,6 +181,12 @@ const dialogRenderer = {
         panelBasicDesc: '编辑器的基本配置选项',
         panelAppearanceTitle: '外观设置',
         panelAppearanceDesc: '编辑器的视觉配置',
+        // 1.5.7 设置菜单分类重组（方案 B）：编辑器主题（Monaco 配色）入口改为跳转
+        // 「外观与主题 → 编辑器主题」页签，避免两处主题入口。
+        labelEditorTheme: '编辑器主题',
+        hintEditorThemeManaged:
+            '编辑器主题（Monaco 配色）在「外观与主题 → 编辑器主题」中统一设置，本页签只保留光标与编辑器字号',
+        labelOpenAppearanceTheme: '打开外观与主题',
         panelMarkdownTitle: 'Markdown 设置',
         panelMarkdownDesc: 'Markdown 特定配置',
         panelAdvancedTitle: '高级设置',
@@ -467,7 +473,9 @@ const dialogRenderer = {
     // 菜单「设置 → AI 助手」打开的独立对话框（../AiAssistantDialog.vue 复用同一面板）。
     // 原「功能」页签的 AI/MCP 分组在此之前已整体迁移到本块。
     aiAssistant: {
-        title: 'AI 助手',
+        // 1.5.7 设置菜单分类重组（方案 B）：菜单项与配置对话框标题统一为「AI 设置」，
+        // 内部面板标题/组件名保留「AI 助手」（功能未变，仅为入口文案收口）。
+        title: 'AI 设置',
         panelTitle: 'AI 助手',
         panelDesc:
             '集中管理 AI 模型与 MCP 服务：可添加多个模型（本地 Ollama / LM Studio 或远程 OpenAI 兼容接口），并让外部 Agent 通过 MCP 只读访问当前工作区。配置独立保存、立即生效。',
@@ -648,10 +656,26 @@ const dialogRenderer = {
         apiSecurityTitle: '密钥与隐私'
     },
     themeSetting: {
-        title: '主题设置',
+        // 1.5.7 设置菜单分类重组（方案 B）：原「主题设置」对话框扩展为「外观与主题」——
+        // 合并应用主题 / 编辑器主题 / 界面风格与密度（迁移自系统设置外观页签）/ 字体。
+        title: '外观与主题',
         sidebarAppTheme: '应用主题',
         sidebarEditorTheme: '编辑器主题',
+        sidebarInterface: '界面风格与密度',
         sidebarFontSettings: '字体设置',
+        // 界面风格与密度页签（数据仍写入 system 配置；与系统设置保存链路同源）
+        panelInterfaceTitle: '界面风格与密度',
+        panelInterfaceDesc:
+            '调整应用外壳的材质风格、信息密度与透明效果；保存后立即生效（与主题正交）。',
+        panelFontTitle: '字体设置',
+        panelFontDesc:
+            '分别设置界面字体（系统配置，保存后生效）与编辑器/预览字体（本次会话内生效）。',
+        groupUiFont: '界面字体',
+        groupEditorFont: '编辑器与预览字体',
+        // 系统默认字体栈（主进程 systemSettingDefaults 真源，选择后恢复默认界面字体）
+        systemFontDefault: '系统默认字体',
+        // 编辑器/预览字号（与界面字号区分，避免同名）
+        labelEditorFontSize: '编辑器字号',
         // 2026-11-28 用户反馈「编辑器主题设置不生效」修复：独立编辑器主题开关与两种语义说明。
         // 关闭（默认）时编辑器跟随应用主题配色；开启时使用下方所选 Monaco 主题。
         separateEditorThemeLabel: '独立编辑器主题',
@@ -681,6 +705,22 @@ const dialogRenderer = {
         editorThemeApplyFailedTitle: '编辑器主题加载失败',
         editorThemeApplyFailedMessage:
             '编辑器主题「{theme}」加载失败，编辑器已回退为默认主题（界面主题不受影响）。可重试。'
+    },
+    // 1.5.7 设置菜单分类重组（方案 B）：新增「设置 → 关于」独立对话框
+    //（版本 / 运行环境 / 项目主页 / 检查更新 / 开源许可）。
+    about: {
+        title: '关于白泽笔记',
+        appName: '白泽笔记',
+        versionLabel: '当前版本',
+        runtimeTitle: '运行环境',
+        licenseTitle: '开源许可',
+        licenseCopyright: 'Copyright © 2026 hemy08',
+        projectDescription: '基于 Electron + Vue 3 的 Markdown 笔记应用',
+        projectHome: '项目主页',
+        checkUpdates: '检查更新',
+        viewLicense: '查看许可',
+        versionUnavailable: '无法读取版本信息，请重启应用后重试。',
+        licenseText: '本软件以 MIT 许可证开源发布，可自由使用、修改与分发（需保留版权与许可声明）。'
     },
     helpAbout: {
         windowTitle: '关于白泽笔记',

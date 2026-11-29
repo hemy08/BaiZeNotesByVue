@@ -161,7 +161,7 @@ export async function loadConfiguredAiProviderWith(
     if (!snapshot.enabled) {
         throw new AiProviderError(
             'AI_NOT_CONFIGURED',
-            'AI 助手未启用：请先在「系统设置 → 功能 → AI 助手」中启用并完成配置'
+            'AI 设置未启用：请先在「设置 → AI 设置」中启用并完成配置'
         )
     }
     const model = resolveAiModel(snapshot, deps.modelId)

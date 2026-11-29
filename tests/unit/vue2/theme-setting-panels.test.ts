@@ -16,7 +16,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as fs from 'node:fs'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, nextTick } from 'vue'
 
 import ThemePreviewCard from '@renderer/components/dialogs/complex/theme-setting/ThemePreviewCard.vue'
@@ -26,10 +26,13 @@ import FontSettingsPanel from '@renderer/components/dialogs/complex/theme-settin
 import InfoTip from '@renderer/components/common/InfoTip.vue'
 import { useThemeSettingForm } from '@renderer/components/dialogs/complex/theme-setting/useThemeSettingForm'
 import {
+    createDefaultAppearanceSystemSettings,
     createDefaultThemeFontSettings,
     type MonacoThemeViewItem,
     type ThemeCategory
 } from '@renderer/components/dialogs/complex/theme-setting/model'
+// 1.5.7 外观与主题：外观即时预览复用 useTheme 单例，用例间复位模块状态
+import { resetThemeStateForTesting } from '@renderer/composables/useTheme'
 import { THEME_GROUPS } from '../../../src/shared/constants/theme'
 import { IPC } from '../../../src/shared/ipc-channels'
 import type {
@@ -39,6 +42,7 @@ import type {
     ThemeType
 } from '../../../src/shared/types'
 import { t } from '@renderer/common/i18n'
+import { getConfigStore } from '@renderer/common/useConfigStore'
 
 /** 构造完整的 shared ThemeStyles（ThemeListItem.styles 为必填全字段，不允许 partial） */
 function makeThemeStyles(overrides: Partial<ThemeStyles> = {}): ThemeStyles {
@@ -198,11 +202,30 @@ describe('AppThemePanel / EditorThemePanel（主题页签）', () => {
         // 1.5.6 UI 简洁化：描述不再常显在卡片上，改由名称旁 ⓘ 承载
         expect(cards[0].find('.theme-desc').exists()).toBe(false)
         const tips = wrapper.findAllComponents(InfoTip)
-        expect(tips).toHaveLength(1)
-        expect(tips[0].props('text')).toBe('默认浅色主题')
+        // 1.5.7 设置菜单分类重组：页签顶部新增「使用系统主题」行（1 个 ⓘ）+ 主题卡片描述 ⓘ
+        expect(tips).toHaveLength(2)
+        expect(tips[0].props('text')).toBe(t('dialogRenderer.systemSetting.hintUseSystemTheme'))
+        expect(tips[1].props('text')).toBe('默认浅色主题')
 
         await cards[0].trigger('click')
         expect(wrapper.emitted('select')).toEqual([['baize']])
+        wrapper.unmount()
+    })
+
+    // 1.5.7 设置菜单分类重组：「使用系统主题」开关迁移到应用主题页签顶部
+    it('应用主题页签顶部渲染「使用系统主题」开关并 emit toggle-use-system-theme', async () => {
+        const wrapper = mount(AppThemePanel, {
+            props: {
+                categories: SAMPLE_CATEGORY,
+                currentTheme: 'baize',
+                useSystemTheme: true
+            }
+        })
+        const toggle = wrapper.find('[data-testid="use-system-theme"]')
+        expect(toggle.exists()).toBe(true)
+        expect((toggle.element as HTMLInputElement).checked).toBe(true)
+        await toggle.setValue(false)
+        expect(wrapper.emitted('toggle-use-system-theme')).toEqual([[false]])
         wrapper.unmount()
     })
 
@@ -348,24 +371,44 @@ describe('AppThemePanel / EditorThemePanel（主题页签）', () => {
     })
 })
 
-describe('FontSettingsPanel（字体设置页签）', () => {
-    it('两个字体下拉各 8 个选项，修改时 emit update 补丁（含 v-model.number 字号）', async () => {
+describe('FontSettingsPanel（字体设置页签，1.5.7 合并界面字体）', () => {
+    it('界面字体 + 编辑器/预览字体两组控件分别 emit update-system / update 补丁', async () => {
         const fonts = createDefaultThemeFontSettings()
-        const wrapper = mount(FontSettingsPanel, { props: { fonts } })
+        const wrapper = mount(FontSettingsPanel, {
+            props: {
+                fonts,
+                systemFontFamily: 'Microsoft YaHei',
+                systemFontSize: 14
+            }
+        })
 
+        // 3 个下拉：界面字体（5 项）+ 编辑器字体（8 项）+ 预览字体（8 项）
         const selects = wrapper.findAll('.setting-select')
-        expect(selects).toHaveLength(2)
-        expect(selects[0].findAll('option')).toHaveLength(8)
+        expect(selects).toHaveLength(3)
+        expect(selects[0].findAll('option')).toHaveLength(5)
         expect(selects[1].findAll('option')).toHaveLength(8)
-        expect((wrapper.find('input[type="number"]').element as HTMLInputElement).value).toBe('14')
+        expect(selects[2].findAll('option')).toHaveLength(8)
 
-        await selects[0].setValue('Fira Code')
+        // 2 个数字输入：界面字号（default 14）+ 编辑器字号（default 14）
+        const numberInputs = wrapper.findAll('input[type="number"]')
+        expect(numberInputs).toHaveLength(2)
+        expect((numberInputs[0].element as HTMLInputElement).value).toBe('14')
+
+        // 界面字体字段走 update-system（system 配置）
+        await wrapper.find('[data-testid="system-font-select"]').setValue('Arial')
+        expect(wrapper.emitted('update-system')).toEqual([[{ fontFamily: 'Arial' }]])
+
+        await wrapper.find('[data-testid="system-font-size"]').setValue('16')
+        expect(wrapper.emitted('update-system')![1]).toEqual([{ fontSize: 16 }])
+
+        // 编辑器/预览字体沿用 update 补丁（本地草稿，不参与保存）
+        await selects[1].setValue('Fira Code')
         expect(wrapper.emitted('update')).toEqual([[{ editorFont: 'Fira Code' }]])
 
-        await selects[1].setValue('SimSun')
+        await selects[2].setValue('SimSun')
         expect(wrapper.emitted('update')![1]).toEqual([{ previewFont: 'SimSun' }])
 
-        await wrapper.find('input[type="number"]').setValue('18')
+        await numberInputs[1].setValue('18')
         expect(wrapper.emitted('update')![2]).toEqual([{ fontSize: 18 }])
         // 子组件不直接修改 props
         expect(fonts.fontSize).toBe(14)
@@ -375,6 +418,7 @@ describe('FontSettingsPanel（字体设置页签）', () => {
 describe('useThemeSettingForm（共享草稿 composable）', () => {
     let invoke: ReturnType<typeof vi.fn>
     let configRead: ReturnType<typeof vi.fn>
+    let configWrite: ReturnType<typeof vi.fn>
 
     const ALL_THEMES: ThemeListItem[] = [
         makeTheme('baize', { name: '白泽' }),
@@ -404,13 +448,29 @@ describe('useThemeSettingForm（共享草稿 composable）', () => {
             }
             return Promise.resolve(null)
         })
-        configRead = vi.fn().mockResolvedValue({
-            currentTheme: 'dark',
-            separateEditorTheme: true,
-            editorTheme: 'vs-dark'
+        configRead = vi.fn().mockImplementation((name: string) => {
+            if (name === 'system') {
+                return Promise.resolve({
+                    fontFamily: 'Arial',
+                    fontSize: 16,
+                    useSystemTheme: true,
+                    uiStyle: 'glass',
+                    uiDensity: 'spacious',
+                    uiReduceTransparency: true
+                })
+            }
+            return Promise.resolve({
+                currentTheme: 'dark',
+                separateEditorTheme: true,
+                editorTheme: 'vs-dark'
+            })
         })
+        configWrite = vi.fn().mockResolvedValue(true)
         vi.stubGlobal('electron', { ipcRenderer: { invoke } })
-        vi.stubGlobal('api', { config: { read: configRead } })
+        vi.stubGlobal('api', { config: { read: configRead, write: configWrite } })
+        // 外观即时预览复用 useTheme 单例 + 根元素 dataset + 本地字体预览样式：用例间复位
+        resetThemeStateForTesting()
+        document.getElementById('baize-appearance-theme-font-preview')?.remove()
     })
 
     afterEach(() => {
@@ -693,5 +753,170 @@ describe('useThemeSettingForm（共享草稿 composable）', () => {
         await pending
         expect(form.isLoading.value).toBe(false)
         expect(form.loadError.value).toBe('')
+    })
+
+    // ===================== 1.5.7 设置菜单分类重组：外观字段（system 配置） =====================
+
+    // 打开时读取 system 配置中的外观字段（默认值真源 SYSTEM_SETTING_FALLBACK；
+    // 只合并已定义且类型一致的字段）。
+    it('loadThemes：读取 system 外观字段并记录为打开时初始值', async () => {
+        const form = mountForm()
+        await form.loadThemes()
+
+        expect(configRead).toHaveBeenCalledWith('system')
+        expect(form.appearance).toEqual({
+            fontFamily: 'Arial',
+            fontSize: 16,
+            useSystemTheme: true,
+            uiStyle: 'glass',
+            uiDensity: 'spacious',
+            uiReduceTransparency: true
+        })
+        // 加载后即为初始值：未修改不脏
+        expect(form.isAppearanceDirty.value).toBe(false)
+        // system 读取失败/缺字段时回退 shared 默认值（不静默修改已加载值）
+        expect(createDefaultAppearanceSystemSettings().uiStyle).toBe('workbench')
+    })
+
+    it('loadThemes：system 外观字段读取失败不影响主题加载（回退默认值）', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+        configRead.mockImplementation((name: string) =>
+            name === 'system'
+                ? Promise.reject(new Error('system 不可读'))
+                : Promise.resolve({
+                      currentTheme: 'dark',
+                      separateEditorTheme: true,
+                      editorTheme: 'vs-dark'
+                  })
+        )
+        const form = mountForm()
+        await form.loadThemes()
+
+        expect(warnSpy).toHaveBeenCalledWith(
+            '读取系统外观设置失败，外观页签使用默认值:',
+            expect.any(Error)
+        )
+        expect(form.themeCategories.value).toHaveLength(3)
+        expect(form.appearance.uiStyle).toBe('workbench')
+        expect(form.loadError.value).toBe('')
+    })
+
+    // 即时预览：风格/密度/透明写根元素 data-*；界面字体注入本地 <style>；均不写盘。
+    it('updateAppearance：即时预览外观（data-* + 字体样式）且不写盘，脏标记同步', async () => {
+        const form = mountForm()
+        await form.loadThemes()
+
+        form.updateAppearance({
+            uiStyle: 'paper',
+            uiDensity: 'compact',
+            uiReduceTransparency: false
+        })
+        expect(document.documentElement.dataset.style).toBe('paper')
+        expect(document.documentElement.dataset.density).toBe('compact')
+        expect(document.documentElement.dataset.transparency).toBe('normal')
+        expect(form.isAppearanceDirty.value).toBe(true)
+
+        form.updateAppearance({ fontFamily: 'Segoe UI', fontSize: 18 })
+        const preview = document.getElementById(
+            'baize-appearance-theme-font-preview'
+        ) as HTMLStyleElement | null
+        expect(preview).not.toBeNull()
+        expect(preview!.textContent).toContain('font-family: Segoe UI')
+        expect(preview!.textContent).toContain('font-size: 18px')
+        // 预览不写盘
+        expect(configWrite).not.toHaveBeenCalled()
+    })
+
+    // 取消：草稿与预览回滚到打开时值，本地字体预览移除。
+    it('resetAppearance：取消回滚外观草稿与预览（不写盘）', async () => {
+        const form = mountForm()
+        await form.loadThemes()
+        form.updateAppearance({ uiStyle: 'paper', fontFamily: 'Arial', fontSize: 20 })
+        expect(form.isAppearanceDirty.value).toBe(true)
+        expect(document.getElementById('baize-appearance-theme-font-preview')).not.toBeNull()
+
+        expect(form.resetAppearance()).toBe(true)
+
+        expect(form.appearance.uiStyle).toBe('glass')
+        expect(form.appearance.fontSize).toBe(16)
+        expect(form.isAppearanceDirty.value).toBe(false)
+        // glass + 减少透明 = 降级为纸感材质（useTheme 既有降级规则），此处只锁定回滚后的
+        // 生效值来自打开时草稿（spacious / reduced），非用户修改后的 paper/compact。
+        expect(document.documentElement.dataset.style).toBe('paper')
+        expect(document.documentElement.dataset.density).toBe('spacious')
+        expect(document.documentElement.dataset.transparency).toBe('reduced')
+        expect(document.getElementById('baize-appearance-theme-font-preview')).toBeNull()
+        expect(configWrite).not.toHaveBeenCalled()
+    })
+
+    // 保存：只提交外观字段（主进程浅合并），成功后更新初始值快照并移除本地字体预览。
+    it('saveAppearanceSettings：只写外观字段到 system 配置，成功后清除脏标记与字体预览', async () => {
+        const form = mountForm()
+        await form.loadThemes()
+        form.updateAppearance({ uiStyle: 'hybrid', uiDensity: 'compact', fontFamily: 'Arial' })
+
+        const saved = await form.saveAppearanceSettings()
+        await flushPromises()
+
+        expect(saved).toBe(true)
+        expect(configWrite).toHaveBeenCalledTimes(1)
+        expect(configWrite).toHaveBeenCalledWith('system', {
+            fontFamily: 'Arial',
+            fontSize: 16,
+            useSystemTheme: true,
+            uiStyle: 'hybrid',
+            uiDensity: 'compact',
+            uiReduceTransparency: true
+        })
+        // 不携带其它系统设置字段（避免覆盖）
+        expect(Object.keys(configWrite.mock.calls[0][1]).sort()).toEqual([
+            'fontFamily',
+            'fontSize',
+            'uiDensity',
+            'uiReduceTransparency',
+            'uiStyle',
+            'useSystemTheme'
+        ])
+        expect(form.isAppearanceDirty.value).toBe(false)
+        expect(document.getElementById('baize-appearance-theme-font-preview')).toBeNull()
+    })
+
+    // 保存失败：返回 false 并弹统一错误提示（壳层据此保持对话框打开）。
+    it('saveAppearanceSettings：主进程返回 false 时返回 false 并弹错误提示', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        configWrite.mockResolvedValue(false)
+        const form = mountForm()
+        await form.loadThemes()
+        form.updateAppearance({ uiDensity: 'compact' })
+
+        expect(await form.saveAppearanceSettings()).toBe(false)
+        await flushPromises()
+
+        const store = getConfigStore()
+        expect(store.dialogs.messageDialog.visible).toBe(true)
+        expect(store.dialogs.messageDialog.type).toBe('error')
+        expect(store.dialogs.messageDialog.title).toBe(
+            t('dialogRenderer.systemSetting.saveFailedTitle')
+        )
+        store.hideDialog('message')
+        // 失败后草稿仍为脏（保留预览，用户可重试）
+        expect(form.isAppearanceDirty.value).toBe(true)
+        expect(errorSpy).toHaveBeenCalled()
+    })
+
+    it('saveAppearanceSettings：IPC 异常时记录日志、弹错误提示并返回 false', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        configWrite.mockRejectedValue(new Error('IPC 通道不可用'))
+        const form = mountForm()
+        await form.loadThemes()
+        form.updateAppearance({ uiDensity: 'compact' })
+
+        expect(await form.saveAppearanceSettings()).toBe(false)
+        await flushPromises()
+
+        expect(errorSpy).toHaveBeenCalledWith('保存外观设置失败:', expect.any(Error))
+        const store = getConfigStore()
+        expect(store.dialogs.messageDialog.message).toContain('IPC 通道不可用')
+        store.hideDialog('message')
     })
 })

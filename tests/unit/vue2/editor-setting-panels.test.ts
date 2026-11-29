@@ -23,6 +23,7 @@ import BasicPanel from '@renderer/components/dialogs/complex/editor-setting/Basi
 import AppearancePanel from '@renderer/components/dialogs/complex/editor-setting/AppearancePanel.vue'
 import MarkdownPanel from '@renderer/components/dialogs/complex/editor-setting/MarkdownPanel.vue'
 import AdvancedPanel from '@renderer/components/dialogs/complex/editor-setting/AdvancedPanel.vue'
+import InfoTip from '@renderer/components/common/InfoTip.vue'
 import {
     createDefaultEditorDialogSettings,
     type EditorDialogSettings
@@ -92,6 +93,21 @@ describe('AppearancePanel（外观设置页签）', () => {
 
         await wrapper.find('input[type="number"][max="3"]').setValue('2')
         expect(wrapper.emitted('update')![3]).toEqual([{ lineHeight: 2 }])
+    })
+
+    // 1.5.7 设置菜单分类重组（方案 B）：编辑器主题入口改为跳转「外观与主题」对话框
+    it('编辑器主题入口：渲染跳转按钮并 emit open-appearance-theme（不在此处编辑主题）', async () => {
+        const wrapper = mount(AppearancePanel, { props: { settings: draft() } })
+
+        const entry = wrapper.find('[data-testid="open-appearance-theme"]')
+        expect(entry.exists()).toBe(true)
+        expect(entry.text()).toBe(t('dialogRenderer.editorSetting.labelOpenAppearanceTheme'))
+        // 说明：编辑器主题统一在「外观与主题」中设置（ⓘ 承载说明文案）
+        const tipTexts = wrapper.findAllComponents(InfoTip).map((tip) => tip.props('text'))
+        expect(tipTexts).toContain(t('dialogRenderer.editorSetting.hintEditorThemeManaged'))
+
+        await entry.trigger('click')
+        expect(wrapper.emitted('open-appearance-theme')).toHaveLength(1)
     })
 })
 

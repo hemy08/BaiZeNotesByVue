@@ -150,15 +150,23 @@ export default {
     setting: {
         label: 'Settings',
         system: 'System Settings',
-        // 1.5.7 experience tweak (user feedback 2026-11-28): AI assistant moved from the
-        // system-settings tab to a Settings-menu entry.
-        aiAssistant: 'AI Assistant',
-        theme: 'Theme Settings',
+        // 1.5.7 Settings menu reorganization (plan B): the Appearance tab is removed from
+        // System Settings; app theme + editor theme + interface style/density + fonts are
+        // merged into the standalone Appearance & Theme dialog.
+        appearanceTheme: 'Appearance & Theme',
+        editor: 'Editor Settings',
+        // 1.5.7 Settings menu reorganization: Quick Links / Menu Bar Config moved into
+        // an "Interface Customization" submenu.
+        interfaceCustomize: 'Interface Customization',
         quickLink: 'Quick Link Settings',
         // 1.5.7 Configurable menu batch C: visual configuration entry for the Online /
         // AI Navigation / GitHub menus (renderer-only dialog).
         menuBarConfig: 'Menu Bar Configuration',
-        editor: 'Editor Settings'
+        // 1.5.7 Settings menu reorganization: "AI Assistant" renamed to "AI Settings"
+        // (the configuration dialog title is synced).
+        aiSettings: 'AI Settings',
+        // 1.5.7 Settings menu reorganization: new "About" entry (version / updates / license)
+        about: 'About'
     },
     tools: {
         label: 'Tools',

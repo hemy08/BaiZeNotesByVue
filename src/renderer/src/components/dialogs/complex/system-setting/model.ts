@@ -9,10 +9,11 @@
  * - 设置页拆分 P0 新增：脏标记比较（isSystemSettingsDirty）与保存前校验
  *   （validateDialogSettings，仅诊断日志用，不阻断保存——主进程 AS-4 才是强制校验）。
  *
- * 响应式表单状态见 `./useSystemSettingForm.ts`；6 个页签组件见同目录
- * GeneralPanel / FilePanel / AppearancePanel / FeaturesPanel / WritingPanel / BackupPanel。
- * 原第 7 页签 AiAssistantPanel（AI 助手）已于 1.5.7 体验微调迁出为独立对话框
- * （`../AiAssistantDialog.vue`，菜单「设置 → AI 助手」入口），本文件侧边栏恢复 6 项。
+ * 响应式表单状态见 `./useSystemSettingForm.ts`；5 个页签组件见同目录
+ * GeneralPanel / FilePanel / FeaturesPanel / WritingPanel / BackupPanel。
+ * 1.5.7 设置菜单分类重组（方案 B）：原「AI 助手」与「外观设置」两个页签分别迁出为
+ * 独立对话框（菜单「设置 → AI 设置」/「设置 → 外观与主题」），系统设置恢复 5 页签；
+ * 外观相关字段保留在 SystemDialogSettings（写入 system 配置的快照字段）但不再有编辑 UI。
  */
 
 import { SYSTEM_SETTING_FALLBACK } from '../../../../../../shared/constants/system-defaults'
@@ -40,6 +41,10 @@ export interface SystemDialogSettings {
     autoSaveEnabled: boolean
     autoSaveInterval: number
     recentFilesCount: number
+    // ===== 外观字段（1.5.7 设置菜单分类重组后由「外观与主题」对话框编辑）=====
+    // 字段保留在系统配置快照中：系统设置对话框打开时仍会读取它们并原样写回
+    // （config:write('system') 为主进程浅合并，写回不会丢失外观对话框保存的值）；
+    // 系统设置对话框不再提供编辑入口，外观字段的唯一编辑入口是「外观与主题」对话框。
     appTheme: string
     useSystemTheme: boolean
     // ===== 视觉升级（P0）三项外观配置（系统设置 → 外观）=====
@@ -88,15 +93,16 @@ export interface SystemDialogSettings {
 export const SYSTEM_SETTING_SIDEBAR_ITEMS = [
     { id: 'general', nameKey: 'dialogRenderer.systemSetting.sidebarGeneral', icon: '⚙️' },
     { id: 'file', nameKey: 'dialogRenderer.systemSetting.sidebarFile', icon: '📁' },
-    { id: 'appearance', nameKey: 'dialogRenderer.systemSetting.sidebarAppearance', icon: '🎨' },
     { id: 'features', nameKey: 'dialogRenderer.systemSetting.sidebarFeatures', icon: '🧩' },
     { id: 'writing', nameKey: 'dialogRenderer.systemSetting.sidebarWriting', icon: '✍️' },
     { id: 'backup', nameKey: 'dialogRenderer.systemSetting.sidebarBackup', icon: '💾' }
-    // 1.5.7 体验微调（用户反馈 2026-11-28）：原第 7 项「AI 助手」已迁出为独立对话框
-    // （菜单「设置 → AI 助手」→ ../AiAssistantDialog.vue），系统设置恢复 6 页签。
+    // 1.5.7 设置菜单分类重组（方案 B，用户确认）：
+    // 1) 原「AI 助手」第 7 页签已迁出为独立对话框（菜单「设置 → AI 设置」）；
+    // 2) 原「外观设置」页签已迁出为独立「外观与主题」对话框
+    //    （应用主题 / 编辑器主题 / 界面风格与密度 / 字体），系统设置恢复 5 页签。
 ] as const
 
-/** 侧边栏页签 id（壳层 activePanel 的类型真源，与 6 个 panel 组件一一对应） */
+/** 侧边栏页签 id（壳层 activePanel 的类型真源，与 5 个 panel 组件一一对应） */
 export type SystemSettingPanelId = (typeof SYSTEM_SETTING_SIDEBAR_ITEMS)[number]['id']
 
 /** 备份/恢复复用既有 CONFIG 通道（configName = 'backup'），不新增 IPC 通道 */

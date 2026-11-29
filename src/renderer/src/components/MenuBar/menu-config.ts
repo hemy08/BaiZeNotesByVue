@@ -21,9 +21,15 @@ import type { PluginToolMenuNode } from '../../../../shared/constants/plugin-too
 // 1.5.7 LLM Wiki L4：关系图谱入口动作 id 与图谱对话框状态模块同源（菜单数据/渲染层拦截共用）；
 // 该动作不转发主进程 IPC.MENU.ACTION（纯渲染层对话框）。
 import { GRAPH_DIALOG_MENU_ACTION } from '../Graph/graph-dialog-state'
-// 1.5.7 体验微调（用户反馈）：AI 助手入口动作 id 与对话框状态模块同源（菜单数据/渲染层拦截共用）；
-// 该动作不转发主进程 IPC.MENU.ACTION（纯渲染层对话框）。
+// 1.5.7 设置菜单分类重组（方案 B）：AI 设置入口动作 id 与对话框状态模块同源
+//（菜单数据/渲染层拦截共用；该动作不转发主进程 IPC.MENU.ACTION，纯渲染层对话框）。
 import { AI_ASSISTANT_DIALOG_MENU_ACTION } from '../dialogs/complex/ai-assistant-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：「外观与主题」入口动作 id 与初始页签状态模块同源
+//（动作 id 沿用历史 baize:menu:setting:theme，仍为纯渲染层对话框）。
+import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../dialogs/complex/theme-setting/appearance-theme-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：「关于」入口动作 id 与对话框状态模块同源
+//（纯渲染层对话框，不转发主进程 IPC.MENU.ACTION）。
+import { ABOUT_DIALOG_MENU_ACTION } from '../dialogs/complex/about-dialog-state'
 // 1.5.7 菜单可配置化批次 C：「菜单栏配置」入口动作 id 与对话框状态模块同源（同上，纯渲染层对话框）。
 import { MENU_BAR_CONFIG_DIALOG_MENU_ACTION } from '../dialogs/complex/menu-bar-config-dialog-state'
 
@@ -470,24 +476,50 @@ const insertMenu: BaiZeMenuEntry = {
     ]
 }
 
+/**
+ * 1.5.7 设置菜单分类重组（方案 B）：「界面定制」子菜单。
+ *
+ * 快速链接设置 / 菜单栏配置两个「配置类」入口收进子菜单，减少设置顶层条目；
+ * 动作 id 保持不变（menu-actions.ts 既有拦截逻辑与测试无需迁移）。
+ */
+const interfaceCustomizeMenu: BaiZeMenuEntry = {
+    labelKey: 'menu.setting.interfaceCustomize',
+    submenu: [
+        { labelKey: 'menu.setting.quickLink', menuAction: 'baize:menu:setting:quick-link' },
+        // 1.5.7 菜单可配置化批次 C：在线 / AI 导航 / GitHub 三个菜单的可视化配置对话框。
+        // 动作 id 为纯渲染层菜单动作（menu-actions.ts 精确拦截 → 打开对话框状态），不转发主进程。
+        { labelKey: 'menu.setting.menuBarConfig', menuAction: MENU_BAR_CONFIG_DIALOG_MENU_ACTION }
+    ]
+}
+
+// 1.5.7 设置菜单分类重组（方案 B，用户确认）后的「设置」菜单结构：
+//   系统设置 → 外观与主题 → 编辑器设置 → 界面定制 ▸（快速链接设置 / 菜单栏配置）
+//   → AI 设置 → ────── → 关于
+// 说明：
+// - 系统设置收敛为 5 页签（外观页签移除，合并为独立「外观与主题」对话框）；
+// - 「AI 助手」改名「AI 设置」（配置对话框标题同步，内部组件/文件名保留）；
+// - 「关于」为新增独立对话框（版本 / 检查更新 / 开源许可），放在末尾分隔符之后。
 const settingMenu: BaiZeMenuEntry = {
     labelKey: 'menu.setting.label',
     // REQ-13：设置 → Alt+S
     accessKey: 'S',
     submenu: [
         { labelKey: 'menu.setting.system', menuAction: 'baize:menu:setting:system' },
-        // 1.5.7 体验微调（用户反馈 2026-11-28）：AI 助手配置是独立对话框入口，不再作为
-        // 「系统设置」对话框的第 7 个页签；紧邻系统设置便于用户发现。
-        // 动作 id 为纯渲染层菜单动作（menu-actions.ts 精确拦截 → 切对话框状态），不转发主进程。
-        { labelKey: 'menu.setting.aiAssistant', menuAction: AI_ASSISTANT_DIALOG_MENU_ACTION },
-        { labelKey: 'menu.setting.theme', menuAction: 'baize:menu:setting:theme' },
+        // 1.5.7 设置菜单分类重组：原「主题设置」扩展为「外观与主题」独立对话框
+        //（应用主题 / 编辑器主题 / 界面风格与密度 / 字体）。
+        {
+            labelKey: 'menu.setting.appearanceTheme',
+            menuAction: APPEARANCE_THEME_DIALOG_MENU_ACTION
+        },
+        { labelKey: 'menu.setting.editor', menuAction: 'baize:menu:setting:monaco-editor' },
+        interfaceCustomizeMenu,
+        // 1.5.7 设置菜单分类重组：原「AI 助手」改名「AI 设置」；配置对话框仍为独立入口
+        //（动作 id 不变：纯渲染层菜单动作，menu-actions.ts 精确拦截 → 切对话框状态）。
+        { labelKey: 'menu.setting.aiSettings', menuAction: AI_ASSISTANT_DIALOG_MENU_ACTION },
         { type: 'separator' },
-        { labelKey: 'menu.setting.quickLink', menuAction: 'baize:menu:setting:quick-link' },
-        // 1.5.7 菜单可配置化批次 C：在线 / AI 导航 / GitHub 三个菜单的可视化配置对话框。
-        // 动作 id 为纯渲染层菜单动作（menu-actions.ts 精确拦截 → 打开对话框状态），不转发主进程；
-        // 紧邻「快速链接设置」，两者同属「配置类」设置入口。
-        { labelKey: 'menu.setting.menuBarConfig', menuAction: MENU_BAR_CONFIG_DIALOG_MENU_ACTION },
-        { labelKey: 'menu.setting.editor', menuAction: 'baize:menu:setting:monaco-editor' }
+        // 1.5.7 设置菜单分类重组：新增「关于」（版本号 / 检查更新 / 开源许可）；
+        // 动作 id 为纯渲染层菜单动作（menu-actions.ts 精确拦截），不转发主进程。
+        { labelKey: 'menu.setting.about', menuAction: ABOUT_DIALOG_MENU_ACTION }
     ]
 }
 

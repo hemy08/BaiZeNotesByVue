@@ -1,8 +1,8 @@
 /**
- * E2E：主题设置（P2 关键链路补齐）
+ * E2E：外观与主题（P2 关键链路补齐）
  *
  * 覆盖链路（真实主进程 + 真实窗口 + 隔离用户数据）：
- * 1. 首开列表回归：进入主界面 → 菜单「设置 → 主题设置」→ 断言左侧 3 个页签、
+ * 1. 首开列表回归：进入主界面 → 菜单「设置 → 外观与主题」→ 断言左侧 4 个页签、
  *    3 个分类标题与 28 张主题卡片在**第一次打开**时即渲染（回归 2026-11-20 修复的
  *    `watch(() => props.visible, ..., { immediate: true })` 首开空列表缺陷）；关闭后二次
  *    打开仍能重新加载（重载语义保留）。
@@ -58,12 +58,12 @@ interface ThemeConfigShape {
     editorTheme: string
 }
 
-/** 打开「设置 → 主题设置」对话框并等待容器可见 */
+/** 打开「设置 → 外观与主题」对话框并等待容器可见 */
 async function openThemeSettingDialog(page: Page): Promise<Locator> {
-    await openMenuSubmenu(page, '设置', '主题设置')
+    await openMenuSubmenu(page, '设置', '外观与主题')
     const dialog = page
         .locator('.dialog-overlay .dialog-container')
-        .filter({ hasText: '主题设置' })
+        .filter({ hasText: '外观与主题' })
         .first()
     await expect(dialog).toBeVisible({ timeout: 15_000 })
     return dialog
@@ -75,7 +75,7 @@ async function closeApp(app: ElectronApplication | undefined): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 1_000))
 }
 
-test.describe('主题设置首开与取消回滚', () => {
+test.describe('外观与主题首开与取消回滚', () => {
     /**
      * P1-4：本用例是功能套件内的**零恢复基线**（标签 `@zero-recovery-baseline`）：
      * 命中已知 Electron 上游 preload 竞态时，`launchToMainViewZeroRecovery` 会在有界重试
@@ -83,12 +83,12 @@ test.describe('主题设置首开与取消回滚', () => {
      * 最终仍要求 launchAttempts===1 && reloadRecoveries===0，因此 CI 启动稳定性 job
      * 以 E2E_STRICT_LAUNCH=1 单跑本用例即可硬验证「零恢复启动路径存在」。
      */
-    test('@zero-recovery-baseline 首次打开主题设置：3 个页签 / 3 个分类 / 28 张主题卡片即时渲染（首开回归）', async () => {
+    test('@zero-recovery-baseline 首次打开外观与主题：4 个页签 / 3 个分类 / 28 张主题卡片即时渲染（首开回归）', async () => {
         const testInfo = test.info()
         const profile: TempProfile = createTempProfile('baize-e2e-theme-first-open-')
         const sandbox: ConfigSandbox = createConfigSandbox(profile)
         sandbox.seed()
-        // 启动即主界面：欢迎页无菜单栏，主题设置需在主界面打开
+        // 启动即主界面：欢迎页无菜单栏，外观与主题需在主界面打开
         seedUserDataConfig(profile, 'show-welcome', false)
 
         let app: ElectronApplication | undefined
@@ -121,12 +121,13 @@ test.describe('主题设置首开与取消回滚', () => {
 
             const dialog = await openThemeSettingDialog(page)
 
-            // 1) 左侧 3 个页签（应用主题 / 编辑器主题 / 字体设置）
+            // 1) 左侧 4 个页签（应用主题 / 编辑器主题 / 界面风格与密度 / 字体设置）
             const sidebarItems = dialog.locator('.sidebar-item')
-            await expect(sidebarItems).toHaveCount(3)
+            await expect(sidebarItems).toHaveCount(4)
             await expect(sidebarItems.nth(0)).toContainText('应用主题')
             await expect(sidebarItems.nth(1)).toContainText('编辑器主题')
-            await expect(sidebarItems.nth(2)).toContainText('字体设置')
+            await expect(sidebarItems.nth(2)).toContainText('界面风格与密度')
+            await expect(sidebarItems.nth(3)).toContainText('字体设置')
 
             // 2) 首开即加载完成：3 个分类标题（浅色 / 深色 / 护眼）
             await expect(dialog.locator('.theme-category')).toHaveCount(3, { timeout: 15_000 })

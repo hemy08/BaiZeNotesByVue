@@ -2,7 +2,7 @@
  * E2E：对话框 / 工具窗的关闭与「应用退出时清理」验证（用户反馈 2026-11-27）。
  *
  * 覆盖两条链路（真实主进程 + 真实窗口 + 隔离临时工作区）：
- * 1. 各类浮层自身能正常关闭：主题设置对话框（关闭按钮）、命令面板（Esc）、
+ * 1. 各类浮层自身能正常关闭：外观与主题对话框（关闭按钮）、命令面板（Esc）、
  *    非模态工具窗（关闭按钮）——关闭后 overlay 彻底移除、无残留拦截层；
  * 2. 多浮层同时打开时退出应用（`app.quit()` → before-quit flush 协议）：
  *    应用必须在超时内正常退出，不挂起、不阻塞（退出与浮层状态解耦）。
@@ -66,8 +66,8 @@ test.describe('对话框与工具窗关闭 / 退出清理', () => {
         const { launch, cleanup } = await launchIsolated('浮层关闭-浅色')
         const { page } = launch
         try {
-            // 1) 对话框：设置 → 主题设置，点关闭按钮
-            await openMenuSubmenu(page, '设置', '主题设置')
+            // 1) 对话框：设置 → 外观与主题，点关闭按钮
+            await openMenuSubmenu(page, '设置', '外观与主题')
             await expect(page.locator('.dialog-overlay .dialog-container').first()).toBeVisible({
                 timeout: 15_000
             })
@@ -107,7 +107,7 @@ test.describe('对话框与工具窗关闭 / 退出清理', () => {
         let quitIssued = false
         try {
             // 依次打开 3 类浮层（后开覆盖前开；真实菜单链路）
-            await openMenuSubmenu(page, '设置', '主题设置')
+            await openMenuSubmenu(page, '设置', '外观与主题')
             await expect(page.locator('.dialog-overlay .dialog-container').first()).toBeVisible({
                 timeout: 15_000
             })

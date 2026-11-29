@@ -116,6 +116,9 @@ export const AiAssistantDialog = lazyDialog(() => import('./complex/AiAssistantD
 // 1.5.7 菜单可配置化批次 C：「设置 → 菜单栏配置」可视化配置对话框
 //（在线 / AI 导航 / GitHub 三个 tab；显隐真源为 complex/menu-bar-config-dialog-state.ts）。
 export const MenuBarConfigDialog = lazyDialog(() => import('./complex/MenuBarConfigDialog.vue'))
+// 1.5.7 设置菜单分类重组（方案 B）：「设置 → 关于」独立对话框
+//（版本 / 运行环境 / 项目主页 / 检查更新 / 开源许可；显隐真源为 complex/about-dialog-state.ts）。
+export const AboutDialog = lazyDialog(() => import('./complex/AboutDialog.vue'))
 export const EditorSettingDialog = lazyDialog(() => import('./complex/EditorSettingDialog.vue'))
 export const FontSelectDialog = lazyDialog(() => import('./complex/FontSelectDialog.vue'))
 export const MaterialSyntaxDialog = lazyDialog(() => import('./complex/MaterialSyntaxDialog.vue'))

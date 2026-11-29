@@ -46,6 +46,7 @@
                     v-show="activePanel === 'appearance'"
                     :settings="settings"
                     @update="updateSettings"
+                    @open-appearance-theme="handleOpenAppearanceTheme"
                 />
                 <MarkdownPanel
                     v-show="activePanel === 'markdown'"
@@ -89,6 +90,10 @@ import { ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
+// 1.5.7 设置菜单分类重组（方案 B）：编辑器主题入口跳转「外观与主题」对话框
+// （复用菜单动作同款调用链 configStore.showDialog('themeSettings')，不新增 IPC 通道）
+import { getConfigStore } from '../../../common/useConfigStore'
+import { requestAppearanceThemeTab } from './theme-setting/appearance-theme-dialog-state'
 import {
     EDITOR_SETTING_SIDEBAR_ITEMS,
     type EditorDialogSettings,
@@ -157,6 +162,20 @@ watch(
 /** panel → 共享草稿：浅合并字段补丁（唯一写入口，保证 4 个页签共享同一份草稿） */
 function updateSettings(patch: Partial<EditorDialogSettings>): void {
     Object.assign(settings, patch)
+}
+
+/**
+ * 1.5.7 设置菜单分类重组（方案 B）：编辑器设置「外观设置」页签的编辑器主题入口。
+ *
+ * 编辑器主题（Monaco 配色）统一在「外观与主题」对话框的「编辑器主题」页签设置；
+ * 点击跳转时：先关闭编辑器设置对话框（避免两个模态叠加）→ 登记待打开页签为
+ * 'editor-theme' → 经既有菜单动作同款调用链 configStore.showDialog('themeSettings') 打开
+ * 外观与主题对话框并自动定位到编辑器主题页签。不新增 IPC 通道。
+ */
+function handleOpenAppearanceTheme(): void {
+    emit('close')
+    requestAppearanceThemeTab('editor-theme')
+    getConfigStore().showDialog('themeSettings')
 }
 
 function handleClose(): void {

@@ -32,7 +32,7 @@ const SERVICE_NAME_LOCAL_LM_STUDIO = '本地 LM Studio'
 const SERVICE_NAME_REMOTE = '远程 OpenAI 兼容接口'
 
 /** 设置页引导文案（统一定位到「系统设置 → 功能 → AI 助手」） */
-const SETTINGS_HINT = '可在「系统设置 → 功能 → AI 助手」中配置'
+const SETTINGS_HINT = '可在「设置 → AI 设置」中配置'
 
 /**
  * 从多模型配置中解析本次使用的模型。
@@ -48,7 +48,7 @@ export function resolveAiModel(config: AiStoredConfig, modelId?: string): AiMode
     if (normalized.models.length === 0) {
         throw new AiProviderError(
             'AI_NOT_CONFIGURED',
-            `尚未添加任何 AI 模型：请先在「系统设置 → 功能 → AI 助手」中添加模型`
+            `尚未添加任何 AI 模型：请先在「设置 → AI 设置」中添加模型`
         )
     }
     if (typeof modelId === 'string' && modelId.length > 0) {
@@ -65,7 +65,7 @@ export function resolveAiModel(config: AiStoredConfig, modelId?: string): AiMode
     if (defaultModelId === null) {
         throw new AiProviderError(
             'AI_NOT_CONFIGURED',
-            `未设置默认模型：请先在「系统设置 → 功能 → AI 助手」中设置默认模型`
+            `未设置默认模型：请先在「设置 → AI 设置」中设置默认模型`
         )
     }
     const defaultModel = normalized.models.find((model) => model.id === defaultModelId)
@@ -104,7 +104,7 @@ export function createAiProvider(
     if (modelName.length === 0) {
         throw new AiProviderError(
             'AI_NOT_CONFIGURED',
-            `AI 配置不完整：请先在「系统设置 → 功能 → AI 助手」中为该模型填写模型名（model）`
+            `AI 配置不完整：请先在「设置 → AI 设置」中为该模型填写模型名（model）`
         )
     }
     if (model.provider === 'remote') {

@@ -12,6 +12,8 @@ import { DEFAULT_MENU_CONFIGS } from '../../src/shared/constants/default-menu-co
 import { GRAPH_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/Graph/graph-dialog-state'
 import { AI_ASSISTANT_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/ai-assistant-dialog-state'
 import { MENU_BAR_CONFIG_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/menu-bar-config-dialog-state'
+import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/theme-setting/appearance-theme-dialog-state'
+import { ABOUT_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/about-dialog-state'
 
 // CMP-30：菜单数据只存 labelKey，渲染时由 MenuBar.vue 调用 t(labelKey) 输出。
 // 测试辅助：按指定语言还原「渲染后文本」，并对非 labelKey 的存量 label（品牌名/版本号等）原样使用。
@@ -406,57 +408,92 @@ describe('menu-config', () => {
         expect(GRAPH_DIALOG_MENU_ACTION).toBe('baize:menu:view:graph')
     })
 
-    // 1.5.7 体验微调（用户反馈 2026-11-28）：AI 助手配置入口从「系统设置」第 7 页签
-    // 迁到「设置」菜单独立项（点击打开独立对话框，不再是系统设置页签）。
-    it('should declare AI assistant entry in setting menu (1.5.7 user feedback)', () => {
+    // 1.5.7 设置菜单分类重组（方案 B，用户已确认）：设置菜单新结构
+    //   系统设置 → 外观与主题 → 编辑器设置 → 界面定制 ▸ → AI 设置 → ────── → 关于
+    it('should declare the reorganized setting menu (1.5.7 plan B)', () => {
         const settingMenu = menuMap.value.find((item) => item.labelKey === 'menu.setting.label')!
-        const aiItem = settingMenu.submenu!.find(
-            (item) => item.labelKey === 'menu.setting.aiAssistant'
+        const submenu = settingMenu.submenu!
+
+        // 顶层顺序（分隔符不计）：系统设置 / 外观与主题 / 编辑器设置 / 界面定制 / AI 设置 / 关于
+        expect(
+            submenu.filter((item) => item.type !== 'separator').map((item) => displayText(item))
+        ).toEqual(['系统设置', '外观与主题', '编辑器设置', '界面定制', 'AI 设置', '关于'])
+
+        // 分隔符位于 AI 设置与关于之间（关于单独成组、位于最后）
+        expect(submenu[submenu.length - 2].type).toBe('separator')
+        expect(submenu[submenu.length - 1].labelKey).toBe('menu.setting.about')
+
+        // 系统设置仍是第一项（动作 id 不变）
+        expect(submenu[0]).toMatchObject({
+            labelKey: 'menu.setting.system',
+            menuAction: 'baize:menu:setting:system'
+        })
+
+        // 外观与主题：替换原「主题设置」；动作 id 沿用历史 baize:menu:setting:theme
+        // （menu-actions 既有拦截与外部引用兼容），中英文案对称
+        const appearance = submenu.find((item) => item.labelKey === 'menu.setting.appearanceTheme')!
+        expect(appearance).toBeDefined()
+        expect(appearance.menuAction).toBe(APPEARANCE_THEME_DIALOG_MENU_ACTION)
+        expect(APPEARANCE_THEME_DIALOG_MENU_ACTION).toBe('baize:menu:setting:theme')
+        expect(displayText(appearance)).toBe('外观与主题')
+        expect(displayText(appearance, 'en-US')).toBe('Appearance & Theme')
+
+        // 编辑器设置：位置下移但动作 id 不变
+        expect(submenu.find((item) => item.labelKey === 'menu.setting.editor')!.menuAction).toBe(
+            'baize:menu:setting:monaco-editor'
         )
-        expect(aiItem).toBeDefined()
-        expect(aiItem!.menuAction).toBe(AI_ASSISTANT_DIALOG_MENU_ACTION)
-        // 动作 id 单一真源：纯渲染层设置动作，沿用 baize:menu:setting:* 三段式
+
+        // AI 设置：原「AI 助手」改名；菜单文案与动作 id（不变）双向锁定
+        const ai = submenu.find((item) => item.labelKey === 'menu.setting.aiSettings')!
+        expect(ai).toBeDefined()
+        expect(ai.menuAction).toBe(AI_ASSISTANT_DIALOG_MENU_ACTION)
         expect(AI_ASSISTANT_DIALOG_MENU_ACTION).toBe('baize:menu:setting:ai-assistant')
+        expect(displayText(ai)).toBe('AI 设置')
+        expect(displayText(ai, 'en-US')).toBe('AI Settings')
 
-        // 中英文案均可解析（MENU-01/MENU-03）
-        expect(displayText(aiItem!)).toBe('AI 助手')
-        expect(displayText(aiItem!, 'en-US')).toBe('AI Assistant')
+        // 关于：新增独立菜单项 + 纯渲染层动作 id + 中英文案
+        const about = submenu.find((item) => item.labelKey === 'menu.setting.about')!
+        expect(about).toBeDefined()
+        expect(about.menuAction).toBe(ABOUT_DIALOG_MENU_ACTION)
+        expect(ABOUT_DIALOG_MENU_ACTION).toBe('baize:menu:setting:about')
+        expect(displayText(about)).toBe('关于')
+        expect(displayText(about, 'en-US')).toBe('About')
 
-        // 位置：紧邻「系统设置」（语义同属设置区），既有设置项相对顺序不变
-        const settingLabels = settingMenu
-            .submenu!.filter((item) => item.type !== 'separator')
-            .map((item) => displayText(item))
-        expect(settingLabels).toEqual([
-            '系统设置',
-            'AI 助手',
-            '主题设置',
-            '快速链接设置',
-            '菜单栏配置',
-            '编辑器设置'
-        ])
-        // 系统设置项仍在原位（AI 助手不再放进系统设置对话框内部）
-        expect(settingMenu.submenu![0].menuAction).toBe('baize:menu:setting:system')
+        // 旧键已迁移：菜单数据中不再出现旧 labelKey（避免文案双源漂移）
+        const labelKeys = collectLabelKeys([settingMenu])
+        expect(labelKeys).not.toContain('menu.setting.theme')
+        expect(labelKeys).not.toContain('menu.setting.aiAssistant')
     })
 
-    // 1.5.7 菜单可配置化批次 C：「设置 → 菜单栏配置」入口（在线 / AI 导航 / GitHub 三个 tab）
-    it('should declare menu bar config entry in setting menu (1.5.7 batch C)', () => {
+    // 1.5.7 设置菜单分类重组（方案 B）：快速链接设置 / 菜单栏配置收进「界面定制」子菜单，
+    // 降低设置顶层条目密度；两个动作 id 保持不变（menu-actions 拦截逻辑与测试无需迁移）。
+    it('should group quick link / menu bar config into the interface customization submenu', () => {
         const settingMenu = menuMap.value.find((item) => item.labelKey === 'menu.setting.label')!
-        const entry = settingMenu.submenu!.find(
-            (item) => item.labelKey === 'menu.setting.menuBarConfig'
-        )
-        expect(entry).toBeDefined()
-        expect(entry!.menuAction).toBe(MENU_BAR_CONFIG_DIALOG_MENU_ACTION)
-        // 动作 id 单一真源：纯渲染层设置动作，沿用 baize:menu:setting:* 三段式
+        const group = settingMenu.submenu!.find(
+            (item) => item.labelKey === 'menu.setting.interfaceCustomize'
+        )!
+        expect(group).toBeDefined()
+        // 分组标题项本身不是可执行动作
+        expect(group.menuAction).toBeUndefined()
+        expect(displayText(group)).toBe('界面定制')
+        expect(displayText(group, 'en-US')).toBe('Interface Customization')
+
+        expect(group.submenu!.map((item) => displayText(item))).toEqual([
+            '快速链接设置',
+            '菜单栏配置'
+        ])
+        expect(group.submenu![0].menuAction).toBe('baize:menu:setting:quick-link')
+        expect(group.submenu![1].menuAction).toBe(MENU_BAR_CONFIG_DIALOG_MENU_ACTION)
         expect(MENU_BAR_CONFIG_DIALOG_MENU_ACTION).toBe('baize:menu:setting:menu-bar-config')
-        // 中英文案均可解析（MENU-01/MENU-03）
-        expect(displayText(entry!)).toBe('菜单栏配置')
-        expect(displayText(entry!, 'en-US')).toBe('Menu Bar Configuration')
-        // 位置：紧邻「快速链接设置」（两者同属配置类设置入口）
-        const labels = settingMenu
-            .submenu!.filter((item) => item.type !== 'separator')
-            .map((item) => displayText(item))
-        const quickLinkIndex = labels.indexOf('快速链接设置')
-        expect(labels.indexOf('菜单栏配置')).toBe(quickLinkIndex + 1)
+        expect(displayText(group.submenu![0], 'en-US')).toBe('Quick Link Settings')
+        expect(displayText(group.submenu![1], 'en-US')).toBe('Menu Bar Configuration')
+
+        // 两个配置入口不再在设置菜单顶层重复出现
+        const topLevelActions = settingMenu
+            .submenu!.filter((item) => item.menuAction)
+            .map((item) => item.menuAction)
+        expect(topLevelActions).not.toContain('baize:menu:setting:quick-link')
+        expect(topLevelActions).not.toContain(MENU_BAR_CONFIG_DIALOG_MENU_ACTION)
     })
 
     it('should declare encoding menu with two nested encoding groups', () => {

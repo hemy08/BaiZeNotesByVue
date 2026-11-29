@@ -1,14 +1,13 @@
 /**
  * 系统设置对话框 —— 共享表单状态 composable（设置页拆分 P0）
  *
- * 4 个页签（general/file/appearance/backup）拆分前共用对话框内的一份 `settings` 草稿
+ * 5 个页签（general/file/features/writing/backup）拆分前共用对话框内的一份 `settings` 草稿
  * 与 `initialSettings` 快照；拆分后草稿 / 加载 / 保存 / 取消 / 脏标记 / 校验职责收敛到本
  * composable，壳层 SystemSettingDialog.vue 只保留 activePanel、侧边栏、footer 与 IPC 编排。
  *
  * 对外契约（拆分前后等价）：
- * - `settings`：草稿（响应式，唯一一份，4 个 panel 通过 `:settings` + `@update` 读写）；
- * - `loadSettings()`：`config:read('system')` → 逐字段合并 → 语言归一化 → 记录初始值，
- *   随后刷新「外观-应用主题」只读显示名（独立 try/catch，失败不影响设置加载）；
+ * - `settings`：草稿（响应式，唯一一份，5 个 panel 通过 `:settings` + `@update` 读写）；
+ * - `loadSettings()`：`config:read('system')` → 逐字段合并 → 语言归一化 → 记录初始值；
  * - `saveSettings()`：写 `config:write('system', 快照)` 并返回提交快照（null 表示保存失败），
  *   由壳层 emit apply；P2 功能错误处理修复后改为 **await 写结果**：主进程 AS-4 校验拒绝时
  *   返回 false、IPC 异常时 reject，两种失败都经统一 helper 弹错误对话框并返回 null
@@ -17,14 +16,16 @@
  * - `resetSettings()`：取消时恢复打开时加载值（不写配置）；
  * - `isDirty`：草稿与初始值的差异（仅供契约测试 / 后续 UI 使用，当前不绑定视觉）。
  *
+ * 1.5.7 设置菜单分类重组（方案 B）：原「外观设置」页签迁出为独立「外观与主题」对话框，
+ * 本 composable 不再读取主题显示名（appThemeDisplay / appThemeDisplayFallback 已移除）；
+ * 外观字段仍在 SystemDialogSettings 快照内（打开时读取、保存时原样写回，主进程浅合并）。
+ *
  * 默认值真源仍为主进程 system-setting.ts 的 shared 兜底常量（见 ./model.ts）。
  */
 import { computed, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import { IPC } from '../../../../../../shared/ipc-channels'
-// 第 2 批契约重构：配置读取形状统一引用 shared 真源（theme / system 两类）。
-// 主题列表项与主题设置对话框共用 shared ThemeListItem（types/theme.ts）。
-import type { AppThemeConfig, SystemSetting, ThemeListItem } from '../../../../../../shared/types'
+// 第 2 批契约重构：配置读取形状统一引用 shared 真源。
+import type { SystemSetting } from '../../../../../../shared/types'
 import { t } from '../../../../common/i18n'
 import { logger } from '../../../../common/logger'
 import { describeActionError, reportActionFailure } from '../../../../common/action-feedback'
@@ -39,18 +40,11 @@ import {
 
 /** useSystemSettingForm 的返回值（壳层与测试共用同一份契约） */
 export interface SystemSettingForm {
-    /** 草稿（4 个 panel 共享的唯一数据源） */
+    /** 草稿（5 个 panel 共享的唯一数据源） */
     settings: Ref<SystemDialogSettings>
-    /** 外观页签只读展示的应用主题显示名（i18n 映射后） */
-    appThemeDisplay: Ref<string>
-    /**
-     * P2 剩余静默失败提示：应用主题显示名是否因读取失败而回退。
-     * 为 true 时外观页签显示内联降级提示（非阻断，不弹窗打断设置浏览）。
-     */
-    appThemeDisplayFallback: Ref<boolean>
     /** 草稿是否偏离打开时的加载值 */
     isDirty: ComputedRef<boolean>
-    /** 打开对话框时加载主进程配置 + 主题显示名 */
+    /** 打开对话框时加载主进程配置 */
     loadSettings: () => Promise<void>
     /** 应用草稿：写 system 配置并返回提交快照；保存失败时弹错误提示并返回 null */
     saveSettings: () => Promise<SystemDialogSettings | null>
@@ -63,47 +57,6 @@ export function useSystemSettingForm(): SystemSettingForm {
     const initialSettings = ref<SystemDialogSettings>(createDefaultSystemDialogSettings())
     const settings = ref<SystemDialogSettings>({ ...initialSettings.value })
     const isDirty = computed(() => isSystemSettingsDirty(settings.value, initialSettings.value))
-
-    /**
-     * 批次 C #10：应用主题收口（方案 A）——只读展示当前主题显示名，
-     * 数据来自 config:read('theme')（主进程 theme-config 真源）经既有
-     * IPC.THEME.GET_ALL_THEMES 通道映射 i18n 显示名；两个通道均为既有通道，
-     * 不新增 IPC。
-     *
-     * P2 剩余静默失败提示：读取失败此前只写日志（显示名停留在初始值，用户可能误读为
-     * 真实主题名）。现回退显示「未知」并置 fallback 标记，由外观页签渲染一行内联降级提示
-     * （非阻断；重新打开设置会再次读取，用户无需处理弹窗）。
-     */
-    const appThemeDisplay = ref('baize')
-    const appThemeDisplayFallback = ref(false)
-
-    async function loadThemeDisplay(): Promise<void> {
-        appThemeDisplayFallback.value = false
-        try {
-            const themeConfig = await window.api.config.read<AppThemeConfig>('theme')
-            const current = themeConfig?.currentTheme || 'baize'
-            const allThemes: unknown = await window.electron.ipcRenderer.invoke(
-                IPC.THEME.GET_ALL_THEMES
-            )
-            if (Array.isArray(allThemes)) {
-                const found = (allThemes as ThemeListItem[]).find((item) => item?.type === current)
-                const styles = found?.styles
-                if (styles?.nameKey) {
-                    appThemeDisplay.value = t(styles.nameKey)
-                    return
-                }
-                if (typeof styles?.name === 'string' && styles.name) {
-                    appThemeDisplay.value = styles.name
-                    return
-                }
-            }
-            appThemeDisplay.value = current
-        } catch (error) {
-            logger.error('读取当前主题显示名失败:', error)
-            appThemeDisplay.value = t('common.unknown')
-            appThemeDisplayFallback.value = true
-        }
-    }
 
     // ARC-04：打开对话框时从主进程 systemSetting.json 读取当前值
     // （config:read('system') 已由 config-manager 路由到主进程 store），
@@ -123,8 +76,6 @@ export function useSystemSettingForm(): SystemSettingForm {
         } catch (error) {
             logger.error('加载系统设置失败:', error)
         }
-        // 批次 C #10：应用主题只读显示——读取当前主题显示名（独立 try/catch，失败不影响设置加载）
-        await loadThemeDisplay()
     }
 
     async function saveSettings(): Promise<SystemDialogSettings | null> {
@@ -172,8 +123,6 @@ export function useSystemSettingForm(): SystemSettingForm {
 
     return {
         settings,
-        appThemeDisplay,
-        appThemeDisplayFallback,
         isDirty,
         loadSettings,
         saveSettings,

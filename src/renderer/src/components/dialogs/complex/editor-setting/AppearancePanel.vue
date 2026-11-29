@@ -9,6 +9,31 @@
             </p>
         </div>
 
+        <!-- 1.5.7 设置菜单分类重组（方案 B）：编辑器主题（Monaco 配色）统一在
+             「外观与主题」对话框的「编辑器主题」页签设置；本页签提供跳转按钮，
+             避免两处主题入口造成配置分散。 -->
+        <div class="settings-group">
+            <div class="group-title">
+                <span class="group-title-text">{{
+                    t('dialogRenderer.editorSetting.labelEditorTheme')
+                }}</span>
+                <InfoTip :text="t('dialogRenderer.editorSetting.hintEditorThemeManaged')" />
+            </div>
+            <div class="setting-row">
+                <label class="setting-label">{{
+                    t('dialogRenderer.editorSetting.labelEditorTheme')
+                }}</label>
+                <button
+                    type="button"
+                    class="appearance-entry-btn"
+                    data-testid="open-appearance-theme"
+                    @click="emit('open-appearance-theme')"
+                >
+                    {{ t('dialogRenderer.editorSetting.labelOpenAppearanceTheme') }}
+                </button>
+            </div>
+        </div>
+
         <div class="settings-group">
             <div class="group-title">
                 {{ t('dialogRenderer.editorSetting.groupCursor') }}
@@ -86,12 +111,15 @@
  * 契约：props.settings 为壳层共享草稿（只读），字段修改经 emit('update', 补丁) 上报。
  */
 import { t } from '../../../../common/i18n'
+import InfoTip from '../../../common/InfoTip.vue'
 import type { EditorDialogSettings } from './model'
 import { usePanelFields } from './panel-model'
 
 const props = defineProps<{ settings: EditorDialogSettings }>()
 const emit = defineEmits<{
     (e: 'update', patch: Partial<EditorDialogSettings>): void
+    /** 1.5.7：请求壳层关闭本对话框并打开「外观与主题」的「编辑器主题」页签 */
+    (e: 'open-appearance-theme'): void
 }>()
 
 const field = usePanelFields(
@@ -106,6 +134,34 @@ const lineHeight = field('lineHeight')
 </script>
 
 <style scoped>
-/* 公共样式（面板标题/分组/行/输入控件）见 settings-panel.css；本页签无专有样式。 */
+/* 公共样式（面板标题/分组/行/输入控件）见 settings-panel.css；本页签专有样式如下。 */
 @import './settings-panel.css';
+
+/* 1.5.7 设置菜单分类重组：分组标题同行展示解释性 ⓘ（与设置类对话框口径一致） */
+.group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.group-title-text {
+    min-width: 0;
+}
+
+/* 1.5.7：打开「外观与主题 → 编辑器主题」的跳转按钮（次要操作按钮视觉） */
+.appearance-entry-btn {
+    padding: 8px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.appearance-entry-btn:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
 </style>

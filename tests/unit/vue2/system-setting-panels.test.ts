@@ -1,19 +1,21 @@
 // @vitest-environment jsdom
 /**
- * 设置页拆分 P0 —— 6 个页签 panel 的 props/emit 契约 + useSystemSettingForm composable 单测
+ * 设置页拆分 P0 —— 页签 panel 的 props/emit 契约 + useSystemSettingForm composable 单测
  *
  * 覆盖点：
- * 1. GeneralPanel / FilePanel / AppearancePanel / FeaturesPanel / WritingPanel / BackupPanel：
+ * 1. GeneralPanel / FilePanel / FeaturesPanel / WritingPanel / BackupPanel：
  *    - props.settings 只读渲染（字段值与显隐）；
  *    - 字段修改 emit('update', 补丁)，不在子组件内部改 props；
- *    - 面板级副作用：文件页签的目录选择 / 自动保存 IPC，外观页签的 open-theme-setting，
- *      备份页签的备份/恢复配置通道与 reload 事件；
+ *    - 面板级副作用：文件页签的目录选择 / 自动保存 IPC，备份页签的备份/恢复配置通道与 reload 事件；
  *    - 1.5.6 UI 简洁化：解释「为什么/是什么」的文案收进 ⓘ（InfoTip），不在界面常显；
  *      面板顶部用途描述与错误/状态提示按用户补充要求保留常显；
  * 2. useSystemSettingForm：
- *    - loadSettings：读取 system → 合并/语言归一化 → 记录初始值 + 主题显示名；
+ *    - loadSettings：读取 system → 合并/语言归一化 → 记录初始值；
  *    - isDirty / resetSettings：脏标记与取消恢复；
  *    - saveSettings：写 system、返回快照、fire-and-forget；界面范围外值只 warn 不阻断不改值。
+ *
+ * 1.5.7 设置菜单分类重组（方案 B）：系统设置「外观设置」页签迁出为独立「外观与主题」
+ * 对话框（AppearancePanel 已删除），其控件/预览/保存语义见 `complex-dialogs.test.ts`。
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
@@ -21,7 +23,6 @@ import { defineComponent, h, ref } from 'vue'
 
 import GeneralPanel from '@renderer/components/dialogs/complex/system-setting/GeneralPanel.vue'
 import FilePanel from '@renderer/components/dialogs/complex/system-setting/FilePanel.vue'
-import AppearancePanel from '@renderer/components/dialogs/complex/system-setting/AppearancePanel.vue'
 import FeaturesPanel from '@renderer/components/dialogs/complex/system-setting/FeaturesPanel.vue'
 import WritingPanel from '@renderer/components/dialogs/complex/system-setting/WritingPanel.vue'
 import BackupPanel from '@renderer/components/dialogs/complex/system-setting/BackupPanel.vue'
@@ -297,108 +298,15 @@ describe('FilePanel（文件设置页签）', () => {
     })
 })
 
-describe('AppearancePanel（外观设置页签）', () => {
-    it('只读展示主题名，emit 字段补丁与 open-theme-setting 事件', async () => {
-        const wrapper = mount(AppearancePanel, {
-            props: { settings: draft({ fontFamily: 'Arial' }), themeDisplay: '深邃夜空' }
-        })
-
-        expect(wrapper.find('.theme-current-name').text()).toBe('深邃夜空')
-        expect((wrapper.find('select.setting-select').element as HTMLSelectElement).value).toBe(
-            'Arial'
+describe('AppearancePanel 已迁出（1.5.7 设置菜单分类重组方案 B）', () => {
+    it('系统设置目录不再有 AppearancePanel（外观控件迁至「外观与主题」对话框）', async () => {
+        const fs = await import('node:fs')
+        const path = await import('node:path')
+        const panelPath = path.resolve(
+            __dirname,
+            '../../src/renderer/src/components/dialogs/complex/system-setting/AppearancePanel.vue'
         )
-
-        await wrapper.find('.setting-checkbox').setValue(true)
-        expect(wrapper.emitted('update')).toEqual([[{ useSystemTheme: true }]])
-
-        await wrapper.find('input[type="number"]').setValue('16')
-        expect(wrapper.emitted('update')![1]).toEqual([{ fontSize: 16 }])
-
-        await wrapper.find('select.setting-select').setValue('Microsoft YaHei')
-        expect(wrapper.emitted('update')![2]).toEqual([{ fontFamily: 'Microsoft YaHei' }])
-
-        await wrapper.find('.browse-btn').trigger('click')
-        expect(wrapper.emitted('open-theme-setting')).toHaveLength(1)
-    })
-
-    // 视觉升级（P0）：界面风格风格/密度/减少透明三项控件（数据真源默认 workbench + default）
-    it('界面风格/密度下拉与减少透明开关：渲染当前值并 emit 字段补丁', async () => {
-        const wrapper = mount(AppearancePanel, {
-            props: {
-                settings: draft({
-                    uiStyle: 'workbench',
-                    uiDensity: 'default',
-                    uiReduceTransparency: false
-                }),
-                themeDisplay: '白泽紫韵'
-            }
-        })
-
-        const styleSelect = wrapper.find('[data-testid="ui-style-select"]')
-        const densitySelect = wrapper.find('[data-testid="ui-density-select"]')
-        const reduceCheckbox = wrapper.find('[data-testid="ui-reduce-transparency"]')
-
-        // 4 风格 / 3 密度选项齐全（互斥单选）
-        expect(styleSelect.findAll('option').map((option) => option.attributes('value'))).toEqual([
-            'paper',
-            'glass',
-            'workbench',
-            'hybrid'
-        ])
-        expect(densitySelect.findAll('option').map((option) => option.attributes('value'))).toEqual(
-            ['compact', 'default', 'spacious']
-        )
-        expect((styleSelect.element as HTMLSelectElement).value).toBe('workbench')
-        expect((densitySelect.element as HTMLSelectElement).value).toBe('default')
-        expect((reduceCheckbox.element as HTMLInputElement).checked).toBe(false)
-
-        await styleSelect.setValue('glass')
-        expect(wrapper.emitted('update')![0]).toEqual([{ uiStyle: 'glass' }])
-
-        await densitySelect.setValue('compact')
-        expect(wrapper.emitted('update')![1]).toEqual([{ uiDensity: 'compact' }])
-
-        await reduceCheckbox.setValue(true)
-        expect(wrapper.emitted('update')![2]).toEqual([{ uiReduceTransparency: true }])
-    })
-
-    // 1.5.6 UI 简洁化：主题托管/跟随系统/界面风格与密度/减少透明的长解释改为 ⓘ 悬停提示。
-    it('外观解释文案收进 ⓘ，原分组说明段落不再常显', () => {
-        const wrapper = mount(AppearancePanel, {
-            props: { settings: draft(), themeDisplay: 'baize' }
-        })
-
-        const tipTexts = wrapper.findAllComponents(InfoTip).map((tip) => tip.props('text'))
-        expect(tipTexts).toEqual([
-            t('dialogRenderer.systemSetting.hintThemeManaged'),
-            t('dialogRenderer.systemSetting.hintUseSystemTheme'),
-            t('dialogRenderer.systemSetting.hintUiAppearance'),
-            t('dialogRenderer.systemSetting.hintReduceTransparency')
-        ])
-        expect(wrapper.find('.ui-style-hint').exists()).toBe(false)
-        expect(wrapper.text()).not.toContain(t('dialogRenderer.systemSetting.hintUiAppearance'))
-        expect(wrapper.text()).not.toContain(
-            t('dialogRenderer.systemSetting.hintReduceTransparency')
-        )
-        expect(wrapper.text()).not.toContain(t('dialogRenderer.systemSetting.hintUseSystemTheme'))
-        // 面板顶部用途描述与降级状态提示按用户补充要求保留常显
-        expect(wrapper.text()).toContain(t('dialogRenderer.systemSetting.panelAppearanceDesc'))
-    })
-
-    // P2 剩余静默失败提示（本批）：主题显示名读取失败时显示内联降级提示（非阻断）
-    it('themeDisplayFallback 为 true 时显示内联降级提示，默认不显示', () => {
-        const normal = mount(AppearancePanel, {
-            props: { settings: draft(), themeDisplay: 'baize' }
-        })
-        expect(normal.find('.theme-display-fallback-hint').exists()).toBe(false)
-
-        const fallback = mount(AppearancePanel, {
-            props: { settings: draft(), themeDisplay: '未知', themeDisplayFallback: true }
-        })
-        const hint = fallback.find('.theme-display-fallback-hint')
-        expect(hint.exists()).toBe(true)
-        expect(hint.text()).toBe(t('dialogRenderer.systemSetting.themeDisplayFallbackHint'))
-        expect(fallback.find('.theme-current-name').text()).toBe('未知')
+        expect(fs.existsSync(panelPath)).toBe(false)
     })
 })
 
@@ -551,26 +459,14 @@ describe('BackupPanel（备份与恢复页签）', () => {
 describe('useSystemSettingForm（共享表单 composable）', () => {
     let configWrite: ReturnType<typeof vi.fn>
     let configRead: ReturnType<typeof vi.fn>
-    let invoke: ReturnType<typeof vi.fn>
 
     beforeEach(() => {
         configWrite = vi.fn().mockResolvedValue(true)
         configRead = vi.fn().mockImplementation((name: string) => {
-            if (name === 'theme') return Promise.resolve({ currentTheme: 'dark' })
             if (name === 'backup') return Promise.resolve({ backups: [], latest: null })
             return Promise.resolve({ language: 'en-us', fontSize: 16 })
         })
-        invoke = vi
-            .fn()
-            .mockImplementation((channel: string) =>
-                Promise.resolve(
-                    channel === 'baize:theme:get-all'
-                        ? [{ type: 'dark', styles: { name: '深邃夜空' } }]
-                        : { ok: true }
-                )
-            )
         vi.stubGlobal('api', { config: { write: configWrite, read: configRead } })
-        vi.stubGlobal('electron', { ipcRenderer: { invoke } })
     })
 
     afterEach(() => {
@@ -592,7 +488,7 @@ describe('useSystemSettingForm（共享表单 composable）', () => {
         return form
     }
 
-    it('loadSettings：合并主进程值 + 语言归一化 + 刷新主题显示名，加载后不脏', async () => {
+    it('loadSettings：合并主进程值 + 语言归一化，加载后不脏', async () => {
         const form = mountForm()
         expect(form.settings.value.language).toBe('zh-CN')
         expect(form.isDirty.value).toBe(false)
@@ -601,7 +497,6 @@ describe('useSystemSettingForm（共享表单 composable）', () => {
 
         expect(form.settings.value.language).toBe('en-US')
         expect(form.settings.value.fontSize).toBe(16)
-        expect(form.appThemeDisplay.value).toBe('深邃夜空')
         // 加载后的值即初始值：未修改时不脏
         expect(form.isDirty.value).toBe(false)
 
@@ -619,38 +514,6 @@ describe('useSystemSettingForm（共享表单 composable）', () => {
         expect(form.settings.value.language).toBe('en-US')
         expect(form.settings.value.fontSize).toBe(16)
         expect(form.isDirty.value).toBe(false)
-    })
-
-    // P2 剩余静默失败提示（本批）：主题显示名读取失败此前只写日志、界面停留在初始值，
-    // 用户可能把「baize」误读为真实主题名。现在回退为「未知」并置 fallback 标记（外观页签
-    // 渲染内联提示），且不影响系统设置本身的加载。
-    it('loadSettings：主题显示名读取失败时回退「未知」并置降级标记（设置加载不受影响）', async () => {
-        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-        configRead.mockImplementation((name: string) => {
-            if (name === 'theme') return Promise.reject(new Error('主题配置不可读'))
-            if (name === 'backup') return Promise.resolve({ backups: [], latest: null })
-            return Promise.resolve({ language: 'en-us', fontSize: 16 })
-        })
-        const form = mountForm()
-        await form.loadSettings()
-
-        // 系统设置正常加载
-        expect(form.settings.value.language).toBe('en-US')
-        expect(form.settings.value.fontSize).toBe(16)
-        // 主题显示名降级 + 标记
-        expect(errorSpy).toHaveBeenCalledWith('读取当前主题显示名失败:', expect.any(Error))
-        expect(form.appThemeDisplay.value).toBe(t('common.unknown'))
-        expect(form.appThemeDisplayFallback.value).toBe(true)
-
-        // 重新打开（再次 loadSettings）成功时清除降级标记
-        configRead.mockImplementation((name: string) => {
-            if (name === 'theme') return Promise.resolve({ currentTheme: 'dark' })
-            if (name === 'backup') return Promise.resolve({ backups: [], latest: null })
-            return Promise.resolve({ language: 'zh-CN' })
-        })
-        await form.loadSettings()
-        expect(form.appThemeDisplay.value).toBe('深邃夜空')
-        expect(form.appThemeDisplayFallback.value).toBe(false)
     })
 
     it('saveSettings：await 写入 system 配置并返回快照；界面范围外值只 warn、不阻断、不改值', async () => {

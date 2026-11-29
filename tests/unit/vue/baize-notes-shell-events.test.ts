@@ -117,6 +117,8 @@ vi.mock('@renderer/components/dialogs', async () => {
         AiAssistantDialog: closeOnly('AiAssistantDialog'),
         // 1.5.7 菜单可配置化批次 C：菜单栏配置对话框（菜单「设置 → 菜单栏配置」驱动）
         MenuBarConfigDialog: closeOnly('MenuBarConfigDialog'),
+        // 1.5.7 设置菜单分类重组（方案 B）：关于对话框（菜单「设置 → 关于」驱动）
+        AboutDialog: closeOnly('AboutDialog'),
         MermaidEditDialog: makeStub('MermaidEditDialog', [
             { cls: 'stub-close', event: 'close' },
             { cls: 'stub-insert', event: 'insert', payload: '```mermaid\ngraph TD\n```' }
@@ -201,6 +203,12 @@ import {
     menuBarConfigDialogState,
     openMenuBarConfigDialogState
 } from '@renderer/components/dialogs/complex/menu-bar-config-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：关于对话框显隐为模块单例（菜单动作驱动、宿主只挂载）
+import {
+    aboutDialogState,
+    closeAboutDialogState,
+    openAboutDialogState
+} from '@renderer/components/dialogs/complex/about-dialog-state'
 import { IPC } from '../../../src/shared/ipc-channels'
 
 const invokeMock = vi.fn()
@@ -263,6 +271,7 @@ beforeEach(() => {
     store.clearMessageDialogRetry()
     closeAiAssistantDialogState()
     closeMenuBarConfigDialogState()
+    closeAboutDialogState()
 })
 
 afterEach(() => {
@@ -358,6 +367,18 @@ describe('BaiZeNotes 对话框 close 处理器', () => {
         await clickDialogButton('MenuBarConfigDialog', 'stub-close')
 
         expect(menuBarConfigDialogState.visible).toBe(false)
+    })
+
+    it('关于对话框 close 事件关闭模块单例显隐（1.5.7 设置菜单分类重组）', async () => {
+        await mountShell()
+        // 菜单动作只切模块单例状态；宿主据此渲染对话框
+        openAboutDialogState()
+        await flushPromises()
+        expect(dialogStub('AboutDialog').exists()).toBe(true)
+
+        await clickDialogButton('AboutDialog', 'stub-close')
+
+        expect(aboutDialogState.visible).toBe(false)
     })
 
     it('消息对话框关闭时清空残留的重试动作', async () => {

@@ -158,3 +158,92 @@
     border-color: var(--theme-accent-color);
     color: var(--theme-accent-color);
 }
+
+/* ============================================================================
+ * 1.5.7 设置菜单分类重组（方案 B）：外观与主题对话框新增页签的公共样式
+ *
+ * 「界面风格与密度」页签内容迁移自系统设置外观页签，「字体设置」页签新增界面字体分组；
+ * 两类页签共用「面板标题 + 分组卡片 + 单行设置项」结构。样式与 system-setting 的
+ * settings-panel.css 同一视觉口径（主题变量、8px 圆角、行内标签+控件），
+ * 因此迁移前后观感一致；本文件样式只作用于 theme-setting 目录下的 panel（scoped）。
+ * ========================================================================== */
+
+/* 面板标题区（用途描述常显，与设置类对话框一致） */
+.panel-header {
+    margin-bottom: 24px;
+}
+
+.panel-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-color);
+    margin: 0 0 8px;
+}
+
+.panel-header p {
+    font-size: 13px;
+    color: var(--secondary-text-color);
+    margin: 0;
+}
+
+/* 设置分组卡片 */
+.settings-group {
+    margin-bottom: 24px;
+    padding: 16px;
+    background: var(--card-bg);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+/* 分组标题（带底部分隔线；可同行跟解释性 ⓘ，间距 6px） */
+.group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-color);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.group-title-text {
+    min-width: 0;
+}
+
+/* 单行设置项：左标签 + 右控件 */
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.setting-row:last-child {
+    margin-bottom: 0;
+}
+
+/* 标签文字 + 解释性 ⓘ 同一行（图标与文字间距 6px） */
+.setting-label-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* 行内下拉框按内容宽度展示（覆盖字体页签的 100% 宽度规则） */
+.setting-row .setting-select {
+    width: auto;
+    min-width: 180px;
+    max-width: 260px;
+}
+
+/* 复选框（风格/密度/减少透明等开关） */
+.setting-checkbox {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--accent-color);
+}

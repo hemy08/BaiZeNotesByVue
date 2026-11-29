@@ -17,6 +17,11 @@ import type {
     ThemeListItem,
     ThemeStyles
 } from '../../../../../../shared/types'
+// 1.5.7 设置菜单分类重组（方案 B）：外观页签从「系统设置」迁入本对话框后，
+// 界面风格/密度/透明/系统字体字段仍写入 main 的 system 配置（同一持久化真源），
+// 默认值统一引用 shared 兜底常量（禁止在渲染层另写一份默认值）。
+import { SYSTEM_SETTING_FALLBACK } from '../../../../../../shared/constants/system-defaults'
+import type { UiDensity, UiStyle } from '../../../../../../shared/types/system'
 import { t } from '../../../../common/i18n'
 
 /** 左侧页签（顺序即展示顺序；id 与模板中的 activePanel 判定一一对应） */
@@ -24,14 +29,120 @@ export const THEME_SETTING_SIDEBAR_ITEMS = [
     { id: 'app-theme', nameKey: 'dialogRenderer.themeSetting.sidebarAppTheme', icon: '🎨' },
     { id: 'editor-theme', nameKey: 'dialogRenderer.themeSetting.sidebarEditorTheme', icon: '📝' },
     {
+        id: 'interface',
+        nameKey: 'dialogRenderer.themeSetting.sidebarInterface',
+        icon: '🧊'
+    },
+    {
         id: 'font-settings',
         nameKey: 'dialogRenderer.themeSetting.sidebarFontSettings',
         icon: '🔤'
     }
 ] as const
 
-/** 侧边栏页签 id（壳层 activePanel 的类型真源，与 3 个 panel 组件一一对应） */
+/** 侧边栏页签 id（壳层 activePanel 的类型真源，与 4 个 panel 组件一一对应） */
 export type ThemeSettingPanelId = (typeof THEME_SETTING_SIDEBAR_ITEMS)[number]['id']
+
+/**
+ * 外观与主题对话框中「非主题配置」的 system 配置字段子集
+ * （1.5.7 设置菜单分类重组：从系统设置外观页签迁移而来，仍写入 system 配置）。
+ *
+ * 字段真源：shared/types/system.ts 的 SystemSetting；默认值真源：
+ * shared/constants/system-defaults.ts 的 SYSTEM_SETTING_FALLBACK。
+ * 只提交这 6 个字段给 `config:write('system')`（主进程 saveSystemSetting 为浅合并，
+ * 不会覆盖其它系统设置）。
+ */
+export interface AppearanceSystemSettings {
+    /** 界面字体族（CSS font-family 值；主进程会做安全字符集校验） */
+    fontFamily: string
+    /** 界面字号（px） */
+    fontSize: number
+    /** 应用主题是否跟随系统深浅色（手动选主题会自动关闭） */
+    useSystemTheme: boolean
+    /** 界面风格（paper / glass / workbench / hybrid） */
+    uiStyle: UiStyle
+    /** 界面密度（compact / default / spacious） */
+    uiDensity: UiDensity
+    /** 减少透明效果 */
+    uiReduceTransparency: boolean
+}
+
+/** 外观与主题对话框提交给 system 配置的字段名（顺序即保存载荷顺序，便于测试断言） */
+export const APPEARANCE_SYSTEM_FIELDS = [
+    'fontFamily',
+    'fontSize',
+    'useSystemTheme',
+    'uiStyle',
+    'uiDensity',
+    'uiReduceTransparency'
+] as const satisfies readonly (keyof AppearanceSystemSettings)[]
+
+/** 初始 system 外观字段（也用于取消回滚）：默认值统一引用 shared 兜底常量 */
+export function createDefaultAppearanceSystemSettings(): AppearanceSystemSettings {
+    return {
+        fontFamily: SYSTEM_SETTING_FALLBACK.fontFamily,
+        fontSize: SYSTEM_SETTING_FALLBACK.fontSize,
+        useSystemTheme: SYSTEM_SETTING_FALLBACK.useSystemTheme,
+        uiStyle: SYSTEM_SETTING_FALLBACK.uiStyle,
+        uiDensity: SYSTEM_SETTING_FALLBACK.uiDensity,
+        uiReduceTransparency: SYSTEM_SETTING_FALLBACK.uiReduceTransparency
+    }
+}
+
+/** 只把「已定义且运行时类型一致」的 system 配置字段合并进外观草稿（纯函数，返回新对象） */
+export function mergeStoredAppearanceSettings(
+    current: AppearanceSystemSettings,
+    stored: unknown
+): AppearanceSystemSettings {
+    const merged: AppearanceSystemSettings = { ...current }
+    if (!stored || typeof stored !== 'object') {
+        return merged
+    }
+    const source = stored as Record<string, unknown>
+    for (const key of APPEARANCE_SYSTEM_FIELDS) {
+        const value = source[key]
+        if (value !== undefined && typeof value === typeof merged[key]) {
+            ;(merged as unknown as Record<string, unknown>)[key] = value
+        }
+    }
+    return merged
+}
+
+/** 外观草稿是否偏离打开时的初始值（纯函数；保存/取消语义的契约锚点） */
+export function isAppearanceSettingsDirty(
+    current: AppearanceSystemSettings,
+    initial: AppearanceSystemSettings
+): boolean {
+    return APPEARANCE_SYSTEM_FIELDS.some((key) => !Object.is(current[key], initial[key]))
+}
+
+/** 从外观草稿提取写入 system 配置的载荷（只含外观字段，主进程做浅合并） */
+export function pickAppearanceSystemPayload(
+    settings: AppearanceSystemSettings
+): AppearanceSystemSettings {
+    const payload: AppearanceSystemSettings = { ...settings }
+    return payload
+}
+
+/**
+ * 界面字体下拉选项（默认项为系统默认字体栈，与主进程 systemSettingDefaults 一致）。
+ * 字体族名为技术专名（Segoe UI / Arial / 微软雅黑 / 苹方），可直接展示；
+ * 中英称呼需要本地化的两项走 labelKey，其余技术名保留原文（与 helpAbout 的技术栈标签同口径）。
+ */
+export const SYSTEM_FONT_OPTIONS: ReadonlyArray<{
+    value: string
+    labelKey?: string
+    label?: string
+}> = [
+    {
+        value: SYSTEM_SETTING_FALLBACK.fontFamily,
+        labelKey: 'dialogRenderer.themeSetting.systemFontDefault'
+    },
+    { value: 'Microsoft YaHei', labelKey: 'dialogRenderer.systemSetting.fontMicrosoftYaHei' },
+    { value: 'PingFang SC', labelKey: 'dialogRenderer.systemSetting.fontPingFang' },
+    { value: 'Segoe UI', label: 'Segoe UI' },
+    { value: 'Arial', label: 'Arial' }
+]
 
 /** 应用主题分组（THEME_GROUPS 生成：组标题 i18n key + 组内主题列表） */
 export interface ThemeCategory {

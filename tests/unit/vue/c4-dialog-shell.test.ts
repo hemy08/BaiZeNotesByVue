@@ -150,13 +150,14 @@ const SHELL_CASES: ShellCase[] = [
     },
     {
         // 迁移前：40px 标题栏 / 14px 500 标题 / rounded 16px 关闭按钮 / 900×600（可 resize）
+        // 1.5.7 设置菜单分类重组（方案 B）：原「主题设置」扩展合并为「外观与主题」
         name: 'ThemeSettingDialog',
         component: ThemeSettingDialog,
         titleBarClass: 'title-bar--regular',
         closeButtonClass: 'close-btn--rounded',
         width: '900px',
         height: '600px',
-        titleText: '主题设置',
+        titleText: '外观与主题',
         titleBarStyleIncludes: ['flex-shrink: 0'],
         footerStyleIncludes: ['padding: 15px 24px', 'gap: 12px', 'flex-shrink: 0']
     },

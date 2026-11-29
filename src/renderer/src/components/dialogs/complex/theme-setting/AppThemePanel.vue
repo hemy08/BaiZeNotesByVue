@@ -1,5 +1,27 @@
 <template>
     <div class="panel">
+        <!-- 1.5.7 设置菜单分类重组（方案 B）：应用主题收口到本对话框后，
+             原系统设置外观页签的「使用系统主题」开关随应用主题一起迁移到本页签顶部。
+             语义（批次 B #7）：开启后应用主题跟随系统深浅色自动切换；手动选择下方主题
+             会自动关闭本开关（主进程写 theme 配置时的既有互斥逻辑）。
+             开关值由壳层外观草稿持有，保存时随 system 配置写入；取消回滚。 -->
+        <div class="app-theme-toolbar">
+            <label class="app-theme-toggle">
+                <input
+                    class="app-theme-toggle-input"
+                    type="checkbox"
+                    data-testid="use-system-theme"
+                    :checked="useSystemTheme"
+                    @change="handleToggleUseSystemTheme"
+                />
+                <span class="app-theme-toggle-label">
+                    {{ t('dialogRenderer.systemSetting.labelUseSystemTheme') }}
+                </span>
+            </label>
+            <!-- 1.5.6 UI 简洁化：跟随系统与手动选主题互斥的语义说明 → ⓘ 悬停提示 -->
+            <InfoTip :text="t('dialogRenderer.systemSetting.hintUseSystemTheme')" />
+        </div>
+
         <!-- P2 功能错误处理修复：主题列表加载失败不再显示空白面板——显示错误文案与「重试」
              按钮（重试由壳层重新调用 loadThemes）；加载中显示加载态；加载成功但列表为空时
              显示可重试的空态提示。 -->
@@ -59,6 +81,7 @@
  */
 import { computed } from 'vue'
 import { t } from '../../../../common/i18n'
+import InfoTip from '../../../common/InfoTip.vue'
 import ThemePreviewCard from './ThemePreviewCard.vue'
 import {
     getThemeColorDots,
@@ -81,20 +104,61 @@ const props = withDefaults(
         loading?: boolean
         /** 加载失败文案（可选，默认空串 = 无错误；非空时显示错误态 + 重试） */
         errorMessage?: string
+        /** 是否跟随系统主题（原系统设置外观页签开关；可选，默认 false） */
+        useSystemTheme?: boolean
     }>(),
-    { loading: false, errorMessage: '' }
+    { loading: false, errorMessage: '', useSystemTheme: false }
 )
 
 const emit = defineEmits<{
     (e: 'select', themeType: string): void
     (e: 'retry'): void
+    (e: 'toggle-use-system-theme', value: boolean): void
 }>()
 
 /** 加载成功但 3 个分组均无主题（主进程返回空列表/全部为未知主题）→ 空态提示 */
 const isEmpty = computed(() => props.categories.every((category) => category.themes.length === 0))
+
+/** 跟随系统主题开关：只上报新值，草稿由壳层唯一持有（与编辑器主题开关同口径） */
+function handleToggleUseSystemTheme(event: Event): void {
+    const target = event.target as HTMLInputElement | null
+    emit('toggle-use-system-theme', Boolean(target?.checked))
+}
 </script>
 
 <style scoped>
 /* 页签容器/分组/网格公共样式见 settings-panel.css；卡片样式见 ThemePreviewCard.vue。 */
 @import './settings-panel.css';
+
+/* 1.5.7 设置菜单分类重组：「使用系统主题」开关区（迁移自系统设置外观页签），
+   与编辑器主题页签的开关区同一视觉口径（边框 + 卡片底 + 单行 label + ⓘ）。 */
+.app-theme-toolbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--theme-border-color);
+    border-radius: 8px;
+    background: var(--theme-card-background);
+}
+
+.app-theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--theme-text-color);
+}
+
+.app-theme-toggle-input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--theme-accent-color);
+}
 </style>

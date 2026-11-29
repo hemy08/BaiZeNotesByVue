@@ -86,6 +86,13 @@ import {
     closeMenuBarConfigDialogState,
     menuBarConfigDialogState
 } from '../../src/renderer/src/components/dialogs/complex/menu-bar-config-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：关于对话框显隐模块单例 + 外观与主题动作 id
+import {
+    ABOUT_DIALOG_MENU_ACTION,
+    aboutDialogState,
+    closeAboutDialogState
+} from '../../src/renderer/src/components/dialogs/complex/about-dialog-state'
+import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/theme-setting/appearance-theme-dialog-state'
 import { translate } from '../../src/shared/i18n'
 import * as Templates from '@renderer/common/templates'
 
@@ -118,6 +125,8 @@ beforeEach(() => {
     closeAiAssistantDialogState()
     // 1.5.7 菜单可配置化批次 C：菜单栏配置对话框显隐复位
     closeMenuBarConfigDialogState()
+    // 1.5.7 设置菜单分类重组（方案 B）：关于对话框显隐复位
+    closeAboutDialogState()
     vi.stubGlobal('window', {
         electron: { ipcRenderer: { send: ipcSend, invoke: ipcInvoke } },
         api: { file: { recentList: vi.fn(), openRecent: openRecentMock } },
@@ -974,6 +983,53 @@ describe('HandleMenuAction', () => {
             walk(menuMap.value)
             expect(actions).toEqual([MENU_BAR_CONFIG_DIALOG_MENU_ACTION])
             expect(MENU_BAR_CONFIG_DIALOG_MENU_ACTION).toBe('baize:menu:setting:menu-bar-config')
+        })
+    })
+
+    // 1.5.7 设置菜单分类重组（方案 B）：设置 → 关于（纯渲染层独立对话框）
+    describe('About action (1.5.7 plan B)', () => {
+        it('精确拦截：只切渲染层对话框状态，不转发 MENU.ACTION、不弹其它对话框', () => {
+            closeAboutDialogState()
+            HandleMenuAction(ABOUT_DIALOG_MENU_ACTION)
+            expect(aboutDialogState.visible).toBe(true)
+            // 纯渲染层对话框：不转发主进程、不打开 useConfigStore 对话框、不 emit 事件
+            expect(ipcSend).not.toHaveBeenCalled()
+            expect(showDialogMock).not.toHaveBeenCalled()
+            expect(emitMock).not.toHaveBeenCalled()
+            // 关闭后可再次打开（幂等切显隐）
+            closeAboutDialogState()
+            expect(aboutDialogState.visible).toBe(false)
+            HandleMenuAction(ABOUT_DIALOG_MENU_ACTION)
+            expect(aboutDialogState.visible).toBe(true)
+            closeAboutDialogState()
+        })
+
+        it('menu-config 声明的关于动作与拦截常量一致（菜单树 ↔ 动作分发单真源）', () => {
+            const actions: string[] = []
+            const walk = (items: unknown[]): void => {
+                for (const item of items as Array<{ menuAction?: string; submenu?: unknown[] }>) {
+                    if (item.menuAction === ABOUT_DIALOG_MENU_ACTION) {
+                        actions.push(item.menuAction)
+                    }
+                    if (item.submenu) {
+                        walk(item.submenu)
+                    }
+                }
+            }
+            walk(menuMap.value)
+            expect(actions).toEqual([ABOUT_DIALOG_MENU_ACTION])
+            expect(ABOUT_DIALOG_MENU_ACTION).toBe('baize:menu:setting:about')
+        })
+    })
+
+    // 1.5.7 设置菜单分类重组（方案 B）：外观与主题动作 id 沿用历史主题设置动作，
+    // 仍走既有 configStore.showDialog('themeSettings') 链路（不新增 IPC、不新增对话框契约键）。
+    describe('Appearance & theme action (1.5.7 plan B)', () => {
+        it('动作 id 与历史主题设置动作兼容，仍打开 themeSettings 对话框', () => {
+            expect(APPEARANCE_THEME_DIALOG_MENU_ACTION).toBe('baize:menu:setting:theme')
+            HandleMenuAction(APPEARANCE_THEME_DIALOG_MENU_ACTION)
+            expect(showDialogMock).toHaveBeenCalledWith('themeSettings')
+            expect(ipcSend).not.toHaveBeenCalled()
         })
     })
 })

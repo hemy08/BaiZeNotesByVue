@@ -109,6 +109,15 @@
             :visible="menuBarConfigDialogState.visible"
             @close="closeMenuBarConfigDialogState"
         />
+        <!--
+            1.5.7 设置菜单分类重组（方案 B）：关于对话框（菜单「设置 → 关于」入口）。
+            显隐真源为 dialogs/complex/about-dialog-state.ts 的模块单例
+            （纯渲染层对话框，主进程不参与；版本信息经既有 SYSTEM.APP_VERSION 通道读取）。
+        -->
+        <BaiZeDialogs.AboutDialog
+            :visible="aboutDialogState.visible"
+            @close="closeAboutDialogState"
+        />
         <BaiZeDialogs.MermaidEditDialog
             :visible="configStore.dialogs.mermaidEdit.visible"
             @close="configStore.hideDialog('mermaidEdit')"
@@ -257,6 +266,8 @@ import {
     closeMenuBarConfigDialogState,
     menuBarConfigDialogState
 } from './dialogs/complex/menu-bar-config-dialog-state'
+// 1.5.7 设置菜单分类重组（方案 B）：关于对话框显隐（同上，纯渲染层模块单例）
+import { aboutDialogState, closeAboutDialogState } from './dialogs/complex/about-dialog-state'
 // 2026-11-20（关闭确认应用内对话框）：主界面常驻的关闭确认宿主（监听主进程请求 + 展示确认框）
 import UnsavedCloseConfirmHost from './dialogs/UnsavedCloseConfirmHost.vue'
 // 2026-11-21（应用内消息/确认对话框通用服务）：通用消息框宿主（OPEN_EXE / 大文件 / 更新提示）
@@ -614,6 +625,9 @@ onBeforeUnmount(() => {
     cleanupWindowEvents()
     // 主界面卸载时收起 AI 助手对话框，避免模块级显隐状态残留到下一次挂载
     closeAiAssistantDialogState()
+    // 主界面卸载时收起菜单栏配置 / 关于对话框（同一模块单例显隐模式）
+    closeMenuBarConfigDialogState()
+    closeAboutDialogState()
     // 主界面卸载时复位轻量 Toast（清空队列 + 回收自动消失定时器），避免残留到下一次挂载
     dismissAllToasts()
 })

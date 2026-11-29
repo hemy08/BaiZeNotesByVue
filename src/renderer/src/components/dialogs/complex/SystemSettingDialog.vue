@@ -3,10 +3,11 @@
         C-3 迁移：regular + rounded + 900×650；标题 16px/600、关闭按钮 18px + Electron no-drag、
         底栏 15px 24px / gap 12px、标题栏与底栏 flex-shrink:0、容器固定高 650px，均由下方
         属性 / 内联样式常量等价承载（与迁移前 BaseDialog 外壳逐条对应，见各常量注释）。
-        设置页拆分 P0：本组件为壳层（侧边栏 + 6 个 panel + 保存/取消）；共享草稿/加载/保存/
+        设置页拆分 P0：本组件为壳层（侧边栏 + 5 个 panel + 保存/取消）；共享草稿/加载/保存/
         取消/脏标记/校验见 system-setting/useSystemSettingForm.ts，页签见同目录 *Panel.vue。
-        1.5.7 体验微调（用户反馈 2026-11-28）：原第 7 页签「AI 助手」已迁出为独立对话框
-        （菜单「设置 → AI 助手」，见 ../AiAssistantDialog.vue），本对话框恢复 6 页签。
+        1.5.7 设置菜单分类重组（方案 B，用户确认）：原第 7 页签「AI 助手」迁出为独立对话框
+        （菜单「设置 → AI 设置」），原「外观设置」页签迁出为独立「外观与主题」对话框
+        （菜单「设置 → 外观与主题」），本对话框收敛为 5 页签。
     -->
     <BaseDialog
         :visible="visible"
@@ -44,14 +45,6 @@
                     v-show="activePanel === 'file'"
                     :settings="settings"
                     @update="updateSettings"
-                />
-                <AppearancePanel
-                    v-show="activePanel === 'appearance'"
-                    :settings="settings"
-                    :theme-display="appThemeDisplay"
-                    :theme-display-fallback="appThemeDisplayFallback"
-                    @update="updateSettings"
-                    @open-theme-setting="handleOpenThemeSetting"
                 />
                 <FeaturesPanel
                     v-show="activePanel === 'features'"
@@ -98,24 +91,23 @@
 /**
  * 系统设置对话框 —— 壳层（设置页拆分 P0）
  *
- * 职责：BaseDialog 外壳覆盖 + 左侧页签切换（activePanel 状态保留在壳层）+ 6 个 panel
+ * 职责：BaseDialog 外壳覆盖 + 左侧页签切换（activePanel 状态保留在壳层）+ 5 个 panel
  * 的组合 + 底栏保存/取消编排。
  *
  * 对外契约不变：props `visible`；emits `close` / `apply(settings)`（与拆分前一致）。
  * 共享草稿 / 打开时加载 / 应用写配置 / 取消恢复 / 脏标记 / 保存前诊断校验统一由
  * `./system-setting/useSystemSettingForm` 承担；各页签各自只读 props + emit 字段补丁。
  *
- * 1.5.7 体验微调（用户反馈 2026-11-28）：原第 7 页签「AI 助手」（AiAssistantPanel）已迁出
- * 为独立对话框（菜单「设置 → AI 助手」→ ../AiAssistantDialog.vue）；面板组件仍保留在
- * system-setting/ 目录并被新对话框复用，本对话框恢复 6 页签、不再加载 AI/MCP 面板代码。
+ * 1.5.7 设置菜单分类重组（方案 B，用户确认）：
+ * - 原第 7 页签「AI 助手」已于 1.5.7 体验微调迁出为独立对话框（菜单「设置 → AI 设置」）；
+ * - 原「外观设置」页签迁出为独立「外观与主题」对话框（应用主题 / 编辑器主题 /
+ *   界面风格与密度 / 字体）；因此本对话框不再挂载 AppearancePanel、不再读取主题显示名，
+ *   也移除了「打开主题设置」事件（外观字段的唯一编辑入口是外观与主题对话框）。
  */
 import { ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
-// 批次 C #10：「打开主题设置」复用菜单动作同款调用链（menu-actions.ts 的
-// configStore.showDialog('themeSettings')），不新增 IPC 通道
-import { getConfigStore } from '../../../common/useConfigStore'
 import {
     SYSTEM_SETTING_SIDEBAR_ITEMS,
     type SystemDialogSettings,
@@ -124,7 +116,6 @@ import {
 import { useSystemSettingForm } from './system-setting/useSystemSettingForm'
 import GeneralPanel from './system-setting/GeneralPanel.vue'
 import FilePanel from './system-setting/FilePanel.vue'
-import AppearancePanel from './system-setting/AppearancePanel.vue'
 import FeaturesPanel from './system-setting/FeaturesPanel.vue'
 import WritingPanel from './system-setting/WritingPanel.vue'
 import BackupPanel from './system-setting/BackupPanel.vue'
@@ -172,15 +163,8 @@ const sidebarItems = SYSTEM_SETTING_SIDEBAR_ITEMS
 /** P2 功能错误处理修复：保存中标志（防重复提交；保存失败时对话框保持打开） */
 const isSaving = ref(false)
 
-/** 共享草稿状态 / 加载 / 保存 / 取消 / 脏标记 / 校验（4 页签共用唯一一份草稿） */
-const {
-    settings,
-    appThemeDisplay,
-    appThemeDisplayFallback,
-    loadSettings,
-    saveSettings,
-    resetSettings
-} = useSystemSettingForm()
+/** 共享草稿状态 / 加载 / 保存 / 取消 / 脏标记 / 校验（5 页签共用唯一一份草稿） */
+const { settings, loadSettings, saveSettings, resetSettings } = useSystemSettingForm()
 
 // ARC-04 + 首开回填修复：打开时读取主进程配置。
 // 1) 对话框由 lazyDialog 包装，**首次打开时才挂载**，挂载时 visible 已经是 true：
@@ -200,12 +184,6 @@ watch(
 /** panel → 共享草稿：浅合并字段补丁（唯一写入口，保证 4 个页签共享同一份草稿） */
 function updateSettings(patch: Partial<SystemDialogSettings>): void {
     settings.value = { ...settings.value, ...patch }
-}
-
-/** 批次 C #10：先关闭本对话框（避免两个模态叠加），再经既有菜单动作同款调用链打开主题设置 */
-function handleOpenThemeSetting(): void {
-    emit('close')
-    getConfigStore().showDialog('themeSettings')
 }
 
 /** 备份页签「从备份恢复」成功后请求重新加载（等价于拆分前 handleRestore 内的 loadSettings） */

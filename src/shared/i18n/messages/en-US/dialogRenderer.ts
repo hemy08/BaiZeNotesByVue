@@ -178,6 +178,12 @@ const dialogRenderer = {
         panelBasicDesc: 'Basic editor options',
         panelAppearanceTitle: 'Appearance settings',
         panelAppearanceDesc: 'Editor visual options',
+        // 1.5.7 Settings menu reorganization (plan B): the editor theme (Monaco colors) entry
+        // now jumps to the Appearance & Theme -> Editor theme tab, avoiding two theme entries.
+        labelEditorTheme: 'Editor theme',
+        hintEditorThemeManaged:
+            'The editor theme (Monaco colors) is configured in Appearance & Theme -> Editor theme; this tab keeps the cursor and editor font size options',
+        labelOpenAppearanceTheme: 'Open Appearance & Theme',
         panelMarkdownTitle: 'Markdown settings',
         panelMarkdownDesc: 'Markdown-specific options',
         panelAdvancedTitle: 'Advanced settings',
@@ -486,7 +492,10 @@ const dialogRenderer = {
     // tab; now a standalone dialog opened from Settings -> AI Assistant
     // (../AiAssistantDialog.vue reuses the same panel).
     aiAssistant: {
-        title: 'AI Assistant',
+        // 1.5.7 Settings menu reorganization (plan B): the menu entry and the configuration
+        // dialog title are unified as "AI Settings"; the panel title and component name
+        // keep "AI assistant" (feature unchanged, only the entry copy was consolidated).
+        title: 'AI Settings',
         panelTitle: 'AI assistant',
         panelDesc:
             'Manage AI models and the MCP server in one place: add multiple models (local Ollama / LM Studio or remote OpenAI-compatible APIs) and let external agents read the current workspace over MCP. Changes are saved independently and take effect immediately.',
@@ -680,10 +689,29 @@ const dialogRenderer = {
         apiSecurityTitle: 'Keys and privacy'
     },
     themeSetting: {
-        title: 'Theme settings',
+        // 1.5.7 Settings menu reorganization (plan B): the former Theme Settings dialog is
+        // extended into "Appearance & Theme" - app theme / editor theme / interface style &
+        // density (migrated from the system-settings appearance tab) / fonts in one dialog.
+        title: 'Appearance & Theme',
         sidebarAppTheme: 'App theme',
         sidebarEditorTheme: 'Editor theme',
+        sidebarInterface: 'Style & density',
         sidebarFontSettings: 'Font settings',
+        // Interface style & density tab (data is still persisted through the system config,
+        // same save path as the system settings dialog)
+        panelInterfaceTitle: 'Interface style & density',
+        panelInterfaceDesc:
+            'Adjust the app shell material, information density and transparency. Changes take effect immediately after saving (orthogonal to the theme).',
+        panelFontTitle: 'Font settings',
+        panelFontDesc:
+            'Set the interface font (system config, applied after saving) and the editor/preview fonts (this session only).',
+        groupUiFont: 'Interface font',
+        groupEditorFont: 'Editor and preview fonts',
+        // Default system font stack (main-process systemSettingDefaults source; restores the
+        // default interface font when selected)
+        systemFontDefault: 'System default font',
+        // Editor/preview font size (kept distinct from the interface font size)
+        labelEditorFontSize: 'Editor font size',
         // 2026-11-28 fix for the "editor theme setting has no effect" report: independent
         // editor-theme switch plus the two semantics (off = follow the app theme colors,
         // on = use the Monaco theme selected below).
@@ -716,6 +744,23 @@ const dialogRenderer = {
         editorThemeApplyFailedTitle: 'Failed to load the editor theme',
         editorThemeApplyFailedMessage:
             'Could not load editor theme "{theme}"; the editor fell back to the default theme (the app theme is unaffected). You can retry.'
+    },
+    // 1.5.7 Settings menu reorganization (plan B): new standalone "Settings -> About"
+    // dialog (version / runtime / project home / updates / open-source license).
+    about: {
+        title: 'About BaiZe Notes',
+        appName: 'BaiZe Notes',
+        versionLabel: 'Version',
+        runtimeTitle: 'Runtime',
+        licenseTitle: 'Open-source license',
+        licenseCopyright: 'Copyright © 2026 hemy08',
+        projectDescription: 'A Markdown note-taking app built with Electron + Vue 3',
+        projectHome: 'Project home',
+        checkUpdates: 'Check for updates',
+        viewLicense: 'View license',
+        versionUnavailable: 'Could not read the version info. Please restart the app and retry.',
+        licenseText:
+            'Released under the MIT License: free to use, modify and distribute while keeping the copyright and license notice.'
     },
     helpAbout: {
         windowTitle: 'About BaiZe Notes',

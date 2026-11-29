@@ -20,7 +20,7 @@
  *
  * ## 覆盖矩阵（真实截图，非合成）
  * - 主窗口（菜单栏 + 工作区 + 状态栏）× 4 风格 × 3 密度 = 12；
- * - 对话框（设置 → 主题设置）× 4 风格 = 4；密度 × 3（workbench）= 3；
+ * - 对话框（设置 → 外观与主题）× 4 风格 = 4；密度 × 3（workbench）= 3；
  * - 命令面板（编辑 → 命令面板）× 4 风格 = 4；密度 × 3 = 3；
  * - 表格编辑器（工具 → Markdown表格，非模态工具窗）× 4 风格 = 4；密度 × 3（workbench）= 3；
  *   外观（风格/密度）经「系统设置写入 → 主进程 SYSTEM_SETTING_UPDATE 广播 →
@@ -267,11 +267,11 @@ async function capture(
     shots.push({ name, file, ...meta, sha256, baselineMatch })
 }
 
-/** 打开主题设置对话框（与 theme-first-open.spec.ts 同口径） */
+/** 打开外观与主题对话框（与 theme-first-open.spec.ts 同口径） */
 async function openThemeSettingDialog(page: Page): Promise<void> {
-    await openMenuSubmenu(page, '设置', '主题设置')
+    await openMenuSubmenu(page, '设置', '外观与主题')
     await expect(
-        page.locator('.dialog-overlay .dialog-container').filter({ hasText: '主题设置' }).first()
+        page.locator('.dialog-overlay .dialog-container').filter({ hasText: '外观与主题' }).first()
     ).toBeVisible({ timeout: 15_000 })
 }
 
@@ -357,7 +357,7 @@ async function openSampleDocument(page: Page, profile: TempProfile): Promise<voi
 
 /** 对话框 / 命令面板 / 表格工具窗区域截图 */
 async function captureComponentRegions(page: Page, testInfo: TestInfo): Promise<void> {
-    // 1) 对话框（设置 → 主题设置）：4 风格 + 3 密度（workbench）
+    // 1) 对话框（设置 → 外观与主题）：4 风格 + 3 密度（workbench）
     await applyAppearance(page, 'workbench', 'default')
     await openThemeSettingDialog(page)
     for (const style of STYLES) {
@@ -378,7 +378,7 @@ async function captureComponentRegions(page: Page, testInfo: TestInfo): Promise<
     }
     await closeTopDialog(page)
     await expect(
-        page.locator('.dialog-overlay .dialog-container').filter({ hasText: '主题设置' }).first()
+        page.locator('.dialog-overlay .dialog-container').filter({ hasText: '外观与主题' }).first()
     ).toBeHidden({ timeout: 10_000 })
 
     // 2) 命令面板（编辑 → 命令面板）：4 风格 + 3 密度
@@ -704,7 +704,7 @@ test.describe('视觉验收矩阵（真实截图软门禁）', () => {
             const { page } = launch
 
             // 管道自检：useTheme 启动后必须已写入 data-style / data-density（否则截图无意义）。
-            // 注意：useTheme 在渲染层初始化后异步应用（主题设置读盘 + 广播），就绪时机比
+            // 注意：useTheme 在渲染层初始化后异步应用（外观与主题读盘 + 广播），就绪时机比
             // #editor-container 挂载稍晚，因此这里用条件轮询而不是一次性读取（避免启动竞态误报）。
             await expect
                 .poll(

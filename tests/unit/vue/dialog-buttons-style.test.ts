@@ -112,6 +112,8 @@ const DIALOG_FILES = [
     'complex/EditorSettingDialog.vue',
     'complex/ThemeSettingDialog.vue',
     'complex/SystemSettingDialog.vue',
+    // 1.5.7 设置菜单分类重组（方案 B）：设置 → 关于（底栏「关闭」按钮）
+    'complex/AboutDialog.vue',
     'help/HelpContactUsDialog.vue',
     'help/QuickLinkSettingDialog.vue',
     'help/ReleaseNotesDialog.vue',
