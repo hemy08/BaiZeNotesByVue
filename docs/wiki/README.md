@@ -38,7 +38,7 @@
 | 插件工具组件 | **38 个**（加密 8 / 信息 8 / 网络 4 / 编解码 5 / 格式转换 5 / 小工具 3 / 文本 3 / 格式化 2，全部注册为菜单工具） |
 | IPC 通道常量 | **149 个 / 23 组**（唯一真源 `src/shared/ipc-channels.ts`；第 5 批删除 `SYSTEM.OPEN_EXTERNAL_LINK` 死通道；关闭确认新增 `UNSAVED_CLOSE_REQUEST` / `UNSAVED_CLOSE_SUBMIT` 双通道；应用内消息框服务新增四通道；1.5.1 知识库基座新增 `FILE.GET_WORKSPACE_INDEX`） |
 | preload 白名单 | send/invoke **113** 个、on/once **30** 个、`window.api` **6** 个；`window.electron` 为**受限 ipcRenderer**（仅 send/invoke/on/once/removeListener/removeAllListeners + webFrame/webUtils/process；`sendTo`/`sendSync`/`sendToHost`/`postMessage` 不暴露） |
-| 单元测试 | **444 个 `.test.ts` 文件 / 9,180 个用例**（vitest 全通过） |
+| 单元测试 | **481 个 `.test.ts` 文件 / 9,175 个用例**（vitest 全通过） |
 | 构建产物 | 主进程 `out/build/main/index.js` ≈**1.22 MiB**（1,276,869 B）；入口 chunk `out/build/renderer/assets/index-*.js` ≈**144.7 KiB**；主界面异步 chunk `BaiZeNotes-*.js` ≈**919.0 KiB**（Monaco/highlight.js/KaTeX 在异步 chunk 按需加载）；首屏实际 ≈**332.5 KiB**（入口 + modulepreload 共享 chunk；i18n 词典已按语言按需加载；欢迎页为异步 chunk） |
 | 安装包 | Setup **112.64 MiB** / portable **101.99 MiB** / app.asar **40.74 MiB** / locales **2**（2026-11-28 当前 dist，1.5.7 构建） |
 | 报告规模 | **md 34 篇（01 类 13 / 02 类 10 / 03 类 11）/ HTML Wiki 35 页（1 首页 + 34 报告）** |
