@@ -16,7 +16,36 @@ import { logger } from '../utils/logger'
 // （启动早期加载链），因此只复用 status-notify 的纯发送/归一化能力，翻译仍走动态 import。
 import { notifyStatus, toUserError } from '../utils/status-notify'
 
-type MenuActionHandler = (mainWindow: Electron.CrossProcessExports.BrowserWindow) => unknown
+export type MenuActionHandler = (mainWindow: Electron.CrossProcessExports.BrowserWindow) => unknown
+
+/**
+ * 1.5.7 菜单可配置化批次 B：动态菜单处理器节点。
+ *
+ * 背景：在线 / AI 导航 / GitHub 三个菜单的条目由用户配置决定（可增删改序、可禁用），
+ * 动作 id 不再一一对应静态树路径，因此这三棵「handler 子树」改为动态节点：点击时按
+ * **完整动作 id**（= 配置项 id）从 `menu-config-store` 查 URL（见 menu-tools.ts）。
+ *
+ * 约定：
+ * - `resolve(action)` 同步返回 handler；handler 内部异步读取配置（menu-handle 的
+ *   Promise 消费/错误上报逻辑对 async handler 已生效），避免在启动早期静态 import
+ *   配置模块（沿用本文件既有的延迟加载约定）；
+ * - 未命中（未知/已删除/禁用）与 URL 非法时 handler 不打开任何网页，只记录日志；
+ * - 标记字段用普通布尔属性（不是 Symbol）便于测试替身构造，静态 handler 树的键全部是
+ *   动作段名（小写/连字符），不存在 `dynamicMenuHandlers` 撞键。
+ */
+export interface DynamicMenuHandlerNode {
+    readonly dynamicMenuHandlers: true
+    resolve: (action: string) => MenuActionHandler
+}
+
+/** 判定动态菜单处理器节点（静态树节点 / 函数叶子一律返回 false） */
+export function isDynamicMenuHandlerNode(value: unknown): value is DynamicMenuHandlerNode {
+    if (typeof value !== 'object' || value === null) {
+        return false
+    }
+    const candidate = value as { dynamicMenuHandlers?: unknown; resolve?: unknown }
+    return candidate.dynamicMenuHandlers === true && typeof candidate.resolve === 'function'
+}
 
 // 菜单处理器树节点：叶子为处理函数，中间节点为按 id 索引的子树
 type MenuHandlerValue = MenuActionHandler | MenuHandlerNode
@@ -75,7 +104,14 @@ function findHandler(action: string): MenuActionHandler | undefined {
         return undefined
     }
 
-    let current: MenuHandlerNode = menuHandlers
+    // 1.5.7 批次 B：在线 / AI 导航 / GitHub 为动态节点——动作 id 由用户配置决定
+    //（可新增自定义条目），无法按 `:` 段展开为静态树；交给节点按完整动作 id 查询配置。
+    const domainValue: unknown = (menuHandlers as Record<string, unknown>)[parts[0]]
+    if (isDynamicMenuHandlerNode(domainValue)) {
+        return domainValue.resolve(action)
+    }
+
+    let current: MenuHandlerNode = menuHandlers as unknown as MenuHandlerNode
     for (let i = 0; i < parts.length; i++) {
         const part = parts[i]
         const value = current[part]

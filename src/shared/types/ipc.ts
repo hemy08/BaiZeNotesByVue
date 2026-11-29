@@ -3,9 +3,9 @@
  *
  * ## 三张契约表
  * - `IpcRequests`：渲染层 → 主进程（send / invoke）通道 → **参数元组**。
- *   键集合与 preload 的 `ALLOWED_RENDERER_SEND_CHANNELS` 白名单**完全相等**（91 个通道）；
+ *   键集合与 preload 的 `ALLOWED_RENDERER_SEND_CHANNELS` 白名单**完全相等**（97 个通道）；
  * - `IpcResponses`：invoke（ipcMain.handle）通道 → 返回类型。
- *   键集合 = IpcRequests 中「主进程以 registerHandleOnce 注册」的通道（58 个）；
+ *   键集合 = IpcRequests 中「主进程以 registerHandleOnce 注册」的通道（64 个）；
  * - `IpcEvents`：主进程 → 渲染层广播（ipcRenderer.on/once）通道 → 监听回调参数元组
  *   （单载荷即一元元组）。键集合与 preload 的 `ALLOWED_RENDERER_RECEIVE_CHANNELS`
  *   白名单**完全相等**（30 个通道）。
@@ -50,6 +50,15 @@ import type {
     AiSaveConfigResult
 } from './ai'
 import type { ConfigName, ConfigReadMap, ConfigWriteMap } from './config'
+// 1.5.7 菜单可配置化批次 A：三个可配置菜单的配置 schema（真源 shared/constants，纯数据）
+import type { MenuBarConfig, MenuBarConfigKey } from '../constants/default-menu-configs'
+// 便捷出口：渲染层/批次 B/C 可经 `shared/types` 统一引用菜单配置 schema 类型
+export type {
+    MenuBarConfig,
+    MenuBarConfigKey,
+    MenuGroupConfig,
+    MenuItemConfig
+} from '../constants/default-menu-configs'
 import type { CryptoData, CryptoResult } from './crypto'
 import type { MainProcessDialogData, MainProcessDialogName } from './dialog'
 import type { EditorSetting } from './editor'
@@ -1137,10 +1146,123 @@ export interface TerminalExitEventPayload {
     signal?: number
 }
 
+/* ----------------------------------------------------------------------------
+ * 1.5.7 菜单可配置化批次 A：在线 / AI 导航 / GitHub 菜单配置（MENU_CONFIG.*，7 invoke）
+ *
+ * 通信链路（IPC-17 六步）：
+ *   1. 常量：shared/ipc-channels.ts 的 IPC.MENU_CONFIG.GET / SAVE / RESET / RELOAD /
+ *      EXPORT / IMPORT / OPEN_DIR（domain=menu-config）；
+ *   2. 契约：本段 MenuConfig* 类型 + IpcRequests / IpcResponses 登记；配置 schema
+ *      （MenuBarConfig / MenuGroupConfig / MenuItemConfig / MenuBarConfigKey）的真源是
+ *      shared/constants/default-menu-configs.ts（纯数据 + 类型）；
+ *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   4. 主进程：ipc/menu-config-ipc.ts（registry 编排 + withSenderCheck + payload 校验）
+ *      → config/menu-config-store.ts（固定三个文件名；校验/原子写/损坏回退/mergeDefaults）
+ *      → 系统保存/打开对话框（EXPORT / IMPORT）→ 打开配置目录（OPEN_DIR，mkdir + shell.openPath）；
+ *   5. 渲染层：批次 C 的可视化配置对话框（dialogRenderer.menuBarConfig.*）；
+ *   6. 测试：menu-config-store / menu-config-ipc / default-menu-configs +
+ *      通道命名/契约/白名单/注册门禁。
+ *
+ * 安全边界：
+ * - 仅主窗口可信调用（withSenderCheck，`kind: 'handle'` 拒绝返回统一错误对象）；
+ * - `menu` 只接受固定三键（online / ai-nav / github），主进程据此映射固定文件名，
+ *   **不接受任何外部路径**；EXPORT / IMPORT 的路径只来自系统对话框用户选择；
+ *   OPEN_DIR 无参数，目录由主进程从固定配置目录常量生成；
+ * - 配置结构/类型/必填/上限（组 ≤20、每组条目 ≤100、总条目 ≤500、label ≤80 字符、
+ *   url ≤2048）由主进程校验；url 复用 `normalizeSafeExternalUrl`（仅 http/https，
+ *   拒绝 javascript:/file:/data:/vbscript:/app:// 等）；
+ * - 非法条目/分组跳过并记录日志（不整体崩溃）；JSON 损坏/结构非法回退默认并在
+ *   GET/RELOAD 结果带 error 提示；保存采用临时文件 + rename 原子写，保存后重新校验；
+ * - 日志不记录完整 URL 列表（只记组/条目数与问题摘要）。
+ * -------------------------------------------------------------------------- */
+
+/** 菜单配置来源（user = 用户配置文件；default = 内置/打包默认值） */
+export type MenuBarConfigSource = 'user' | 'default'
+
+/** 菜单配置操作的请求载荷（标签页/对话框只允许固定菜单键） */
+
+/** `MENU_CONFIG.GET / RESET / RELOAD / EXPORT / IMPORT` 请求载荷（目标菜单键） */
+export interface MenuConfigTargetRequest {
+    menu: MenuBarConfigKey
+}
+
+/** `MENU_CONFIG.SAVE` 请求载荷（config 由主进程权威校验/规范化） */
+export interface MenuConfigSaveRequest {
+    menu: MenuBarConfigKey
+    config: MenuBarConfig
+}
+
+/**
+ * `MENU_CONFIG.GET / RELOAD` 返回结构。
+ *
+ * 配置读取「安全失败不抛异常」：用户文件不存在/损坏/结构非法时回退默认配置，
+ * `source` 标记 default，并通过 `error`（短文案）与 `warnings`（逐项问题，最多 20 条）
+ * 提示原因；`ok` 仅在菜单键非法时为 false（此时 config 为空配置占位）。
+ */
+export interface MenuConfigGetResult {
+    ok: boolean
+    config: MenuBarConfig
+    source: MenuBarConfigSource
+    error?: string
+    warnings?: string[]
+}
+
+/** `MENU_CONFIG.RELOAD` 返回结构（与 GET 同构：不写盘，只重读磁盘） */
+export type MenuConfigReloadResult = MenuConfigGetResult
+
+/** `MENU_CONFIG.SAVE` 返回结构（成功返回保存后重新校验的规范化配置） */
+export interface MenuConfigSaveResult {
+    ok: boolean
+    config?: MenuBarConfig
+    error?: string
+    /** 校验时被跳过的非法分组/条目等提示（最多 20 条；成功时也可能非空） */
+    warnings?: string[]
+}
+
+/** `MENU_CONFIG.RESET` 返回结构（写回默认配置） */
+export interface MenuConfigResetResult {
+    ok: boolean
+    config?: MenuBarConfig
+    error?: string
+}
+
+/** `MENU_CONFIG.EXPORT` 返回结构（主进程保存对话框；canceled 表示用户取消） */
+export interface MenuConfigExportResult {
+    ok: boolean
+    canceled?: boolean
+    /** 实际导出文件绝对路径（仅成功且用户确认保存时返回） */
+    filePath?: string
+    error?: string
+}
+
+/** `MENU_CONFIG.IMPORT` 返回结构（主进程打开对话框 → 读取 → 校验 → 写配置） */
+export interface MenuConfigImportResult {
+    ok: boolean
+    canceled?: boolean
+    /** 导入并保存后的规范化配置（成功时返回） */
+    config?: MenuBarConfig
+    error?: string
+    warnings?: string[]
+}
+
+/**
+ * `MENU_CONFIG.OPEN_DIR` 返回结构（打开用户配置目录，供用户直接编辑 JSON 配置文件）。
+ *
+ * 语义：主进程在打开前确保目录存在（`~/.baizenotes/config`，不存在时 mkdir 递归创建）；
+ * `dir` 为实际打开的目录绝对路径（成功/失败均返回，便于界面提示与排障）；
+ * `error` 仅在 mkdir 失败或系统打开目录返回错误时提供。
+ */
+export interface MenuConfigOpenDirResult {
+    ok: boolean
+    /** 配置目录绝对路径（主进程固定生成，渲染层不传入任何路径） */
+    dir?: string
+    error?: string
+}
+
 /* ============================================================================
  * 二、渲染层 → 主进程（send / invoke）请求参数元组
  *
- * 键集合 == preload ALLOWED_RENDERER_SEND_CHANNELS（91 个，双向核对见测试）。
+ * 键集合 == preload ALLOWED_RENDERER_SEND_CHANNELS（97 个，双向核对见测试）。
  * 元组即 ipcRenderer.send/invoke 除通道名之外的实参列表（可为空元组）。
  * ========================================================================== */
 export interface IpcRequests {
@@ -1294,6 +1416,22 @@ export interface IpcRequests {
     /** 关闭终端会话（invoke；kill pty + 清理） */
     [IPC.TERMINAL.CLOSE]: [payload: TerminalCloseRequest]
 
+    // ============ 1.5.7 菜单可配置化（invoke；菜单键固定 online/ai-nav/github） ============
+    /** 读取菜单配置（invoke；用户文件缺失/损坏回退默认 + error 提示） */
+    [IPC.MENU_CONFIG.GET]: [payload: MenuConfigTargetRequest]
+    /** 保存菜单配置（invoke；主进程校验/规范化 → 原子写 → 保存后重新校验） */
+    [IPC.MENU_CONFIG.SAVE]: [payload: MenuConfigSaveRequest]
+    /** 重置为默认配置（invoke；写回内置/打包默认值） */
+    [IPC.MENU_CONFIG.RESET]: [payload: MenuConfigTargetRequest]
+    /** 从磁盘重读配置（invoke；不落盘，回退默认时带 error） */
+    [IPC.MENU_CONFIG.RELOAD]: [payload: MenuConfigTargetRequest]
+    /** 导出菜单配置到 JSON 文件（invoke；主进程系统保存对话框） */
+    [IPC.MENU_CONFIG.EXPORT]: [payload: MenuConfigTargetRequest]
+    /** 从 JSON 文件导入菜单配置（invoke；主进程系统打开对话框 → 校验 → 写配置） */
+    [IPC.MENU_CONFIG.IMPORT]: [payload: MenuConfigTargetRequest]
+    /** 打开用户配置目录（invoke；无参，主进程固定使用 `~/.baizenotes/config`） */
+    [IPC.MENU_CONFIG.OPEN_DIR]: []
+
     // ============ 文件管理器右键动作（全部为 send） ============
     [IPC.FILE_MANAGER.COPY_RELATIVE_PATH]: [path: string]
     [IPC.FILE_MANAGER.COPY_IMAGELINK]: [path: string]
@@ -1374,7 +1512,7 @@ export interface IpcRequests {
 /* ============================================================================
  * 三、invoke 通道返回类型
  *
- * 键集合 = IpcRequests 中由主进程 registerHandleOnce 注册的通道（58 个）。
+ * 键集合 = IpcRequests 中由主进程 registerHandleOnce 注册的通道（64 个）。
  * send 通道无返回值，故不在此表。
  * ========================================================================== */
 export interface IpcResponses {
@@ -1462,6 +1600,22 @@ export interface IpcResponses {
     [IPC.TERMINAL.RESIZE]: TerminalOperationResult
     /** 关闭终端会话（invoke；kill pty + 清理，会话不存在返回结构化失败） */
     [IPC.TERMINAL.CLOSE]: TerminalOperationResult
+
+    // ============ 1.5.7 菜单可配置化（invoke） ============
+    /** 读取菜单配置（invoke；文件缺失/损坏回退默认，source 标记来源） */
+    [IPC.MENU_CONFIG.GET]: MenuConfigGetResult
+    /** 保存菜单配置（invoke；校验失败返回 ok=false，成功返回规范化配置） */
+    [IPC.MENU_CONFIG.SAVE]: MenuConfigSaveResult
+    /** 重置为默认配置（invoke；写回默认后返回配置） */
+    [IPC.MENU_CONFIG.RESET]: MenuConfigResetResult
+    /** 从磁盘重读菜单配置（invoke；与 GET 同构，不写盘） */
+    [IPC.MENU_CONFIG.RELOAD]: MenuConfigReloadResult
+    /** 导出菜单配置（invoke；用户取消时 canceled=true） */
+    [IPC.MENU_CONFIG.EXPORT]: MenuConfigExportResult
+    /** 导入菜单配置（invoke；用户取消时 canceled=true，成功返回保存后的配置） */
+    [IPC.MENU_CONFIG.IMPORT]: MenuConfigImportResult
+    /** 打开用户配置目录（invoke；目录不存在时先创建，返回实际路径） */
+    [IPC.MENU_CONFIG.OPEN_DIR]: MenuConfigOpenDirResult
 
     // ============ 对话框确认动作 ============
     [IPC.DIALOG.RENAME_FILE_FOLDER_SUBMIT]: DialogActionResult

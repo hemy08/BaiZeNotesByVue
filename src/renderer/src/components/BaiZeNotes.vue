@@ -100,6 +100,15 @@
             :visible="aiAssistantDialogState.visible"
             @close="closeAiAssistantDialogState"
         />
+        <!--
+            1.5.7 菜单可配置化批次 C：菜单栏配置可视化对话框（菜单「设置 → 菜单栏配置」入口）。
+            显隐真源为 dialogs/complex/menu-bar-config-dialog-state.ts 的模块单例
+            （纯渲染层对话框，主进程不参与；配置读写经 MENU_CONFIG.* 受限 IPC）。
+        -->
+        <BaiZeDialogs.MenuBarConfigDialog
+            :visible="menuBarConfigDialogState.visible"
+            @close="closeMenuBarConfigDialogState"
+        />
         <BaiZeDialogs.MermaidEditDialog
             :visible="configStore.dialogs.mermaidEdit.visible"
             @close="configStore.hideDialog('mermaidEdit')"
@@ -231,6 +240,9 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import WorkSpace from './WorkSpaceArea/WorkSpace.vue'
 import StatusBar from './StatusBar.vue'
 import MenuBar from './MenuBar.vue'
+// 1.5.7 菜单可配置化批次 B：应用启动时加载三份菜单配置（在线 / AI 导航 / GitHub）。
+// 失败回退默认值且不阻塞首屏；MenuBar 读取同一模块级 store 的响应式状态动态建菜单。
+import { loadMenuBarConfigs } from './MenuBar/menu-bar-config-store'
 import EventBus from '../common/event-bus/event-bus'
 import type { DialogActionResult, SelectImageResult, SystemSetting } from '../../../shared/types'
 // 对话框组件导入（统一命名空间导出）
@@ -240,6 +252,11 @@ import {
     aiAssistantDialogState,
     closeAiAssistantDialogState
 } from './dialogs/complex/ai-assistant-dialog-state'
+// 1.5.7 菜单可配置化批次 C：菜单栏配置对话框显隐（同上，纯渲染层模块单例）
+import {
+    closeMenuBarConfigDialogState,
+    menuBarConfigDialogState
+} from './dialogs/complex/menu-bar-config-dialog-state'
 // 2026-11-20（关闭确认应用内对话框）：主界面常驻的关闭确认宿主（监听主进程请求 + 展示确认框）
 import UnsavedCloseConfirmHost from './dialogs/UnsavedCloseConfirmHost.vue'
 // 2026-11-21（应用内消息/确认对话框通用服务）：通用消息框宿主（OPEN_EXE / 大文件 / 更新提示）
@@ -574,6 +591,10 @@ onMounted(async () => {
     perfMeasure(PERF_MARK.MAIN_VIEW_MOUNTED)
     emit('main-view-mounted')
 
+    // 1.5.7 菜单可配置化批次 B：启动时并行加载三份菜单配置（在线 / AI 导航 / GitHub）。
+    // 失败由 store 内部回退默认值并记录 error，不阻塞主界面；加载完成后 MenuBar 自动重建菜单。
+    // 放在主题初始化之前：菜单配置与主题互不依赖，提前发起可减少首屏默认菜单的展示时长。
+    void loadMenuBarConfigs()
     // 第 4 批 4.2（M4）：主题初始化（配置读盘 → 拉取主题样式 → CSS 变量 + Monaco 应用）
     // 由 useTheme 单例统一实现；错误日志与「初始化只执行一次」的防重入语义均在 composable 内。
     await theme.initializeTheme()

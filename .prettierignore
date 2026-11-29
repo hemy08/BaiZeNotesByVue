@@ -17,6 +17,10 @@ docs/历史归档/
 resources/plantuml/
 resources/themes/
 
+# 1.5.7 菜单可配置化：构建脚本生成的默认配置产物（契约要求 2 空格缩进，
+# 与仓库全局 Prettier tabWidth=4 不同；一致性由 build/generate-default-menu-configs.mjs --check 守护）
+resources/config-defaults/
+
 # 许可证与生成的 tsconfig
 LICENSE.md
 tsconfig.json

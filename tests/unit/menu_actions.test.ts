@@ -81,6 +81,11 @@ import {
     aiAssistantDialogState,
     closeAiAssistantDialogState
 } from '../../src/renderer/src/components/dialogs/complex/ai-assistant-dialog-state'
+import {
+    MENU_BAR_CONFIG_DIALOG_MENU_ACTION,
+    closeMenuBarConfigDialogState,
+    menuBarConfigDialogState
+} from '../../src/renderer/src/components/dialogs/complex/menu-bar-config-dialog-state'
 import { translate } from '../../src/shared/i18n'
 import * as Templates from '@renderer/common/templates'
 
@@ -111,6 +116,8 @@ beforeEach(() => {
     openRecentMock.mockResolvedValue({ ok: true })
     // 1.5.7 体验微调：模块级对话框显隐状态跨用例复位
     closeAiAssistantDialogState()
+    // 1.5.7 菜单可配置化批次 C：菜单栏配置对话框显隐复位
+    closeMenuBarConfigDialogState()
     vi.stubGlobal('window', {
         electron: { ipcRenderer: { send: ipcSend, invoke: ipcInvoke } },
         api: { file: { recentList: vi.fn(), openRecent: openRecentMock } },
@@ -931,6 +938,42 @@ describe('HandleMenuAction', () => {
             walk(menuMap.value)
             expect(actions).toEqual([AI_ASSISTANT_DIALOG_MENU_ACTION])
             expect(AI_ASSISTANT_DIALOG_MENU_ACTION).toBe('baize:menu:setting:ai-assistant')
+        })
+    })
+
+    // 1.5.7 菜单可配置化批次 C：设置 → 菜单栏配置（纯渲染层可视化配置对话框）
+    describe('Menu bar config action (1.5.7 batch C)', () => {
+        it('精确拦截：只切渲染层对话框状态，不转发 MENU.ACTION、不弹其它对话框', () => {
+            closeMenuBarConfigDialogState()
+            HandleMenuAction(MENU_BAR_CONFIG_DIALOG_MENU_ACTION)
+            expect(menuBarConfigDialogState.visible).toBe(true)
+            // 纯渲染层对话框：不转发主进程、不打开 useConfigStore 对话框、不 emit 事件
+            expect(ipcSend).not.toHaveBeenCalled()
+            expect(showDialogMock).not.toHaveBeenCalled()
+            expect(emitMock).not.toHaveBeenCalled()
+            // 关闭后可再次打开（幂等切显隐）
+            closeMenuBarConfigDialogState()
+            expect(menuBarConfigDialogState.visible).toBe(false)
+            HandleMenuAction(MENU_BAR_CONFIG_DIALOG_MENU_ACTION)
+            expect(menuBarConfigDialogState.visible).toBe(true)
+            closeMenuBarConfigDialogState()
+        })
+
+        it('menu-config 声明的菜单栏配置动作与拦截常量一致（菜单树 ↔ 动作分发单真源）', () => {
+            const actions: string[] = []
+            const walk = (items: unknown[]): void => {
+                for (const item of items as Array<{ menuAction?: string; submenu?: unknown[] }>) {
+                    if (item.menuAction === MENU_BAR_CONFIG_DIALOG_MENU_ACTION) {
+                        actions.push(item.menuAction)
+                    }
+                    if (item.submenu) {
+                        walk(item.submenu)
+                    }
+                }
+            }
+            walk(menuMap.value)
+            expect(actions).toEqual([MENU_BAR_CONFIG_DIALOG_MENU_ACTION])
+            expect(MENU_BAR_CONFIG_DIALOG_MENU_ACTION).toBe('baize:menu:setting:menu-bar-config')
         })
     })
 })

@@ -115,6 +115,8 @@ vi.mock('@renderer/components/dialogs', async () => {
         SystemSettingDialog: closeOnly('SystemSettingDialog'),
         // 1.5.7 体验微调：AI 助手独立对话框（菜单「设置 → AI 助手」驱动）
         AiAssistantDialog: closeOnly('AiAssistantDialog'),
+        // 1.5.7 菜单可配置化批次 C：菜单栏配置对话框（菜单「设置 → 菜单栏配置」驱动）
+        MenuBarConfigDialog: closeOnly('MenuBarConfigDialog'),
         MermaidEditDialog: makeStub('MermaidEditDialog', [
             { cls: 'stub-close', event: 'close' },
             { cls: 'stub-insert', event: 'insert', payload: '```mermaid\ngraph TD\n```' }
@@ -193,6 +195,12 @@ import {
     closeAiAssistantDialogState,
     openAiAssistantDialogState
 } from '@renderer/components/dialogs/complex/ai-assistant-dialog-state'
+// 1.5.7 菜单可配置化批次 C：菜单栏配置对话框显隐为模块单例（菜单动作驱动、宿主只挂载）
+import {
+    closeMenuBarConfigDialogState,
+    menuBarConfigDialogState,
+    openMenuBarConfigDialogState
+} from '@renderer/components/dialogs/complex/menu-bar-config-dialog-state'
 import { IPC } from '../../../src/shared/ipc-channels'
 
 const invokeMock = vi.fn()
@@ -254,6 +262,7 @@ beforeEach(() => {
     }
     store.clearMessageDialogRetry()
     closeAiAssistantDialogState()
+    closeMenuBarConfigDialogState()
 })
 
 afterEach(() => {
@@ -337,6 +346,18 @@ describe('BaiZeNotes 对话框 close 处理器', () => {
         await clickDialogButton('AiAssistantDialog', 'stub-close')
 
         expect(aiAssistantDialogState.visible).toBe(false)
+    })
+
+    it('菜单栏配置对话框 close 事件关闭模块单例显隐（1.5.7 菜单可配置化批次 C）', async () => {
+        await mountShell()
+        // 菜单动作只切模块单例状态；宿主据此渲染对话框
+        openMenuBarConfigDialogState()
+        await flushPromises()
+        expect(dialogStub('MenuBarConfigDialog').exists()).toBe(true)
+
+        await clickDialogButton('MenuBarConfigDialog', 'stub-close')
+
+        expect(menuBarConfigDialogState.visible).toBe(false)
     })
 
     it('消息对话框关闭时清空残留的重试动作', async () => {

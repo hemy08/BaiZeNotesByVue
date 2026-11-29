@@ -155,6 +155,9 @@ export default {
         aiAssistant: 'AI Assistant',
         theme: 'Theme Settings',
         quickLink: 'Quick Link Settings',
+        // 1.5.7 Configurable menu batch C: visual configuration entry for the Online /
+        // AI Navigation / GitHub menus (renderer-only dialog).
+        menuBarConfig: 'Menu Bar Configuration',
         editor: 'Editor Settings'
     },
     tools: {

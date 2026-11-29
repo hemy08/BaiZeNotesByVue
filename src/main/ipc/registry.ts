@@ -27,7 +27,8 @@
  *    1.5.2 E2 PDF 标注与摘录 → 1.5.2 E3 图片 OCR（剪贴板识别）→
  *    1.5.7 LLM Wiki L1 工作区初始化 → 1.5.7 LLM Wiki 迁移批次（扫描/复制移动/回滚）→
  *    1.5.7 LLM Wiki L2 MCP 只读桥 → 1.5.7 LLM Wiki L3 AI Provider / AI ingest / diff 审批 →
- *    1.5.7 终端工具（pty 会话：创建/写入/尺寸/关闭 4 个 invoke））。
+ *    1.5.7 终端工具（pty 会话：创建/写入/尺寸/关闭 4 个 invoke）→
+ *    1.5.7 菜单可配置化批次 A（在线 / AI 导航 / GitHub 菜单配置 6 个 invoke）。
  *
  * 窗口重建（macOS activate）不会再次调用本文件：全局注册为进程级 persistent
  * （ipcListenerManager.registerOnce/registerHandleOnce），窗口重建只需刷新
@@ -85,6 +86,8 @@ import { registerMcpIpc } from './mcp-ipc'
 import { registerAiIpc } from './ai-ipc'
 // 1.5.7 终端工具（阶段 A）：pty 会话创建/写入/尺寸/关闭（4 个 invoke 通道）
 import { registerTerminalIpc } from './terminal-ipc'
+// 1.5.7 菜单可配置化（批次 A）：在线 / AI 导航 / GitHub 三个菜单配置（6 个 invoke 通道）
+import { registerMenuConfigIpc } from './menu-config-ipc'
 import { logger } from '../utils/logger'
 import { IPC } from '../../shared/ipc-channels'
 
@@ -130,6 +133,9 @@ const AI_COMPONENT_ID = 'global-ai-ipc'
 
 /** 1.5.7 终端工具（pty 会话）IPC 的监听台账组件 ID */
 const TERMINAL_COMPONENT_ID = 'global-terminal-ipc'
+
+/** 1.5.7 菜单可配置化（在线 / AI 导航 / GitHub 菜单配置）IPC 的监听台账组件 ID */
+const MENU_CONFIG_COMPONENT_ID = 'global-menu-config-ipc'
 
 /** registerAll 的入口钩子：由 main/index.ts 提供的跨模块行为（避免 registry 反向依赖入口） */
 export interface RegisterAllHooks {
@@ -294,4 +300,12 @@ export function registerAll(mainWindow: BrowserWindow, hooks: RegisterAllHooks =
     //     cwd 固定取主进程 appState.rootPath（渲染层不传路径），无工作区返回 NO_WORKSPACE；
     //     会话上限 8，输出经 webContents.send 节流聚合为 TERMINAL.DATA，退出发 TERMINAL.EXIT。
     registerTerminalIpc(TERMINAL_COMPONENT_ID)
+    // 18) 1.5.7 菜单可配置化（批次 A/B）：在线 / AI 导航 / GitHub 三个菜单配置 7 个 invoke 通道。
+    //     仅主窗口可信；menu 只接受固定三键（online / ai-nav / github）→ 固定文件名，
+    //     不接受外部路径；EXPORT / IMPORT 的路径只来自系统对话框用户选择；
+    //     OPEN_DIR 无参，只打开固定配置目录（`~/.baizenotes/config`，不存在先创建）。
+    //     store 负责结构/URL 协议（仅 http/https）/上限校验、原子写、损坏回退与
+    //     mergeDefaults 合并语义；保存后重新校验。批次 C 的「设置 → 菜单栏配置」对话框
+    //     （三个 tab）消费本组通道并即时刷新菜单。
+    registerMenuConfigIpc(MENU_CONFIG_COMPONENT_ID)
 }

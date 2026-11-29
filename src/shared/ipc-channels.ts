@@ -5,8 +5,9 @@
  * - 主进程 / preload / 渲染层的 ipcMain、ipcRenderer、webContents.send、
  *   ipcListenerManager 注册一律引用本文件常量，禁止再写通道字符串字面量；
  * - 通道字符串统一为 `baize:<domain>:<name>`（2026-11-15 命名统一后 100% 带 `baize:`
- *   前缀，domain 限定 22 个白名单（1.5.2 E3 新增 ocr 域、1.5.7 L2 新增 mcp 域、
- *   1.5.7 L3 新增 ai 域、1.5.7 迁移批次新增 llm-wiki 域、1.5.7 终端工具新增 terminal 域），
+ *   前缀，domain 限定 23 个白名单（1.5.2 E3 新增 ocr 域、1.5.7 L2 新增 mcp 域、
+ *   1.5.7 L3 新增 ai 域、1.5.7 迁移批次新增 llm-wiki 域、1.5.7 终端工具新增 terminal 域、
+ *   1.5.7 菜单可配置化新增 menu-config 域），
  *   见 tests/unit/ipc-channel-naming.test.ts）；
  * - 常量分组与通道 domain 一一对应（2026-11-18 遗留清单 #3/#7 修复：原 CQ-13 的
  *   10 个「域错配」通道已归位——编码类 4 通道并入 FILE 组、系统类 3 通道新建 SYSTEM 组、
@@ -50,6 +51,28 @@ export const IPC = {
     // ============ 菜单 ============
     MENU: {
         ACTION: 'baize:menu:action'
+    } as const,
+
+    // ============ 1.5.7 菜单可配置化：在线 / AI 导航 / GitHub 菜单配置（domain=menu-config） ============
+    // 三个菜单的配置存储在主进程 `~/.baizenotes/config/<key>-menu-config.json`
+    // （默认值真源 src/shared/constants/default-menu-configs.ts，首次启动复制默认、不覆盖）。
+    // 七个 invoke 通道全部仅主窗口可信（withSenderCheck），载荷只接受固定菜单键
+    // （online / ai-nav / github），主进程不接受任何外部路径：
+    // - GET：读取配置（用户文件缺失/损坏时回退默认 + error 提示）；
+    // - SAVE：校验 → 原子写 → 保存后重新校验，返回规范化配置；
+    // - RESET：写回默认配置；
+    // - RELOAD：从磁盘重读（不落盘）；
+    // - EXPORT / IMPORT：主进程弹系统保存/打开对话框，导出/导入单个菜单的 JSON 配置；
+    // - OPEN_DIR：打开用户配置目录（`~/.baizenotes/config`，不存在则先创建）供用户直接编辑
+    //   配置文件；无参数，主进程不接受渲染层传入的任何路径。
+    MENU_CONFIG: {
+        GET: 'baize:menu-config:get',
+        SAVE: 'baize:menu-config:save',
+        RESET: 'baize:menu-config:reset',
+        RELOAD: 'baize:menu-config:reload',
+        EXPORT: 'baize:menu-config:export',
+        IMPORT: 'baize:menu-config:import',
+        OPEN_DIR: 'baize:menu-config:open-dir'
     } as const,
 
     // ============ 编辑器 ============

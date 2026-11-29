@@ -1,0 +1,489 @@
+{
+  "version": 1,
+  "mergeDefaults": false,
+  "groups": [
+    {
+      "id": "hot",
+      "labelKey": "menu.ai.group.hot",
+      "order": 1,
+      "items": [
+        {
+          "id": "baize:menu:ai:hot:chatgpt",
+          "labelKey": "menu.ai.hot.chatgpt",
+          "url": "https://chat.openai.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:hot:deepseek",
+          "labelKey": "menu.ai.hot.deepseek",
+          "url": "https://www.deepseek.com/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:hot:doubao",
+          "labelKey": "menu.ai.hot.doubao",
+          "url": "https://www.doubao.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:hot:kimi",
+          "labelKey": "menu.ai.hot.kimi",
+          "url": "https://www.kimi.com/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:hot:tongyi",
+          "labelKey": "menu.ai.hot.tongyi",
+          "url": "https://www.tongyi.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:ai:hot:wenxin",
+          "labelKey": "menu.ai.hot.wenxin",
+          "url": "https://yiyan.baidu.com/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:ai:hot:yuanbao",
+          "labelKey": "menu.ai.hot.yuanbao",
+          "url": "https://yuanbao.tencent.com/",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:ai:hot:claude",
+          "labelKey": "menu.ai.hot.claude",
+          "url": "https://claude.ai/",
+          "order": 8
+        },
+        {
+          "id": "baize:menu:ai:hot:gemini",
+          "labelKey": "menu.ai.hot.gemini",
+          "url": "https://gemini.google.com/",
+          "order": 9
+        },
+        {
+          "id": "baize:menu:ai:hot:grok",
+          "labelKey": "menu.ai.hot.grok",
+          "url": "https://grok.com/",
+          "order": 10
+        },
+        {
+          "id": "baize:menu:ai:hot:copilot",
+          "labelKey": "menu.ai.hot.copilot",
+          "url": "https://copilot.microsoft.com/",
+          "order": 11
+        },
+        {
+          "id": "baize:menu:ai:hot:perplexity",
+          "labelKey": "menu.ai.hot.perplexity",
+          "url": "https://www.perplexity.ai/",
+          "order": 12
+        },
+        {
+          "id": "baize:menu:ai:hot:chatglm",
+          "labelKey": "menu.ai.hot.chatglm",
+          "url": "https://chatglm.cn/",
+          "order": 13
+        },
+        {
+          "id": "baize:menu:ai:hot:tiangong",
+          "labelKey": "menu.ai.hot.tiangong",
+          "url": "https://www.tiangong.cn/",
+          "order": 14
+        }
+      ]
+    },
+    {
+      "id": "coding",
+      "labelKey": "menu.ai.group.coding",
+      "order": 2,
+      "items": [
+        {
+          "id": "baize:menu:ai:coding:cursor",
+          "labelKey": "menu.ai.coding.cursor",
+          "url": "https://www.cursor.so/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:coding:trae",
+          "labelKey": "menu.ai.coding.trae",
+          "url": "https://www.trae.cn/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:coding:qoder",
+          "labelKey": "menu.ai.coding.qoder",
+          "url": "https://qoder.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:coding:github-copilot",
+          "labelKey": "menu.ai.coding.githubCopilot",
+          "url": "https://github.com/features/copilot",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:coding:opencode",
+          "labelKey": "menu.ai.coding.opencode",
+          "url": "https://opencode.ai/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:ai:coding:google-ai-studio",
+          "labelKey": "menu.ai.coding.googleAiStudio",
+          "url": "https://aistudio.google.com/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:ai:coding:coding-plan",
+          "labelKey": "menu.ai.coding.codingPlan",
+          "url": "https://www.volcengine.com/activity/codingplan",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:ai:coding:zcode",
+          "labelKey": "menu.ai.coding.zcode",
+          "url": "https://zcode.z.ai/",
+          "order": 8
+        },
+        {
+          "id": "baize:menu:ai:coding:deepseek-harness",
+          "labelKey": "menu.ai.coding.deepseekHarness",
+          "url": "https://www.deepseek.com/harness",
+          "order": 9
+        }
+      ]
+    },
+    {
+      "id": "image",
+      "labelKey": "menu.ai.group.image",
+      "order": 3,
+      "items": [
+        {
+          "id": "baize:menu:ai:image:midjourney",
+          "labelKey": "menu.ai.image.midjourney",
+          "url": "https://www.midjourney.com/home",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:image:stable-diffusion",
+          "labelKey": "menu.ai.image.stableDiffusion",
+          "url": "https://stability.ai/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:image:leonardo",
+          "labelKey": "menu.ai.image.leonardo",
+          "url": "https://leonardo.ai/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:image:adobe-firefly",
+          "labelKey": "menu.ai.image.adobeFirefly",
+          "url": "https://firefly.adobe.com/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:image:runway",
+          "labelKey": "menu.ai.image.runway",
+          "url": "https://runwayml.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:ai:image:canva",
+          "labelKey": "menu.ai.image.canva",
+          "url": "https://www.canva.com/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:ai:image:figma",
+          "labelKey": "menu.ai.image.figma",
+          "url": "https://www.figma.com/",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:ai:image:remove-bg",
+          "labelKey": "menu.ai.image.removeBg",
+          "url": "https://www.remove.bg/",
+          "order": 8
+        },
+        {
+          "id": "baize:menu:ai:image:clipdrop",
+          "labelKey": "menu.ai.image.clipdrop",
+          "url": "https://clipdrop.co/",
+          "order": 9
+        },
+        {
+          "id": "baize:menu:ai:image:civitai",
+          "labelKey": "menu.ai.image.civitai",
+          "url": "https://civitai.com/",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "writing",
+      "labelKey": "menu.ai.group.writing",
+      "order": 4,
+      "items": [
+        {
+          "id": "baize:menu:ai:writing:notion-ai",
+          "labelKey": "menu.ai.writing.notionAi",
+          "url": "https://www.notion.so/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:writing:grammarly",
+          "labelKey": "menu.ai.writing.grammarly",
+          "url": "https://www.grammarly.com/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:writing:quillbot",
+          "labelKey": "menu.ai.writing.quillbot",
+          "url": "https://quillbot.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:writing:gamma",
+          "labelKey": "menu.ai.writing.gamma",
+          "url": "https://gamma.app/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:writing:notebooklm",
+          "labelKey": "menu.ai.writing.notebooklm",
+          "url": "https://notebooklm.google.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:ai:writing:metaso",
+          "labelKey": "menu.ai.writing.metaso",
+          "url": "https://metaso.cn/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:ai:writing:poe",
+          "labelKey": "menu.ai.writing.poe",
+          "url": "https://poe.com/",
+          "order": 7
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "labelKey": "menu.ai.group.office",
+      "order": 5,
+      "items": [
+        {
+          "id": "baize:menu:ai:office:miro",
+          "labelKey": "menu.ai.office.miro",
+          "url": "https://miro.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:office:ima-copilot",
+          "labelKey": "menu.ai.office.imaCopilot",
+          "url": "https://ima.qq.com/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:office:manus",
+          "labelKey": "menu.ai.office.manus",
+          "url": "https://manus.im/",
+          "order": 3
+        }
+      ]
+    },
+    {
+      "id": "media",
+      "labelKey": "menu.ai.group.media",
+      "order": 6,
+      "items": [
+        {
+          "id": "baize:menu:ai:media:suno",
+          "labelKey": "menu.ai.media.suno",
+          "url": "https://suno.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:media:elevenlabs",
+          "labelKey": "menu.ai.media.elevenlabs",
+          "url": "https://elevenlabs.io/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:media:veed",
+          "labelKey": "menu.ai.media.veed",
+          "url": "https://www.veed.io/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:media:reccloud",
+          "labelKey": "menu.ai.media.reccloud",
+          "url": "https://reccloud.com/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:media:turboscribe",
+          "labelKey": "menu.ai.media.turboscribe",
+          "url": "https://turboscribe.ai/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:ai:media:genmo",
+          "labelKey": "menu.ai.media.genmo",
+          "url": "https://www.genmo.ai/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:ai:media:kling",
+          "labelKey": "menu.ai.media.kling",
+          "url": "https://klingai.kuaishou.com/",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:ai:media:hailuo",
+          "labelKey": "menu.ai.media.hailuo",
+          "url": "https://hailuoai.com/",
+          "order": 8
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "labelKey": "menu.ai.group.agent",
+      "order": 7,
+      "items": [
+        {
+          "id": "baize:menu:ai:agent:openclaw",
+          "labelKey": "menu.ai.agent.openclaw",
+          "url": "https://openclaw.ai/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:agent:kimiclaw",
+          "labelKey": "menu.ai.agent.kimiclaw",
+          "url": "https://www.kimi.com/bot",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:agent:autoclaw",
+          "labelKey": "menu.ai.agent.autoclaw",
+          "url": "https://autoglm.zhipuai.cn/autoclaw/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:agent:maxclaw",
+          "labelKey": "menu.ai.agent.maxclaw",
+          "url": "https://agent.minimaxi.com/max-claw",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:agent:arkclaw",
+          "labelKey": "menu.ai.agent.arkclaw",
+          "url": "https://www.volcengine.com/product/arkclaw",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:ai:agent:easyclaw",
+          "labelKey": "menu.ai.agent.easyclaw",
+          "url": "https://easyclaw.cn/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:ai:agent:qoderwork",
+          "labelKey": "menu.ai.agent.qoderwork",
+          "url": "https://qwenwork.cn/",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:ai:agent:miaoda",
+          "labelKey": "menu.ai.agent.miaoda",
+          "url": "https://www.miaoda.cn/",
+          "order": 8
+        },
+        {
+          "id": "baize:menu:ai:agent:agent-skills",
+          "labelKey": "menu.ai.agent.agentSkills",
+          "url": "https://skills.sh/",
+          "order": 9
+        },
+        {
+          "id": "baize:menu:ai:agent:skillhub-qq",
+          "labelKey": "menu.ai.agent.skillhubQq",
+          "url": "https://skillhub.tencent.com/",
+          "order": 10
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "labelKey": "menu.ai.group.model",
+      "order": 8,
+      "items": [
+        {
+          "id": "baize:menu:ai:model:hugging-face",
+          "labelKey": "menu.ai.model.huggingFace",
+          "url": "https://huggingface.co/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:model:openrouter",
+          "labelKey": "menu.ai.model.openrouter",
+          "url": "https://openrouter.ai/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:model:arena",
+          "labelKey": "menu.ai.model.arena",
+          "url": "https://arena.ai/leaderboard/agent",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:model:artificial-analysis",
+          "labelKey": "menu.ai.model.artificialAnalysis",
+          "url": "https://artificialanalysis.ai/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:ai:model:swe-bench",
+          "labelKey": "menu.ai.model.sweBench",
+          "url": "https://www.swebench.com/",
+          "order": 5
+        }
+      ]
+    },
+    {
+      "id": "more",
+      "labelKey": "menu.ai.group.more",
+      "order": 9,
+      "items": [
+        {
+          "id": "baize:menu:ai:more:jyshare-ai",
+          "labelKey": "menu.ai.more.jyshareAi",
+          "url": "https://www.jyshare.com/ai/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:ai:more:google-labs",
+          "labelKey": "menu.ai.more.googleLabs",
+          "url": "https://labs.google/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:ai:more:skillsmp",
+          "labelKey": "menu.ai.more.skillsmp",
+          "url": "https://skillsmp.com/zh",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:ai:more:character-ai",
+          "labelKey": "menu.ai.more.characterAi",
+          "url": "https://character.ai/",
+          "order": 4
+        }
+      ]
+    }
+  ]
+}

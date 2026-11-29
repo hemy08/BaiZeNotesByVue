@@ -1,8 +1,11 @@
 // 菜单数据结构
 import { ref, markRaw } from 'vue'
 import type { BaiZeMenuItem } from '../../../../shared/types'
-import * as MenuConst from './menu-consts'
 import * as Templates from '../../common/templates'
+// 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub 三个菜单的条目改为从配置默认值投影
+//（唯一数据源 `shared/constants/default-menu-configs.ts`；用户配置在 MenuBar.vue 运行时覆盖）。
+import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/default-menu-configs'
+import { buildMenuBarConfigSubmenu } from './menu-bar-config-to-menu'
 // M3（结构优化第 5 批）：Material 15 项扩展语法收敛为 shared 单一 manifest，菜单项由 manifest 生成。
 import {
     MATERIAL_SYNTAX_FEATURES,
@@ -21,6 +24,8 @@ import { GRAPH_DIALOG_MENU_ACTION } from '../Graph/graph-dialog-state'
 // 1.5.7 体验微调（用户反馈）：AI 助手入口动作 id 与对话框状态模块同源（菜单数据/渲染层拦截共用）；
 // 该动作不转发主进程 IPC.MENU.ACTION（纯渲染层对话框）。
 import { AI_ASSISTANT_DIALOG_MENU_ACTION } from '../dialogs/complex/ai-assistant-dialog-state'
+// 1.5.7 菜单可配置化批次 C：「菜单栏配置」入口动作 id 与对话框状态模块同源（同上，纯渲染层对话框）。
+import { MENU_BAR_CONFIG_DIALOG_MENU_ACTION } from '../dialogs/complex/menu-bar-config-dialog-state'
 
 // CMP-30：菜单数据只存 labelKey（menu 命名空间键，见 shared/i18n/messages/*/menu.ts），
 // 由 MenuBar.vue 在渲染时调用 t(labelKey) 输出，切换语言即时生效；
@@ -65,19 +70,9 @@ export interface BaiZeMenuEntry extends BaiZeMenuItem {
     recentMenuPlaceholder?: boolean
 }
 
-// 辅助函数：从菜单映射表生成菜单项。
-// 2026-11-19 重构：映射项中的死数据 url 字段已删除（渲染层从不消费 URL，
-// 真正跳转地址由主进程 menu-tools.ts 按 id 命中 shared/constants/urls.ts 的真源），
-// 故入参类型只保留渲染层实际使用的 id / label / labelKey。
-function generateMenuItems(
-    urlMaps: Array<{ id: string; label?: string; labelKey?: string }>
-): BaiZeMenuEntry[] {
-    return urlMaps.map((item) =>
-        item.labelKey
-            ? { labelKey: item.labelKey, menuAction: item.id }
-            : { label: item.label, menuAction: item.id }
-    )
-}
+// 1.5.7 批次 B：在线 / AI 导航 / GitHub 的条目随批次 A 收敛到 shared 默认配置，
+// 目标菜单树由 `buildMenuBarConfigSubmenu(DEFAULT_MENU_CONFIGS[key])` 投影生成；
+// 原 `generateMenuItems()` 与 `menu-consts.ts` 映射表已删除（URL 真源在 shared 默认配置）。
 
 const importMenu: BaiZeMenuEntry = {
     labelKey: 'menu.file.import.label',
@@ -488,6 +483,10 @@ const settingMenu: BaiZeMenuEntry = {
         { labelKey: 'menu.setting.theme', menuAction: 'baize:menu:setting:theme' },
         { type: 'separator' },
         { labelKey: 'menu.setting.quickLink', menuAction: 'baize:menu:setting:quick-link' },
+        // 1.5.7 菜单可配置化批次 C：在线 / AI 导航 / GitHub 三个菜单的可视化配置对话框。
+        // 动作 id 为纯渲染层菜单动作（menu-actions.ts 精确拦截 → 打开对话框状态），不转发主进程；
+        // 紧邻「快速链接设置」，两者同属「配置类」设置入口。
+        { labelKey: 'menu.setting.menuBarConfig', menuAction: MENU_BAR_CONFIG_DIALOG_MENU_ACTION },
         { labelKey: 'menu.setting.editor', menuAction: 'baize:menu:setting:monaco-editor' }
     ]
 }
@@ -630,203 +629,31 @@ export function pruneEmptySubmenus(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
     })
 }
 
-// 在线工具菜单
-// 1.5.7（用户需求）：按「用途域」重构为 6 组（原 7 组：菜鸟在线工具 / 编程狮在线工具 /
-// 在线编解码工具 / 在线 IDE 编辑器 / 开发者工具 / 国内知名前端团队 / 云计算平台）。
-// 分组顺序与条目归属由 menu-consts.ts 的 6 张用途域映射表决定；既有 45 个站点动作 id
-// 保持不变（主进程 URL 映射零改动），新增站点 id 使用 docs/editor 新分组段。
+// ============ 可配置菜单（1.5.7 批次 B） ============
+//
+// 在线 / AI 导航 / GitHub 三个菜单的条目（id、labelKey/label、顺序）唯一数据源是
+// `shared/constants/default-menu-configs.ts`（批次 A 真源；主进程把同一份默认值落盘到
+// `~/.baizenotes/config/*-menu-config.json` 供用户编辑）。本文件只保留三个顶层菜单的
+// 静态骨架（labelKey/label/accessKey，与顶层顺序 / Alt+字母助记符契约绑定）：
+// - 这里的 submenu = 默认配置投影（首帧与配置未加载时渲染，避免菜单空窗）；
+// - MenuBar.vue 在 store 加载到用户配置后，用同一投影函数
+//   （menu-bar-config-to-menu.applyMenuBarConfigs）在运行时替换这三个 submenu。
+// 动作 id 契约：配置项 id 即完整菜单动作 id（如 `baize:menu:online:docs:docsmall`），
+// 投影时直接用作 menuAction；主进程 menu-tools.ts 按同一 id 从菜单配置查 URL（动态分发）。
 const onlineMenu: BaiZeMenuEntry = {
     labelKey: 'menu.online.label',
     // REQ-13：在线 → Alt+O
     accessKey: 'O',
-    submenu: [
-        {
-            labelKey: 'menu.online.group.docs',
-            submenu: generateMenuItems(MenuConst.DocsUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.dev',
-            submenu: generateMenuItems(MenuConst.DevUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.editor',
-            submenu: generateMenuItems(MenuConst.EditorUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.station',
-            submenu: generateMenuItems(MenuConst.StationUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.team',
-            submenu: generateMenuItems(MenuConst.TeamUrlMaps)
-        },
-        {
-            labelKey: 'menu.online.group.cloud',
-            submenu: generateMenuItems(MenuConst.CloudUrlMaps)
-        }
-    ]
+    // 6 组 59 项（文档处理 / 开发工具 / 在线编辑器 / 综合工具站 / 团队与资源 / 云与部署）
+    submenu: buildMenuBarConfigSubmenu(DEFAULT_MENU_CONFIGS.online)
 }
-
-// ---------------------------------------------------------------------------------------------
-// AI 导航菜单（task-50）
-//
-// 数据源：菜鸟 AI 导航（https://www.jyshare.com/ai/）精选核心条目，按 9 组归类（70 个叶子）。
-// 与「在线」菜单的差异：在线菜单的条目 id/URL 数据源在 menu-consts.ts，而 AI 导航是独立新增
-// 菜单域，按任务约定只改 menu-config.ts（菜单树）与 menu-tools.ts（主进程 handler），故菜单数据
-// 内联本文件；URL 只存主进程（渲染层不需要 URL），保证 URL 单一真源、避免两份漂移。
-// 动作 id 契约：baize:menu:ai:<group>:<tool-id>，主进程 menu-tools.ts 的 aiMenuHandlers 按同
-// 路径命中（menu-handle.ts 的 ai 域分发），复用既有 IPC.MENU.ACTION 通道，未新增 IPC 通道。
-// ---------------------------------------------------------------------------------------------
-interface AiMenuLeafDef {
-    id: string
-    labelKey: string
-}
-
-interface AiMenuGroupDef {
-    group: string
-    labelKey: string
-    items: AiMenuLeafDef[]
-}
-
-// 9 组 70 个叶子；组名即动作 id 的 <group> 段，id 即 <tool-id> 段，两者共同决定主进程可路由路径。
-const aiMenuGroups: AiMenuGroupDef[] = [
-    {
-        group: 'hot',
-        labelKey: 'menu.ai.group.hot',
-        items: [
-            { id: 'chatgpt', labelKey: 'menu.ai.hot.chatgpt' },
-            { id: 'deepseek', labelKey: 'menu.ai.hot.deepseek' },
-            { id: 'doubao', labelKey: 'menu.ai.hot.doubao' },
-            { id: 'kimi', labelKey: 'menu.ai.hot.kimi' },
-            { id: 'tongyi', labelKey: 'menu.ai.hot.tongyi' },
-            { id: 'wenxin', labelKey: 'menu.ai.hot.wenxin' },
-            { id: 'yuanbao', labelKey: 'menu.ai.hot.yuanbao' },
-            { id: 'claude', labelKey: 'menu.ai.hot.claude' },
-            { id: 'gemini', labelKey: 'menu.ai.hot.gemini' },
-            { id: 'grok', labelKey: 'menu.ai.hot.grok' },
-            { id: 'copilot', labelKey: 'menu.ai.hot.copilot' },
-            { id: 'perplexity', labelKey: 'menu.ai.hot.perplexity' },
-            { id: 'chatglm', labelKey: 'menu.ai.hot.chatglm' },
-            { id: 'tiangong', labelKey: 'menu.ai.hot.tiangong' }
-        ]
-    },
-    {
-        group: 'coding',
-        labelKey: 'menu.ai.group.coding',
-        items: [
-            { id: 'cursor', labelKey: 'menu.ai.coding.cursor' },
-            { id: 'trae', labelKey: 'menu.ai.coding.trae' },
-            { id: 'qoder', labelKey: 'menu.ai.coding.qoder' },
-            { id: 'github-copilot', labelKey: 'menu.ai.coding.githubCopilot' },
-            { id: 'opencode', labelKey: 'menu.ai.coding.opencode' },
-            { id: 'google-ai-studio', labelKey: 'menu.ai.coding.googleAiStudio' },
-            { id: 'coding-plan', labelKey: 'menu.ai.coding.codingPlan' },
-            { id: 'zcode', labelKey: 'menu.ai.coding.zcode' },
-            { id: 'deepseek-harness', labelKey: 'menu.ai.coding.deepseekHarness' }
-        ]
-    },
-    {
-        group: 'image',
-        labelKey: 'menu.ai.group.image',
-        items: [
-            { id: 'midjourney', labelKey: 'menu.ai.image.midjourney' },
-            { id: 'stable-diffusion', labelKey: 'menu.ai.image.stableDiffusion' },
-            { id: 'leonardo', labelKey: 'menu.ai.image.leonardo' },
-            { id: 'adobe-firefly', labelKey: 'menu.ai.image.adobeFirefly' },
-            { id: 'runway', labelKey: 'menu.ai.image.runway' },
-            { id: 'canva', labelKey: 'menu.ai.image.canva' },
-            { id: 'figma', labelKey: 'menu.ai.image.figma' },
-            { id: 'remove-bg', labelKey: 'menu.ai.image.removeBg' },
-            { id: 'clipdrop', labelKey: 'menu.ai.image.clipdrop' },
-            { id: 'civitai', labelKey: 'menu.ai.image.civitai' }
-        ]
-    },
-    {
-        group: 'writing',
-        labelKey: 'menu.ai.group.writing',
-        items: [
-            { id: 'notion-ai', labelKey: 'menu.ai.writing.notionAi' },
-            { id: 'grammarly', labelKey: 'menu.ai.writing.grammarly' },
-            { id: 'quillbot', labelKey: 'menu.ai.writing.quillbot' },
-            { id: 'gamma', labelKey: 'menu.ai.writing.gamma' },
-            { id: 'notebooklm', labelKey: 'menu.ai.writing.notebooklm' },
-            { id: 'metaso', labelKey: 'menu.ai.writing.metaso' },
-            { id: 'poe', labelKey: 'menu.ai.writing.poe' }
-        ]
-    },
-    {
-        group: 'office',
-        labelKey: 'menu.ai.group.office',
-        items: [
-            { id: 'miro', labelKey: 'menu.ai.office.miro' },
-            { id: 'ima-copilot', labelKey: 'menu.ai.office.imaCopilot' },
-            { id: 'manus', labelKey: 'menu.ai.office.manus' }
-        ]
-    },
-    {
-        group: 'media',
-        labelKey: 'menu.ai.group.media',
-        items: [
-            { id: 'suno', labelKey: 'menu.ai.media.suno' },
-            { id: 'elevenlabs', labelKey: 'menu.ai.media.elevenlabs' },
-            { id: 'veed', labelKey: 'menu.ai.media.veed' },
-            { id: 'reccloud', labelKey: 'menu.ai.media.reccloud' },
-            { id: 'turboscribe', labelKey: 'menu.ai.media.turboscribe' },
-            { id: 'genmo', labelKey: 'menu.ai.media.genmo' },
-            { id: 'kling', labelKey: 'menu.ai.media.kling' },
-            { id: 'hailuo', labelKey: 'menu.ai.media.hailuo' }
-        ]
-    },
-    {
-        group: 'agent',
-        labelKey: 'menu.ai.group.agent',
-        items: [
-            { id: 'openclaw', labelKey: 'menu.ai.agent.openclaw' },
-            { id: 'kimiclaw', labelKey: 'menu.ai.agent.kimiclaw' },
-            { id: 'autoclaw', labelKey: 'menu.ai.agent.autoclaw' },
-            { id: 'maxclaw', labelKey: 'menu.ai.agent.maxclaw' },
-            { id: 'arkclaw', labelKey: 'menu.ai.agent.arkclaw' },
-            { id: 'easyclaw', labelKey: 'menu.ai.agent.easyclaw' },
-            { id: 'qoderwork', labelKey: 'menu.ai.agent.qoderwork' },
-            { id: 'miaoda', labelKey: 'menu.ai.agent.miaoda' },
-            { id: 'agent-skills', labelKey: 'menu.ai.agent.agentSkills' },
-            { id: 'skillhub-qq', labelKey: 'menu.ai.agent.skillhubQq' }
-        ]
-    },
-    {
-        group: 'model',
-        labelKey: 'menu.ai.group.model',
-        items: [
-            { id: 'hugging-face', labelKey: 'menu.ai.model.huggingFace' },
-            { id: 'openrouter', labelKey: 'menu.ai.model.openrouter' },
-            { id: 'arena', labelKey: 'menu.ai.model.arena' },
-            { id: 'artificial-analysis', labelKey: 'menu.ai.model.artificialAnalysis' },
-            { id: 'swe-bench', labelKey: 'menu.ai.model.sweBench' }
-        ]
-    },
-    {
-        group: 'more',
-        labelKey: 'menu.ai.group.more',
-        items: [
-            { id: 'jyshare-ai', labelKey: 'menu.ai.more.jyshareAi' },
-            { id: 'google-labs', labelKey: 'menu.ai.more.googleLabs' },
-            { id: 'skillsmp', labelKey: 'menu.ai.more.skillsmp' },
-            { id: 'character-ai', labelKey: 'menu.ai.more.characterAi' }
-        ]
-    }
-]
 
 const aiMenu: BaiZeMenuEntry = {
     labelKey: 'menu.ai.label',
     // REQ-13：AI 导航 → Alt+A
     accessKey: 'A',
-    submenu: aiMenuGroups.map((group) => ({
-        labelKey: group.labelKey,
-        submenu: group.items.map((item) => ({
-            labelKey: item.labelKey,
-            menuAction: `baize:menu:ai:${group.group}:${item.id}`
-        }))
-    }))
+    // 9 组 70 项（热门 / 编程 / 作图 / 写作 / 办公 / 影音 / 智能体 / 模型与榜单 / 更多）
+    submenu: buildMenuBarConfigSubmenu(DEFAULT_MENU_CONFIGS['ai-nav'])
 }
 
 // FE-28：GitHub 为品牌名，按 i18n 约定保留原文 label（不翻译，故不设 menu key）。
@@ -834,7 +661,8 @@ const gitHubMenu: BaiZeMenuEntry = {
     label: 'GitHub',
     // REQ-13：GitHub → Alt+G（品牌名不翻译，助记符固定 G）
     accessKey: 'G',
-    submenu: generateMenuItems(MenuConst.GitHubUrlMaps)
+    // 单一隐式分组平铺 5 项（不渲染分组标题）
+    submenu: buildMenuBarConfigSubmenu(DEFAULT_MENU_CONFIGS.github, { flattenSingleGroup: true })
 }
 
 const helpMenu: BaiZeMenuEntry = {

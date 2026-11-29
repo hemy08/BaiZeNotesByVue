@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "mergeDefaults": false,
+  "groups": [
+    {
+      "id": "github",
+      "label": "GitHub",
+      "order": 1,
+      "items": [
+        {
+          "id": "baize:menu:github:it-tools",
+          "labelKey": "menu.github.itTools",
+          "url": "https://it-tools.tech/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:github:ghost-website",
+          "labelKey": "menu.github.ghost",
+          "url": "https://ghost.org/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:github:priospace",
+          "labelKey": "menu.github.priospace",
+          "url": "https://github.com/AnoyRC/priospace",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:github:plane-project",
+          "labelKey": "menu.github.plane",
+          "url": "https://github.com/makeplane/plane",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:github:openproject",
+          "labelKey": "menu.github.openproject",
+          "url": "https://github.com/opf/openproject",
+          "order": 5
+        }
+      ]
+    }
+  ]
+}

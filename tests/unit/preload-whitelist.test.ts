@@ -9,7 +9,7 @@
  * `src/preload/allowed-channels.generated.ts` 与 `src/preload/index.ts` 的生成标记块）。
  *
  * ## 本测试的双向核对
- * 1. 生成产物 ↔ shared 契约：`IpcRequests` 91 / `IpcEvents` 30 / `IpcPreloadApiRequests` 6；
+ * 1. 生成产物 ↔ shared 契约：`IpcRequests` 98 / `IpcEvents` 30 / `IpcPreloadApiRequests` 6；
  * 2. 入口镜像 ↔ 生成模块：`index.ts` 两个生成块必须与生成模块完全一致（防两处产物漂移）；
  * 3. 生成器 `--check`：契约已改但产物未重新生成 → 失败（杜绝「漏登记即静默丢弃」）；
  * 4. 对话框白名单 ↔ `src/main/dialogs` 实际调用点（结构优化第 2 批 2.1 后为 0 + 0，双向）；
@@ -248,10 +248,10 @@ const DIALOG_USAGE = collectDialogUsage()
 const PRELOAD_API_USAGE = collectPreloadApiUsage()
 
 describe('preload 白名单：生成产物 ↔ shared 契约', () => {
-    it('主窗口 send/invoke 白名单应与 IpcRequests 契约完全一致（91，双向）', () => {
+    it('主窗口 send/invoke 白名单应与 IpcRequests 契约完全一致（98，双向）', () => {
         const generated = new Set(RENDERER_SEND_CHANNELS)
-        expect(generated.size).toBe(91)
-        expect(CONTRACT_REQUEST_KEYS.size).toBe(91)
+        expect(generated.size).toBe(98)
+        expect(CONTRACT_REQUEST_KEYS.size).toBe(98)
         expect(diff(generated, CONTRACT_REQUEST_KEYS)).toEqual([])
     })
 
@@ -294,8 +294,8 @@ describe('preload 白名单：生成产物 ↔ shared 契约', () => {
 })
 
 describe('preload 白名单：入口镜像 ↔ 生成产物（防两处产物漂移）', () => {
-    it('index.ts 两个生成块应可解析且与生成模块双向一致（91 / 30）', () => {
-        expect(INDEX_SEND_WHITELIST.size).toBe(91)
+    it('index.ts 两个生成块应可解析且与生成模块双向一致（98 / 30）', () => {
+        expect(INDEX_SEND_WHITELIST.size).toBe(98)
         expect(INDEX_RECEIVE_WHITELIST.size).toBe(30)
         expect(diff(INDEX_SEND_WHITELIST, new Set(RENDERER_SEND_CHANNELS))).toEqual([])
         expect(diff(INDEX_RECEIVE_WHITELIST, new Set(RENDERER_RECEIVE_CHANNELS))).toEqual([])
@@ -391,6 +391,9 @@ describe('preload 白名单：渲染层实际调用覆盖（双向）', () => {
         // 阶段 B（xterm 终端面板）落地后，terminal 域 4 个 invoke + 2 个 event 均被渲染层
         // 真实消费，分阶段「暂未接线」清单已删除——此后白名单新增通道必须同步接线，
         // 不允许再出现计划外的未使用放行。
+        // 1.5.7 菜单可配置化批次 B/C：MENU_CONFIG 7 个通道已由渲染层
+        // `components/MenuBar/menu-bar-config-store.ts` 真实消费（GET 加载三份菜单配置；
+        // SAVE/RESET/RELOAD/EXPORT/IMPORT/OPEN_DIR 供配置对话框复用），阶段 A 豁免同步删除。
         const unusedSend = [...INDEX_SEND_WHITELIST]
             .filter((channel) => !RENDERER_USAGE.send.has(channel))
             .sort()
@@ -399,6 +402,23 @@ describe('preload 白名单：渲染层实际调用覆盖（双向）', () => {
             .sort()
         expect(unusedSend).toEqual([])
         expect(unusedReceive).toEqual([])
+    })
+
+    it('MENU_CONFIG 7 个通道应全部被渲染层真实消费（无阶段 A 豁免）', () => {
+        const menuConfigChannels = Object.values(IPC.MENU_CONFIG)
+        expect(menuConfigChannels).toHaveLength(7)
+        for (const channel of menuConfigChannels) {
+            expect(CONTRACT_REQUEST_KEYS.has(channel), `${channel} 应在 IpcRequests 契约内`).toBe(
+                true
+            )
+            expect(INDEX_SEND_WHITELIST.has(channel), `${channel} 应在 preload 窗口白名单内`).toBe(
+                true
+            )
+            expect(
+                RENDERER_USAGE.send.has(channel),
+                `${channel} 应被渲染层真实 invoke（阶段 A 豁免已删除）`
+            ).toBe(true)
+        }
     })
 
     it('受限 ipcRenderer 不应暴露 sendTo/sendSync/postMessage 等全量方法', () => {

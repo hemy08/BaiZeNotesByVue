@@ -224,6 +224,14 @@ extraResources:
     - from: 'resources/config'
       to: 'config'
       filter: ['naviConfig.json', 'version.json']
+    # 1.5.7 菜单可配置化：在线 / AI 导航 / GitHub 三个菜单的默认配置 JSON
+    # （真源 src/shared/constants/default-menu-configs.ts，构建脚本
+    #  build/generate-default-menu-configs.mjs 生成；主进程 config/menu-config-store.ts
+    #  首次启动复制到 ~/.baizenotes/config/<key>-menu-config.json，已存在不覆盖）。
+    # 打包后路径：process.resourcesPath/config-defaults（getAppResourcesPath() 解析）。
+    - from: 'resources/config-defaults'
+      to: 'config-defaults'
+      filter: ['**/*']
     # 应用图标（安装器与运行时引用，保留）
     # 1.5.2 E3：仅打包运行期真实引用的两枚图标——主窗口用 512、托盘用 256
     # （src/main/index.ts MAIN_WINDOW_ICON_FILE_NAME / utils/tray.ts TRAY_ICON_FILE_NAME）；

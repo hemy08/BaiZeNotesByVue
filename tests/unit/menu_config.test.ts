@@ -8,8 +8,10 @@ import {
 } from '../../src/renderer/src/components/MenuBar/menu-config'
 import type { BaiZeMenuEntry } from '../../src/renderer/src/components/MenuBar/menu-config'
 import { PLUGIN_TOOL_ACTION_IDS } from '../../src/shared/constants/plugin-tools-manifest'
+import { DEFAULT_MENU_CONFIGS } from '../../src/shared/constants/default-menu-configs'
 import { GRAPH_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/Graph/graph-dialog-state'
 import { AI_ASSISTANT_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/ai-assistant-dialog-state'
+import { MENU_BAR_CONFIG_DIALOG_MENU_ACTION } from '../../src/renderer/src/components/dialogs/complex/menu-bar-config-dialog-state'
 
 // CMP-30：菜单数据只存 labelKey，渲染时由 MenuBar.vue 调用 t(labelKey) 输出。
 // 测试辅助：按指定语言还原「渲染后文本」，并对非 labelKey 的存量 label（品牌名/版本号等）原样使用。
@@ -429,10 +431,32 @@ describe('menu-config', () => {
             'AI 助手',
             '主题设置',
             '快速链接设置',
+            '菜单栏配置',
             '编辑器设置'
         ])
         // 系统设置项仍在原位（AI 助手不再放进系统设置对话框内部）
         expect(settingMenu.submenu![0].menuAction).toBe('baize:menu:setting:system')
+    })
+
+    // 1.5.7 菜单可配置化批次 C：「设置 → 菜单栏配置」入口（在线 / AI 导航 / GitHub 三个 tab）
+    it('should declare menu bar config entry in setting menu (1.5.7 batch C)', () => {
+        const settingMenu = menuMap.value.find((item) => item.labelKey === 'menu.setting.label')!
+        const entry = settingMenu.submenu!.find(
+            (item) => item.labelKey === 'menu.setting.menuBarConfig'
+        )
+        expect(entry).toBeDefined()
+        expect(entry!.menuAction).toBe(MENU_BAR_CONFIG_DIALOG_MENU_ACTION)
+        // 动作 id 单一真源：纯渲染层设置动作，沿用 baize:menu:setting:* 三段式
+        expect(MENU_BAR_CONFIG_DIALOG_MENU_ACTION).toBe('baize:menu:setting:menu-bar-config')
+        // 中英文案均可解析（MENU-01/MENU-03）
+        expect(displayText(entry!)).toBe('菜单栏配置')
+        expect(displayText(entry!, 'en-US')).toBe('Menu Bar Configuration')
+        // 位置：紧邻「快速链接设置」（两者同属配置类设置入口）
+        const labels = settingMenu
+            .submenu!.filter((item) => item.type !== 'separator')
+            .map((item) => displayText(item))
+        const quickLinkIndex = labels.indexOf('快速链接设置')
+        expect(labels.indexOf('菜单栏配置')).toBe(quickLinkIndex + 1)
     })
 
     it('should declare encoding menu with two nested encoding groups', () => {
@@ -762,6 +786,38 @@ describe('menu-config', () => {
             label: 'IT TOOLS 助力开发人员和IT工作者',
             menuAction: 'baize:menu:github:it-tools'
         })
+    })
+
+    // 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub 三个菜单改为「以 shared 默认配置为
+    // 真源投影生成」（用户配置由 MenuBar.vue 运行时覆盖）。这里显式锁定投影结果与默认配置
+    // 逐项一致，防止后续把三个菜单误改回硬编码数据。
+    it('should derive the three configurable menus from the shared default configs (批次 B)', () => {
+        const online = menuMap.value.find((item) => item.labelKey === 'menu.online.label')!
+        expect(online.submenu!.map((group) => group.labelKey)).toEqual(
+            DEFAULT_MENU_CONFIGS.online.groups.map((group) => group.labelKey)
+        )
+        expect(collectActions(online.submenu!)).toEqual(
+            DEFAULT_MENU_CONFIGS.online.groups.flatMap((group) =>
+                group.items.map((item) => item.id)
+            )
+        )
+
+        const ai = menuMap.value.find((item) => item.labelKey === 'menu.ai.label')!
+        expect(ai.submenu!.map((group) => group.labelKey)).toEqual(
+            DEFAULT_MENU_CONFIGS['ai-nav'].groups.map((group) => group.labelKey)
+        )
+        expect(collectActions(ai.submenu!)).toEqual(
+            DEFAULT_MENU_CONFIGS['ai-nav'].groups.flatMap((group) =>
+                group.items.map((item) => item.id)
+            )
+        )
+
+        // GitHub 为单隐式分组平铺：渲染层 submenu 直接等于配置条目（无分组层）
+        const github = menuMap.value.find((item) => item.label === 'GitHub')!
+        expect(collectActions(github.submenu!)).toEqual(
+            DEFAULT_MENU_CONFIGS.github.groups[0].items.map((item) => item.id)
+        )
+        expect(github.submenu!.every((item) => item.submenu === undefined)).toBe(true)
     })
 
     it('should declare help menu with release notes ordered newest first', () => {

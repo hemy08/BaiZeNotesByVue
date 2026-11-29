@@ -157,6 +157,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { menuMap } from './MenuBar/menu-config'
 import type { BaiZeMenuEntry } from './MenuBar/menu-config'
+import { applyMenuBarConfigs } from './MenuBar/menu-bar-config-to-menu'
+import { menuBarConfigState } from './MenuBar/menu-bar-config-store'
 import MenuSubmenu from './MenuBar/MenuSubmenu.vue'
 import {
     findMenuIndexByMnemonic,
@@ -187,14 +189,27 @@ import {
 // 两个占位子菜单需要在运行时按最近列表动态注入子项，故 MenuBar 挂载时做一次
 // structuredClone 得到可响应的独立副本，模板与子菜单组件统一改用 menuData，
 // 静态 menuMap 保持只读真源（单测/其他组件不受运行时注入影响）。
+//
+// 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub 三个菜单的 submenu 由配置决定
+// （menuMap 里只是默认值投影）。这里统一经 `buildRuntimeMenu()` 重建：静态骨架
+// structuredClone 后由 `applyMenuBarConfigs` 替换三个可配置 submenu（store 未加载/失败时
+// 回退默认值，首帧不空窗），再套用 1.5.1 能力开关过滤。
 // ---------------------------------------------------------------------------------------------
-const menuData = ref<BaiZeMenuEntry[]>(structuredClone(menuMap.value))
 
 /**
  * 1.5.1 可选能力菜单过滤：featureFlag 关闭时从运行时菜单树移除该叶子项。
  * 静态 menuMap 保持完整（配置/测试/命令面板引用不受影响），只影响 MenuBar 展示。
  */
 const { flags } = useFeatureFlags()
+
+/** 按「静态骨架 + 当前菜单配置快照 + 能力开关」构建 MenuBar 运行时菜单树 */
+function buildRuntimeMenu(): BaiZeMenuEntry[] {
+    return filterFeatureMenu(
+        applyMenuBarConfigs(structuredClone(menuMap.value), menuBarConfigState)
+    )
+}
+
+const menuData = ref<BaiZeMenuEntry[]>(buildRuntimeMenu())
 
 function filterFeatureMenu(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
     const filtered: BaiZeMenuEntry[] = []
@@ -219,15 +234,26 @@ function filterFeatureMenu(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
 }
 
 onMounted(() => {
-    // 首帧按当前开关过滤一次（useFeatureFlags 的配置读取可能在挂载后才完成）
-    menuData.value = filterFeatureMenu(structuredClone(menuMap.value))
+    // 首帧按当前开关过滤一次（useFeatureFlags 的配置读取可能在挂载后才完成）；
+    // 菜单配置若在挂载后才返回，由下方配置 watcher 再次重建（「文件」最近项占位项
+    // 会在每次打开「文件」菜单时重新注入，不因重建丢失）。
+    menuData.value = buildRuntimeMenu()
 })
+
+// 1.5.7 批次 B：菜单配置加载完成 / 刷新（SAVE/RESET/RELOAD/IMPORT 后）时重建菜单。
+// 不关闭已展开的下拉：重建后顶层顺序不变，仅三个可配置菜单的下拉内容刷新，用户无感。
+watch(
+    () => [menuBarConfigState.online, menuBarConfigState.aiNav, menuBarConfigState.github],
+    () => {
+        menuData.value = buildRuntimeMenu()
+    }
+)
 
 watch(
     () => [flags.documentHistory, flags.markdownLint, flags.writingMode, flags.writingStyleCheck],
     () => {
         // 开关变化时重建运行时菜单；最近文件/文件夹占位项会由既有逻辑在打开菜单时重新注入
-        menuData.value = filterFeatureMenu(structuredClone(menuMap.value))
+        menuData.value = buildRuntimeMenu()
         activeMenu.value = null
     }
 )

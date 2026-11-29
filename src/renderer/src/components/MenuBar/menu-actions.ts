@@ -47,6 +47,12 @@ import {
     AI_ASSISTANT_DIALOG_MENU_ACTION,
     openAiAssistantDialogState
 } from '../dialogs/complex/ai-assistant-dialog-state'
+// 1.5.7 菜单可配置化批次 C：「设置 → 菜单栏配置」（纯渲染层对话框；显隐状态为模块单例，
+// 宿主 BaiZeNotes.vue 挂载，对话框内部三份草稿/校验/保存逻辑见 dialogs/complex/MenuBarConfigDialog.vue）。
+import {
+    MENU_BAR_CONFIG_DIALOG_MENU_ACTION,
+    openMenuBarConfigDialogState
+} from '../dialogs/complex/menu-bar-config-dialog-state'
 
 /**
  * mkdocs-material 扩展语法插入入口（15 项，对应 menu-config.ts 的 Material 子菜单，
@@ -155,6 +161,16 @@ export function HandleMenuAction(action: string) {
     // 否则会漏到主进程形成点击无反应的死入口。
     if (action === AI_ASSISTANT_DIALOG_MENU_ACTION) {
         openAiAssistantDialogState()
+        return
+    }
+
+    // ========== 1.5.7 菜单可配置化批次 C：设置 → 菜单栏配置 ==========
+    // 纯渲染层对话框（在线 / AI 导航 / GitHub 三个菜单的可视化配置）。
+    // 必须在通用回退分发之前精确命中：不转发主进程 IPC.MENU.ACTION（主进程无该动作 handler），
+    // 否则会漏到主进程形成点击无反应的死入口。对话框内部保存/重置/重读/导入/导出/打开目录
+    // 全部经受限 IPC（MENU_CONFIG.*）完成，配置变更后 store 自动刷新、菜单即时重建。
+    if (action === MENU_BAR_CONFIG_DIALOG_MENU_ACTION) {
+        openMenuBarConfigDialogState()
         return
     }
 

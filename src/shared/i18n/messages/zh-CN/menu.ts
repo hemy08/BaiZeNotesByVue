@@ -158,6 +158,9 @@ export default {
         aiAssistant: 'AI 助手',
         theme: '主题设置',
         quickLink: '快速链接设置',
+        // 1.5.7 菜单可配置化批次 C：在线 / AI 导航 / GitHub 三个菜单的可视化配置入口
+        //（纯渲染层对话框，动作 id 由 dialogs/complex/menu-bar-config-dialog-state.ts 提供）
+        menuBarConfig: '菜单栏配置',
         editor: '编辑器设置'
     },
     tools: {

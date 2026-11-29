@@ -91,12 +91,40 @@ vi.mock('../../src/main/utils/app-relaunch', () => ({
     requestRelaunch: treeMocks.requestRelaunch
 }))
 
+// 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub handler 改为动态节点，点击时内部
+// 动态 import 配置 store 与安全工具。这里用替身提供默认配置并记录 URL 安全校验结果，
+// 避免测试环境触碰 electron/app-paths 与真实文件系统（存储/校验逻辑由各自测试覆盖）。
+const dynamicMenuMocks = vi.hoisted(() => ({
+    getMenuBarConfig: vi.fn(),
+    loggerWarn: vi.fn()
+}))
+
+vi.mock('../../src/main/config/menu-config-store', () => ({
+    getMenuConfigStore: () => ({ getMenuBarConfig: dynamicMenuMocks.getMenuBarConfig })
+}))
+
+// 安全工具保留真实实现（本文件已 mock electron，可像 menu-online-sites.test 一样直接加载
+// 真实协议白名单纯函数）；动态 handler 打开前会再经 normalizeSafeExternalUrl 复核。
+
+vi.mock('../../src/main/utils/logger', () => ({
+    logger: {
+        debug: vi.fn(),
+        info: vi.fn(),
+        log: vi.fn(),
+        warn: dynamicMenuMocks.loggerWarn,
+        error: vi.fn()
+    }
+}))
+
 import { IPC } from '../../src/shared/ipc-channels'
+import { DEFAULT_MENU_CONFIGS } from '../../src/shared/constants/default-menu-configs'
+import type { MenuBarConfigKey } from '../../src/shared/constants/default-menu-configs'
 import { fileMenuHandlers, codingMenuHandlers } from '../../src/main/ipc/menu-file'
 import { editMenuHandlers } from '../../src/main/ipc/menu-edit'
 import { viewMenuHandlers, insertMenuHandlers } from '../../src/main/ipc/menu-view'
 import { helpMenuHandlers } from '../../src/main/ipc/menu-help'
 import { aiMenuHandlers, aiMenuUrlMaps } from '../../src/main/ipc/menu-tools'
+import type { DynamicMenuHandlerNode } from '../../src/main/ipc/menu-handle'
 import { menuMap } from '../../src/renderer/src/components/MenuBar/menu-config'
 
 // 构造最小主窗口 mock
@@ -113,6 +141,14 @@ beforeEach(() => {
     toolkitState.is.dev = true
     editorSettingMocks.getEditorSetting.mockClear()
     editorSettingMocks.saveEditorSetting.mockClear()
+    // 动态菜单域：默认返回各菜单的内置默认配置（与生产 store 缺失/损坏回退口径一致）
+    dynamicMenuMocks.getMenuBarConfig.mockReset()
+    dynamicMenuMocks.getMenuBarConfig.mockImplementation(async (key: MenuBarConfigKey) => ({
+        ok: true,
+        config: DEFAULT_MENU_CONFIGS[key],
+        source: 'default'
+    }))
+    dynamicMenuMocks.loggerWarn.mockClear()
 })
 
 describe('fileMenuHandlers', () => {
@@ -592,27 +628,18 @@ describe('helpMenuHandlers 全量 handler（ET-7）', () => {
 })
 
 /**
- * task-50：AI 导航菜单（9 组 70 个叶子）双跳一致性。
- * 数据真源：渲染层 `menu-config.ts` 的 aiMenuGroups（labelKey + menuAction）
- *          主进程 `menu-tools.ts` 的 aiMenuUrlMaps（URL 单一真源）→ aiMenuHandlers
- * 断言：① 菜单动作与 handler 叶子一一对应（不多不少）；② 每个叶子可执行；
- *      ③ URL 全部 https、AI 菜单内部唯一、无推广/返利参数；④ URL 映射表 ↔ handler 无孤儿条目。
+ * 1.5.7 菜单可配置化批次 B：AI 导航菜单动态 URL 查询（原 task-50 静态 handler 树改造）。
+ *
+ * 数据真源演进：
+ * - 批次 A 起菜单条目（id/labelKey/顺序/URL）唯一真源是 shared/constants/default-menu-configs.ts；
+ * - 批次 B 起主进程 aiMenuHandlers 不再是逐项静态树，而是动态节点：按**完整动作 id** 从
+ *   当前用户配置查 URL（menu-tools.openConfiguredMenuUrl），默认配置下等价于旧静态映射。
+ *
+ * 断言：① 渲染层菜单 70 个 AI 动作在动态节点均可解析为可执行 handler；
+ *      ② 每个动作执行后打开与 aiMenuUrlMaps 一致的 https URL（无推广/跟踪参数、唯一）；
+ *      ③ 默认值参考映射 aiMenuUrlMaps 与 shared 默认配置 70 项一一对应。
  */
-describe('aiMenuHandlers（AI 导航，task-50）', () => {
-    /** 递归收集 handler 树叶子函数 */
-    function collectAiLeaves(tree: unknown, out: Array<() => unknown> = []): Array<() => unknown> {
-        if (typeof tree === 'function') {
-            out.push(tree as () => unknown)
-            return out
-        }
-        if (tree && typeof tree === 'object') {
-            for (const value of Object.values(tree)) {
-                collectAiLeaves(value, out)
-            }
-        }
-        return out
-    }
-
+describe('aiMenuHandlers（AI 导航，批次 B 动态查询）', () => {
     /** 递归收集菜单树中指定前缀的 menuAction */
     function collectAiActions(items: unknown[], prefix: string): string[] {
         const actions: string[] = []
@@ -627,48 +654,60 @@ describe('aiMenuHandlers（AI 导航，task-50）', () => {
         return actions
     }
 
-    it('should keep every AI menu action reachable in the main-process handler tree', () => {
+    /** 取动态节点（三域节点都带 dynamicMenuHandlers 标记） */
+    function dynamicAiNode(): DynamicMenuHandlerNode {
+        expect((aiMenuHandlers as DynamicMenuHandlerNode).dynamicMenuHandlers).toBe(true)
+        return aiMenuHandlers as unknown as DynamicMenuHandlerNode
+    }
+
+    /** 执行一次 AI 菜单动作（动态 handler 异步读配置，返回 Promise） */
+    async function runAiAction(node: DynamicMenuHandlerNode, action: string): Promise<unknown> {
+        const handler = node.resolve(action)
+        expect(typeof handler).toBe('function')
+        return await (handler(makeWindow() as never) as Promise<unknown>)
+    }
+
+    it('should keep every AI menu action resolvable in the dynamic handler node', () => {
+        const node = dynamicAiNode()
         const actions = collectAiActions(menuMap.value, 'baize:menu:ai:')
         expect(actions).toHaveLength(70)
         for (const action of actions) {
-            const [, group, toolId] = action.split(':').slice(2)
-            expect(typeof pickHandler(aiMenuHandlers, group, toolId)).toBe('function')
+            expect(typeof node.resolve(action), `AI 动作不可解析：${action}`).toBe('function')
         }
-        // handler 叶子数与菜单叶子数一致（无多余/遗漏条目）
-        expect(collectAiLeaves(aiMenuHandlers)).toHaveLength(actions.length)
+        // 动态节点不再暴露固定叶子数量：解析未知 id 也只是「执行时不打开」（见 menu-tools 测试）
     })
 
-    it('should execute every AI handler and open a unique https URL without promo params', () => {
-        const leaves = collectAiLeaves(aiMenuHandlers)
-        expect(leaves).toHaveLength(70)
-        for (const leaf of leaves) {
-            leaf()
-        }
-
-        expect(treeMocks.openOnlineWebPage).toHaveBeenCalledTimes(70)
-        const urls = treeMocks.openOnlineWebPage.mock.calls.map((call) => call[0] as string)
-        for (const url of urls) {
-            expect(typeof url).toBe('string')
+    it('should execute every AI action and open the mapped https URL', async () => {
+        const node = dynamicAiNode()
+        const actions = collectAiActions(menuMap.value, 'baize:menu:ai:')
+        const openedUrls: string[] = []
+        for (const action of actions) {
+            treeMocks.openOnlineWebPage.mockClear()
+            const opened = await runAiAction(node, action)
+            expect(opened, `AI 动作应打开网页：${action}`).toBe(true)
+            expect(treeMocks.openOnlineWebPage).toHaveBeenCalledTimes(1)
+            const [, group, toolId] = action.split(':').slice(2)
+            const expectedUrl = aiMenuUrlMaps[group][toolId]
+            expect(expectedUrl, `默认值参考映射缺失：${action}`).toBeTruthy()
+            expect(treeMocks.openOnlineWebPage).toHaveBeenCalledWith(expectedUrl)
             // https + 无 query/hash（官方干净地址，不带任何推广或跟踪参数）
-            expect(url).toMatch(/^https:\/\/[^\s?#]+$/)
-            expect(url).not.toMatch(/utm_|cps_key|invitecode|redirect|spm_|userCode/i)
+            expect(expectedUrl).toMatch(/^https:\/\/[^\s?#]+$/)
+            expect(expectedUrl).not.toMatch(/utm_|cps_key|invitecode|redirect|spm_|userCode/i)
+            openedUrls.push(expectedUrl)
         }
         // 全菜单 URL 唯一（AI 导航内部无重复）
-        expect(new Set(urls).size).toBe(urls.length)
+        expect(new Set(openedUrls).size).toBe(openedUrls.length)
     })
 
-    it('should keep aiMenuUrlMaps and aiMenuHandlers in one-to-one correspondence', () => {
+    it('should keep aiMenuUrlMaps in one-to-one correspondence with the menu actions', () => {
         const urlMapPaths = Object.entries(aiMenuUrlMaps).flatMap(([group, tools]) =>
-            Object.keys(tools).map((toolId) => `${group}:${toolId}`)
+            Object.keys(tools).map((toolId) => `baize:menu:ai:${group}:${toolId}`)
         )
-        const handlerPaths: string[] = []
-        for (const [group, tools] of Object.entries(aiMenuHandlers)) {
-            for (const toolId of Object.keys(tools)) {
-                handlerPaths.push(`${group}:${toolId}`)
-            }
-        }
-        expect(handlerPaths.sort()).toEqual(urlMapPaths.sort())
-        // 9 个分组与渲染层菜单分组名一致
-        expect(Object.keys(aiMenuHandlers).sort()).toEqual(Object.keys(aiMenuUrlMaps).sort())
+        const menuActions = collectAiActions(menuMap.value, 'baize:menu:ai:')
+        expect(urlMapPaths.sort()).toEqual(menuActions.sort())
+        // 9 个分组与默认配置分组 id 一致
+        expect(Object.keys(aiMenuUrlMaps).sort()).toEqual(
+            DEFAULT_MENU_CONFIGS['ai-nav'].groups.map((group) => group.id).sort()
+        )
     })
 })

@@ -1313,3 +1313,51 @@ updated: 2026-11-28
 - 进程退出后面板显示「进程已退出（代码）」并可一键重启；关闭面板/应用退出时会回收终端进程。
 
 > 安全提示：终端具有当前用户权限，可执行任意命令，请只在本机正常使用；应用不会替你自动执行命令。
+
+## 27. 菜单栏配置
+
+「在线」「AI 导航」「GitHub」三个菜单支持自定义配置（分组、条目、启用状态可自行调整）。
+
+**入口**：菜单 → 设置 → **菜单栏配置**（与「快速链接设置」并列的独立对话框）。
+
+**配置文件**（首次启动自动生成，默认值随安装包内置）：
+
+- `C:/用户/<用户名>/.baizenotes/config/online-menu-config.json`（在线菜单）
+- `C:/用户/<用户名>/.baizenotes/config/ai-nav-menu-config.json`（AI 导航）
+- `C:/用户/<用户名>/.baizenotes/config/github-menu-config.json`（GitHub 菜单）
+
+**JSON 结构**（三个文件一致）：
+
+```json
+{
+    "version": 1,
+    "mergeDefaults": false,
+    "groups": [
+        {
+            "id": "docs",
+            "labelKey": "menu.online.group.docs",
+            "order": 1,
+            "items": [
+                {
+                    "id": "baize:menu:online:docs:docsmall",
+                    "label": "小文档（docsmall）",
+                    "url": "https://docsmall.com/",
+                    "enabled": true,
+                    "order": 1
+                }
+            ]
+        }
+    ]
+}
+```
+
+**对话框操作**：三个标签页（在线 / AI 导航 / GitHub）；可**新增/重命名/删除/上移下移分组**与**条目**，启用/停用条目、修改名称与 URL；底部支持保存、重置为默认、从磁盘重新加载、导入/导出配置、打开配置文件目录。保存后菜单立即刷新。
+
+**规则与限制**：
+
+- 名称（label）最长 80 字符；URL 仅支持 http/https；分组上限 20、每组条目上限 100、总条目上限 500；
+- 新增条目自动生成动作 id（`baize:menu:<域>:custom-xxxxxx`），无需手动填写；
+- `labelKey` 为内置多语言名称（随界面语言切换）；自定义名称写入 `label`；
+- 用户配置优先：版本升级不会自动覆盖/合并默认站点；可随时「重置为默认」；
+- 配置文件已纳入应用「配置备份/恢复」（备份目录 `~/.baizenotes/config-backups/`）；
+- 外部手动编辑 JSON 后，在对话框点「从磁盘重新加载」或重启应用生效。

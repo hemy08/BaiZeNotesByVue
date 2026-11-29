@@ -985,6 +985,10 @@
                                         <li class="toc-h3"><a href="#sec-126">26.9 终端工具</a></li>
                                     </ul>
                                 </li>
+                                <li class="toc-h2">
+                                    <a href="#sec-127">27. 菜单栏配置</a>
+                                    <ul class="toc-sub"></ul>
+                                </li>
                             </ul>
                         </nav>
                         <noscript>
@@ -1027,6 +1031,7 @@
                         <li class="toc-h2"><a href="#sec-101">24. 常见问题</a></li>
                         <li class="toc-h2"><a href="#sec-116">25. 已知限制</a></li>
                         <li class="toc-h2"><a href="#sec-117">26. LLM Wiki 工作模式</a></li>
+                        <li class="toc-h2"><a href="#sec-127">27. 菜单栏配置</a></li>
                     </ul>
                 </section>
                 <h1 id="sec-1">白泽笔记使用指导</h1>
@@ -4248,6 +4253,81 @@ updated: 2026-11-28
                         安全提示：终端具有当前用户权限，可执行任意命令，请只在本机正常使用；应用不会替你自动执行命令。
                     </p>
                 </blockquote>
+                <h2 id="sec-127">27. 菜单栏配置</h2>
+                <p>
+                    「在线」「AI
+                    导航」「GitHub」三个菜单支持自定义配置（分组、条目、启用状态可自行调整）。
+                </p>
+                <p>
+                    <strong>入口</strong>：菜单 → 设置 →
+                    <strong>菜单栏配置</strong>（与「快速链接设置」并列的独立对话框）。
+                </p>
+                <p><strong>配置文件</strong>（首次启动自动生成，默认值随安装包内置）：</p>
+                <ul>
+                    <li>
+                        <code
+                            >C:/用户/&lt;用户名&gt;/.baizenotes/config/online-menu-config.json</code
+                        >（在线菜单）
+                    </li>
+                    <li>
+                        <code
+                            >C:/用户/&lt;用户名&gt;/.baizenotes/config/ai-nav-menu-config.json</code
+                        >（AI 导航）
+                    </li>
+                    <li>
+                        <code
+                            >C:/用户/&lt;用户名&gt;/.baizenotes/config/github-menu-config.json</code
+                        >（GitHub 菜单）
+                    </li>
+                </ul>
+                <p><strong>JSON 结构</strong>（三个文件一致）：</p>
+                <pre><code class="language-json">{
+    &quot;version&quot;: 1,
+    &quot;mergeDefaults&quot;: false,
+    &quot;groups&quot;: [
+        {
+            &quot;id&quot;: &quot;docs&quot;,
+            &quot;labelKey&quot;: &quot;menu.online.group.docs&quot;,
+            &quot;order&quot;: 1,
+            &quot;items&quot;: [
+                {
+                    &quot;id&quot;: &quot;baize:menu:online:docs:docsmall&quot;,
+                    &quot;label&quot;: &quot;小文档（docsmall）&quot;,
+                    &quot;url&quot;: &quot;https://docsmall.com/&quot;,
+                    &quot;enabled&quot;: true,
+                    &quot;order&quot;: 1
+                }
+            ]
+        }
+    ]
+}
+</code></pre>
+                <p>
+                    <strong>对话框操作</strong>：三个标签页（在线 / AI 导航 /
+                    GitHub）；可<strong>新增/重命名/删除/上移下移分组</strong>与<strong>条目</strong>，启用/停用条目、修改名称与
+                    URL；底部支持保存、重置为默认、从磁盘重新加载、导入/导出配置、打开配置文件目录。保存后菜单立即刷新。
+                </p>
+                <p><strong>规则与限制</strong>：</p>
+                <ul>
+                    <li>
+                        名称（label）最长 80 字符；URL 仅支持 http/https；分组上限 20、每组条目上限
+                        100、总条目上限 500；
+                    </li>
+                    <li>
+                        新增条目自动生成动作
+                        id（<code>baize:menu:&lt;域&gt;:custom-xxxxxx</code>），无需手动填写；
+                    </li>
+                    <li>
+                        <code>labelKey</code> 为内置多语言名称（随界面语言切换）；自定义名称写入
+                        <code>label</code>；
+                    </li>
+                    <li>用户配置优先：版本升级不会自动覆盖/合并默认站点；可随时「重置为默认」；</li>
+                    <li>
+                        配置文件已纳入应用「配置备份/恢复」（备份目录
+                        <code>~/.baizenotes/config-backups/</code>）；
+                    </li>
+                    <li>外部手动编辑 JSON 后，在对话框点「从磁盘重新加载」或重启应用生效。</li>
+                </ul>
 
                 <footer>
                     白泽笔记 · 使用指导 · 随安装包分发 · 在线文档 https://hemy08.github.io

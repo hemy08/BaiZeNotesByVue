@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "mergeDefaults": false,
+  "groups": [
+    {
+      "id": "docs",
+      "labelKey": "menu.online.group.docs",
+      "order": 1,
+      "items": [
+        {
+          "id": "baize:menu:online:docs:docsmall",
+          "labelKey": "menu.online.docs.docsmall",
+          "url": "https://docsmall.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:online:docs:ilovepdf",
+          "labelKey": "menu.online.docs.ilovepdf",
+          "url": "https://www.ilovepdf.com/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:online:docs:smallpdf",
+          "labelKey": "menu.online.docs.smallpdf",
+          "url": "https://smallpdf.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:online:docs:pdf24",
+          "labelKey": "menu.online.docs.pdf24",
+          "url": "https://tools.pdf24.org/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:online:docs:tinypng",
+          "labelKey": "menu.online.docs.tinypng",
+          "url": "https://tinypng.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:online:docs:cloudconvert",
+          "labelKey": "menu.online.docs.cloudconvert",
+          "url": "https://cloudconvert.com/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:online:cainiao:office-tools",
+          "labelKey": "menu.online.docs.officeTools",
+          "url": "https://www.jyshare.com/office/",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:online:cainiao:table-generator",
+          "labelKey": "menu.online.docs.tableGenerator",
+          "url": "https://www.jyshare.com/front-end/7688/",
+          "order": 8
+        }
+      ]
+    },
+    {
+      "id": "dev",
+      "labelKey": "menu.online.group.dev",
+      "order": 2,
+      "items": [
+        {
+          "id": "baize:menu:online:tools:json-bejson",
+          "labelKey": "menu.online.dev.bejson",
+          "url": "https://www.bejson.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:online:tools:sojson-parser",
+          "labelKey": "menu.online.dev.sojson",
+          "url": "https://www.sojson.com/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:online:dev:json-cn",
+          "labelKey": "menu.online.dev.jsonCn",
+          "url": "https://www.json.cn/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:online:dev:regex101",
+          "labelKey": "menu.online.dev.regex101",
+          "url": "https://regex101.com/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:online:encode:encoding-converter",
+          "labelKey": "menu.online.dev.encodingConverter",
+          "url": "https://www.branah.com/encoding",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:online:encode:sql-formatter",
+          "labelKey": "menu.online.dev.sqlFormatter",
+          "url": "https://www.w3cschool.cn/tools/index?name=sql_formatter",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:online:encode:csv-to-html",
+          "labelKey": "menu.online.dev.csvToHtml",
+          "url": "https://www.w3cschool.cn/tools/index?name=csv2tb",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:online:encode:fullwidth-halfwidth-converter",
+          "labelKey": "menu.online.dev.fullwidthHalfwidth",
+          "url": "https://www.w3cschool.cn/tools/index?name=fullhalfcode",
+          "order": 8
+        },
+        {
+          "id": "baize:menu:online:dev:jwt-decoder",
+          "labelKey": "menu.online.dev.jwtDecoder",
+          "url": "https://tool.box3.cn/jwt.html",
+          "order": 9
+        },
+        {
+          "id": "baize:menu:online:dev:linux-crontab",
+          "labelKey": "menu.online.dev.linuxCrontab",
+          "url": "https://tool.box3.cn/crontab.html",
+          "order": 10
+        },
+        {
+          "id": "baize:menu:online:dev:image-format-converter",
+          "labelKey": "menu.online.dev.imageFormatConverter",
+          "url": "https://www.box3.cn/tool/img/convert.html",
+          "order": 11
+        },
+        {
+          "id": "baize:menu:online:dev:pretty-qrcode-generator",
+          "labelKey": "menu.online.dev.prettyQrcode",
+          "url": "https://www.seventhqueen.com/product/qrdesigner",
+          "order": 12
+        },
+        {
+          "id": "baize:menu:online:dev:qrcode-decoder-box3",
+          "labelKey": "menu.online.dev.qrcodeDecoderBox3",
+          "url": "https://www.box3.cn/tool/qrcode/decode.html",
+          "order": 13
+        },
+        {
+          "id": "baize:menu:online:encode:qrcode-generator",
+          "labelKey": "menu.online.dev.qrcodeGenerator",
+          "url": "https://cli.im/",
+          "order": 14
+        },
+        {
+          "id": "baize:menu:online:encode:qrcode-decoder",
+          "labelKey": "menu.online.dev.qrcodeDecoder",
+          "url": "https://www.box3.cn/tool/qrcode/decode.html",
+          "order": 15
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "labelKey": "menu.online.group.editor",
+      "order": 3,
+      "items": [
+        {
+          "id": "baize:menu:online:tools:latex-editor",
+          "labelKey": "menu.online.editor.latexEditor",
+          "url": "https://www.latex-project.org/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:online:tools:mermaid-editor",
+          "labelKey": "menu.online.editor.mermaidEditor",
+          "url": "https://mermaid.live/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:online:tools:planttext-editor",
+          "labelKey": "menu.online.editor.planttextEditor",
+          "url": "https://www.planttext.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:online:tools:plantuml-server",
+          "labelKey": "menu.online.editor.plantumlServer",
+          "url": "https://www.plantuml.com/plantuml",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:online:tools:mindmap-tool",
+          "labelKey": "menu.online.editor.mindmapTool",
+          "url": "https://www.mindmapmaker.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:online:tools:diagrams-tool",
+          "labelKey": "menu.online.editor.diagramsTool",
+          "url": "https://www.diagrams.net/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:online:cainiao:svg-editor",
+          "labelKey": "menu.online.editor.svgEditor",
+          "url": "https://www.jyshare.com/more/svgeditor/",
+          "order": 7
+        },
+        {
+          "id": "baize:menu:online:cainiao:draw-tool",
+          "labelKey": "menu.online.editor.drawTool",
+          "url": "https://www.jyshare.com/more/shapefly-diagram/",
+          "order": 8
+        },
+        {
+          "id": "baize:menu:online:ide:webide-online",
+          "label": "WebIDE Online",
+          "url": "https://codepen.io/",
+          "order": 9
+        },
+        {
+          "id": "baize:menu:online:ide:html-lang",
+          "labelKey": "menu.online.editor.html",
+          "url": "https://codepen.io/pen/",
+          "order": 10
+        },
+        {
+          "id": "baize:menu:online:ide:python-lang",
+          "labelKey": "menu.online.editor.python",
+          "url": "https://www.mycompiler.io/new/python",
+          "order": 11
+        },
+        {
+          "id": "baize:menu:online:ide:c-lang",
+          "labelKey": "menu.online.editor.c",
+          "url": "https://www.mycompiler.io/new/c",
+          "order": 12
+        },
+        {
+          "id": "baize:menu:online:ide:go-lang",
+          "labelKey": "menu.online.editor.go",
+          "url": "https://www.mycompiler.io/new/go",
+          "order": 13
+        },
+        {
+          "id": "baize:menu:online:editor:excalidraw",
+          "labelKey": "menu.online.editor.excalidraw",
+          "url": "https://excalidraw.com/",
+          "order": 14
+        },
+        {
+          "id": "baize:menu:online:editor:drawio",
+          "labelKey": "menu.online.editor.drawio",
+          "url": "https://app.diagrams.net/",
+          "order": 15
+        },
+        {
+          "id": "baize:menu:online:editor:codesandbox",
+          "labelKey": "menu.online.editor.codesandbox",
+          "url": "https://codesandbox.io/",
+          "order": 16
+        }
+      ]
+    },
+    {
+      "id": "station",
+      "labelKey": "menu.online.group.station",
+      "order": 4,
+      "items": [
+        {
+          "id": "baize:menu:online:tools:cainiao-tools",
+          "labelKey": "menu.online.station.cainiaoTools",
+          "url": "https://www.jyshare.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:online:tools:w3cschool-tools",
+          "labelKey": "menu.online.station.w3cschoolTools",
+          "url": "https://www.w3cschool.cn/tools/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:online:tools:baibaoxiang",
+          "labelKey": "menu.online.station.baibaoxiang",
+          "url": "https://www.toolnb.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:online:tools:toolfk",
+          "labelKey": "menu.online.station.toolfk",
+          "url": "https://www.toolfk.com/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:online:tools:67tool",
+          "labelKey": "menu.online.station.tool67",
+          "url": "http://www.67tool.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:online:tools:toollu",
+          "labelKey": "menu.online.station.toollu",
+          "url": "http://www.toollu.com/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:online:tools:chuizi-tools",
+          "labelKey": "menu.online.station.chuiziTools",
+          "url": "http://www.toolshi.com/",
+          "order": 7
+        }
+      ]
+    },
+    {
+      "id": "team",
+      "labelKey": "menu.online.group.team",
+      "order": 5,
+      "items": [
+        {
+          "id": "baize:menu:online:team:taobao-fed",
+          "labelKey": "menu.online.team.taobaoFed",
+          "url": "https://fed.taobao.org/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:online:team:tmall-fe",
+          "labelKey": "menu.online.team.tmallFe",
+          "url": "https://tmallfe.github.io/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:online:team:thx-alimama-fe",
+          "label": "THX from Alimama FE",
+          "url": "https://thx.github.io/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:online:team:ali-nodejs-platform",
+          "labelKey": "menu.online.team.aliNodejs",
+          "url": "https://www.aliyun.com/product/nodejs",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:online:team:baidu-fex",
+          "labelKey": "menu.online.team.baiduFex",
+          "url": "https://fex-team.github.io/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:online:team:aotu",
+          "labelKey": "menu.online.team.aotu",
+          "url": "https://aotu.io/",
+          "order": 6
+        }
+      ]
+    },
+    {
+      "id": "cloud",
+      "labelKey": "menu.online.group.cloud",
+      "order": 6,
+      "items": [
+        {
+          "id": "baize:menu:online:cloud:aliyun",
+          "labelKey": "menu.online.cloud.aliyun",
+          "url": "https://www.aliyun.com/",
+          "order": 1
+        },
+        {
+          "id": "baize:menu:online:cloud:tencent-cloud",
+          "labelKey": "menu.online.cloud.tencent",
+          "url": "https://cloud.tencent.com/",
+          "order": 2
+        },
+        {
+          "id": "baize:menu:online:cloud:huawei-cloud",
+          "labelKey": "menu.online.cloud.huawei",
+          "url": "https://activity.huaweicloud.com/",
+          "order": 3
+        },
+        {
+          "id": "baize:menu:online:cloud:tianyi-cloud",
+          "labelKey": "menu.online.cloud.tianyi",
+          "url": "https://www.ctyun.cn/",
+          "order": 4
+        },
+        {
+          "id": "baize:menu:online:cloud:jinshan-cloud",
+          "labelKey": "menu.online.cloud.jinshan",
+          "url": "https://www.ksyun.com/",
+          "order": 5
+        },
+        {
+          "id": "baize:menu:online:cloud:baidu-cloud",
+          "labelKey": "menu.online.cloud.baiduCloud",
+          "url": "https://cloud.baidu.com/",
+          "order": 6
+        },
+        {
+          "id": "baize:menu:online:cloud:volcengine",
+          "labelKey": "menu.online.cloud.volcengine",
+          "url": "https://www.volcengine.com/",
+          "order": 7
+        }
+      ]
+    }
+  ]
+}

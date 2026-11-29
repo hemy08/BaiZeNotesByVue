@@ -59,6 +59,8 @@ const implementationMocks = vi.hoisted(() => ({
     registerAiIpc: vi.fn(),
     // 1.5.7 终端工具（阶段 A）：pty 会话创建/写入/尺寸/关闭（4 个 invoke 通道）独立域注册入口
     registerTerminalIpc: vi.fn(),
+    // 1.5.7 菜单可配置化（批次 A）：在线 / AI 导航 / GitHub 菜单配置（6 个 invoke 通道）独立域注册入口
+    registerMenuConfigIpc: vi.fn(),
     // 主题广播依赖
     getCurrentThemeStyles: vi.fn(),
     getThemeStylesByType: vi.fn(),
@@ -147,6 +149,11 @@ vi.mock('../../src/main/ipc/ai-ipc', () => ({
 // 1.5.7 终端工具（阶段 A）：pty 会话独立域模块（本文件只验证编排；node-pty 原生模块不加载）
 vi.mock('../../src/main/ipc/terminal-ipc', () => ({
     registerTerminalIpc: implementationMocks.registerTerminalIpc
+}))
+
+// 1.5.7 菜单可配置化（批次 A）：菜单配置独立域模块（本文件只验证编排）
+vi.mock('../../src/main/ipc/menu-config-ipc', () => ({
+    registerMenuConfigIpc: implementationMocks.registerMenuConfigIpc
 }))
 
 // P1-1：主题广播实现已迁到中性层 utils/theme-broadcast（config 不再 import ipc/**）
@@ -273,6 +280,9 @@ beforeEach(() => {
     implementationMocks.registerTerminalIpc.mockImplementation(() => {
         callOrder.push('terminal')
     })
+    implementationMocks.registerMenuConfigIpc.mockImplementation(() => {
+        callOrder.push('menu-config')
+    })
     implementationMocks.getCurrentThemeStyles.mockReturnValue({ name: 'baize' })
     implementationMocks.getThemeStylesByType.mockImplementation((themeType: string) => ({
         name: themeType
@@ -323,7 +333,8 @@ describe('registerAll（建窗后一次性注册清单）', () => {
             'llm-wiki-migration',
             'mcp',
             'ai',
-            'terminal'
+            'terminal',
+            'menu-config'
         ])
         expect(implementationMocks.mainWindowListenDialogsEvent).toHaveBeenCalledWith(mainWindow)
         expect(implementationMocks.registerUtilsIpcHandlers).toHaveBeenCalledWith(mainWindow)
@@ -365,6 +376,10 @@ describe('registerAll（建窗后一次性注册清单）', () => {
         expect(implementationMocks.registerAiIpc).toHaveBeenCalledWith('global-ai-ipc')
         // 1.5.7 终端工具（阶段 A）：pty 会话 4 个 invoke handler（无窗口参数，仅台账组件 ID）
         expect(implementationMocks.registerTerminalIpc).toHaveBeenCalledWith('global-terminal-ipc')
+        // 1.5.7 菜单可配置化（批次 A）：菜单配置 6 个 invoke handler（无窗口参数，仅台账组件 ID）
+        expect(implementationMocks.registerMenuConfigIpc).toHaveBeenCalledWith(
+            'global-menu-config-ipc'
+        )
     })
 
     it('should register the persistent theme/ready listeners before the window-level registrations', () => {

@@ -16,7 +16,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 const siteMocks = vi.hoisted(() => ({
-    openOnlineWebPage: vi.fn()
+    openOnlineWebPage: vi.fn(),
+    getMenuBarConfig: vi.fn()
 }))
 
 vi.mock('../../src/main/dialogs/dialogs', () => ({
@@ -30,25 +31,35 @@ vi.mock('electron', () => ({
     BrowserWindow: class {}
 }))
 
+// 1.5.7 批次 B：在线 handler 改为动态节点，点击时内部动态 import 配置 store；
+// 替身默认返回内置默认配置（等于旧静态映射），使本文件继续锁定「动作 id → URL」契约。
+vi.mock('../../src/main/config/menu-config-store', () => ({
+    getMenuConfigStore: () => ({ getMenuBarConfig: siteMocks.getMenuBarConfig })
+}))
+
 import { isSafeExternalUrl, normalizeSafeExternalUrl } from '../../src/main/utils/security'
 import { onlineMenuHandlers, onlineSiteUrlMaps } from '../../src/main/ipc/menu-tools'
+import type { DynamicMenuHandlerNode } from '../../src/main/ipc/menu-handle'
+import { DEFAULT_MENU_CONFIGS } from '../../src/shared/constants/default-menu-configs'
+import type { MenuBarConfigKey } from '../../src/shared/constants/default-menu-configs'
 
-/** 由在线映射表递归收集全部 handler 叶子 */
-function collectOnlineLeaves(tree: unknown, out: Array<() => unknown> = []): Array<() => unknown> {
-    if (typeof tree === 'function') {
-        out.push(tree as () => unknown)
-        return out
-    }
-    if (tree && typeof tree === 'object') {
-        for (const value of Object.values(tree)) {
-            collectOnlineLeaves(value, out)
-        }
-    }
-    return out
+/** 执行一次在线菜单动作（动态 handler：按完整动作 id 查配置） */
+async function openOnlineAction(action: string): Promise<unknown> {
+    const node = onlineMenuHandlers as unknown as DynamicMenuHandlerNode
+    expect(node.dynamicMenuHandlers).toBe(true)
+    const handler = node.resolve(action)
+    expect(typeof handler).toBe('function')
+    return await (handler({} as never) as Promise<unknown>)
 }
 
 beforeEach(() => {
     siteMocks.openOnlineWebPage.mockClear()
+    siteMocks.getMenuBarConfig.mockReset()
+    siteMocks.getMenuBarConfig.mockImplementation(async (key: MenuBarConfigKey) => ({
+        ok: true,
+        config: DEFAULT_MENU_CONFIGS[key],
+        source: 'default'
+    }))
 })
 
 describe('在线菜单新增站点 URL（1.5.7）', () => {
@@ -69,7 +80,7 @@ describe('在线菜单新增站点 URL（1.5.7）', () => {
         expect(allUrls).toHaveLength(14)
     })
 
-    it('should route each new action id to its official https URL', () => {
+    it('should route each new action id to its official https URL', async () => {
         const expected: Array<[string, string, string]> = [
             // 文档处理（PDF / 图片 / 格式转换）
             ['docs', 'docsmall', 'https://docsmall.com/'],
@@ -95,11 +106,10 @@ describe('在线菜单新增站点 URL（1.5.7）', () => {
 
         for (const [group, slug, url] of expected) {
             expect(onlineSiteUrlMaps[group][slug], `URL 映射缺失：${group}:${slug}`).toBe(url)
-            const handler = (
-                onlineMenuHandlers as unknown as Record<string, Record<string, () => void>>
-            )[group][slug]
-            expect(typeof handler, `handler 缺失：${group}:${slug}`).toBe('function')
-            handler()
+            siteMocks.openOnlineWebPage.mockClear()
+            const action = `baize:menu:online:${group}:${slug}`
+            const opened = await openOnlineAction(action)
+            expect(opened, `在线动作应打开网页：${action}`).toBe(true)
             expect(siteMocks.openOnlineWebPage).toHaveBeenLastCalledWith(url)
         }
     })
@@ -133,16 +143,15 @@ describe('在线菜单新增站点 URL（1.5.7）', () => {
         expect(isSafeExternalUrl('http://www.67tool.com/')).toBe(true)
     })
 
-    it('should open only safe http(s) URLs from every online handler (existing + new)', () => {
-        const leaves = collectOnlineLeaves(onlineMenuHandlers)
+    it('should open only safe http(s) URLs from every online menu action (existing + new)', async () => {
+        const items = DEFAULT_MENU_CONFIGS.online.groups.flatMap((group) => group.items)
         // 既有 45 + 新增 14
-        expect(leaves).toHaveLength(59)
-        for (const leaf of leaves) {
-            leaf()
-        }
-        expect(siteMocks.openOnlineWebPage).toHaveBeenCalledTimes(59)
-        for (const call of siteMocks.openOnlineWebPage.mock.calls) {
-            const url = call[0] as string
+        expect(items).toHaveLength(59)
+        for (const item of items) {
+            siteMocks.openOnlineWebPage.mockClear()
+            const opened = await openOnlineAction(item.id)
+            expect(opened, `在线动作应打开网页：${item.id}`).toBe(true)
+            const url = siteMocks.openOnlineWebPage.mock.calls[0]?.[0] as string
             expect(url).toMatch(/^https?:\/\//)
             expect(isSafeExternalUrl(url)).toBe(true)
         }

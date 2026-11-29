@@ -16,14 +16,12 @@ const menuMocks = vi.hoisted(() => ({
     insertWebLink: vi.fn(),
     insertFromFileJson: vi.fn(),
     toolsMermaid: vi.fn(),
-    onlineCainiaoTools: vi.fn(),
-    onlineDocsDocsmall: vi.fn(),
-    onlineEditorCodesandbox: vi.fn(),
-    onlineDevRegex101: vi.fn(),
-    onlineTeamAotu: vi.fn(),
-    onlineCloudVolcengine: vi.fn(),
-    aiChatgpt: vi.fn(),
-    githubItTools: vi.fn(),
+    // 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub 为动态节点，handler 由
+    // resolve(完整动作 id) 同步返回（内部异步查配置），这里记录 resolve 实参并返回替身。
+    onlineResolve: vi.fn(),
+    aiResolve: vi.fn(),
+    githubResolve: vi.fn(),
+    dynamicHandler: vi.fn(),
     helpAbout: vi.fn(),
     helpReleaseNotesV130: vi.fn(),
     helpReleaseNotesV122: vi.fn()
@@ -61,15 +59,17 @@ vi.mock('../../src/main/ipc/menu-view', () => ({
 vi.mock('../../src/main/ipc/menu-tools', () => ({
     toolsMenuHandlers: { mermaid: menuMocks.toolsMermaid },
     onlineMenuHandlers: {
-        tools: { 'cainiao-tools': menuMocks.onlineCainiaoTools },
-        docs: { docsmall: menuMocks.onlineDocsDocsmall },
-        editor: { codesandbox: menuMocks.onlineEditorCodesandbox },
-        dev: { regex101: menuMocks.onlineDevRegex101 },
-        team: { aotu: menuMocks.onlineTeamAotu },
-        cloud: { volcengine: menuMocks.onlineCloudVolcengine }
+        dynamicMenuHandlers: true,
+        resolve: menuMocks.onlineResolve
     },
-    aiMenuHandlers: { hot: { chatgpt: menuMocks.aiChatgpt } },
-    githubMenuHandlers: { 'it-tools': menuMocks.githubItTools }
+    aiMenuHandlers: {
+        dynamicMenuHandlers: true,
+        resolve: menuMocks.aiResolve
+    },
+    githubMenuHandlers: {
+        dynamicMenuHandlers: true,
+        resolve: menuMocks.githubResolve
+    }
 }))
 
 vi.mock('../../src/main/ipc/menu-help', () => ({
@@ -102,6 +102,10 @@ beforeEach(() => {
     for (const mock of Object.values(menuMocks)) {
         mock.mockClear()
     }
+    // 动态节点：resolve 同步返回 handler（生产实现内部异步查配置；menu-handle 只负责调用）
+    menuMocks.onlineResolve.mockReturnValue(menuMocks.dynamicHandler)
+    menuMocks.aiResolve.mockReturnValue(menuMocks.dynamicHandler)
+    menuMocks.githubResolve.mockReturnValue(menuMocks.dynamicHandler)
     i18nMocks.tMain.mockReset()
     i18nMocks.tMain.mockImplementation((key: string, params?: Record<string, string | number>) =>
         params?.message != null ? `${key}：${params.message}` : key
@@ -133,33 +137,44 @@ describe('HandleBaiZeMenuAction routing', () => {
         expect(menuMocks.helpReleaseNotesV130).toHaveBeenCalled()
     })
 
-    it('should route online and github actions', () => {
-        HandleBaiZeMenuAction('baize:menu:online:tools:cainiao-tools', {} as never)
-        HandleBaiZeMenuAction('baize:menu:github:it-tools', {} as never)
-        expect(menuMocks.onlineCainiaoTools).toHaveBeenCalled()
-        expect(menuMocks.githubItTools).toHaveBeenCalled()
+    // 1.5.7 批次 B：在线 / AI 导航 / GitHub 三个菜单的动作 id 集合由用户配置决定，
+    // menu-handle 不再按 `:` 段展开静态树，而是把**完整动作 id** 交给动态节点 resolve。
+    it('should delegate online and github actions to dynamic nodes with the full action id', () => {
+        const win = makeWindow()
+        const onlineAction = 'baize:menu:online:tools:cainiao-tools'
+        const githubAction = 'baize:menu:github:it-tools'
+        HandleBaiZeMenuAction(onlineAction, win as never)
+        HandleBaiZeMenuAction(githubAction, win as never)
+        expect(menuMocks.onlineResolve).toHaveBeenCalledWith(onlineAction)
+        expect(menuMocks.githubResolve).toHaveBeenCalledWith(githubAction)
+        expect(menuMocks.dynamicHandler).toHaveBeenCalledWith(win)
     })
 
-    // 1.5.7（用户需求）：在线菜单重构为 6 个用途域后，新分组段（docs/editor）与既有段内
-    // 新增 slug 的动作 id 都必须按 <group>:<slug> 命中 handler（menu-handle 分发零改动）。
-    it('should route new purpose-domain online actions (1.5.7)', () => {
-        HandleBaiZeMenuAction('baize:menu:online:docs:docsmall', {} as never)
-        HandleBaiZeMenuAction('baize:menu:online:editor:codesandbox', {} as never)
-        HandleBaiZeMenuAction('baize:menu:online:dev:regex101', {} as never)
-        HandleBaiZeMenuAction('baize:menu:online:team:aotu', {} as never)
-        HandleBaiZeMenuAction('baize:menu:online:cloud:volcengine', {} as never)
-        expect(menuMocks.onlineDocsDocsmall).toHaveBeenCalled()
-        expect(menuMocks.onlineEditorCodesandbox).toHaveBeenCalled()
-        expect(menuMocks.onlineDevRegex101).toHaveBeenCalled()
-        expect(menuMocks.onlineTeamAotu).toHaveBeenCalled()
-        expect(menuMocks.onlineCloudVolcengine).toHaveBeenCalled()
+    it('should delegate new purpose-domain and custom actions to the dynamic node unchanged', () => {
+        // 新分组段（docs/editor）、用户自定义 id 都走同一入口：不解析段数、不拼前缀
+        const actions = [
+            'baize:menu:online:docs:docsmall',
+            'baize:menu:online:editor:codesandbox',
+            'baize:menu:online:dev:regex101',
+            'baize:menu:online:team:aotu',
+            'baize:menu:online:cloud:volcengine',
+            'baize:menu:online:custom:my-tool'
+        ]
+        for (const action of actions) {
+            HandleBaiZeMenuAction(action, {} as never)
+        }
+        for (const action of actions) {
+            expect(menuMocks.onlineResolve).toHaveBeenCalledWith(action)
+        }
+        expect(menuMocks.onlineResolve).toHaveBeenCalledTimes(actions.length)
     })
 
-    // task-50：AI 导航域深度为 3（ai:<group>:<tool-id>），复用同一 IPC.MENU.ACTION 通道，
-    // menu-handle 的 ai 子树按路径命中（未新增通道/未改解析器）。
-    it('should route ai domain actions', () => {
+    // task-50 / 批次 B：AI 导航域同样改为动态节点（动作 id 深度不再固定为 3 段）。
+    it('should route ai domain actions through the dynamic node', () => {
         HandleBaiZeMenuAction('baize:menu:ai:hot:chatgpt', {} as never)
-        expect(menuMocks.aiChatgpt).toHaveBeenCalled()
+        HandleBaiZeMenuAction('baize:menu:ai:custom:user-added', {} as never)
+        expect(menuMocks.aiResolve).toHaveBeenCalledWith('baize:menu:ai:hot:chatgpt')
+        expect(menuMocks.aiResolve).toHaveBeenCalledWith('baize:menu:ai:custom:user-added')
     })
 
     it('should route view toggle and from-file nested actions', () => {
@@ -263,6 +278,24 @@ describe('HandleBaiZeMenuAction error handling', () => {
             ', error: ',
             expect.any(Error)
         )
+    })
+
+    it('should consume async rejections from dynamic menu handlers (批次 B 动态 URL 查询)', async () => {
+        menuMocks.onlineResolve.mockReturnValue(
+            vi.fn().mockRejectedValue(new Error('config read boom'))
+        )
+        const send = vi.fn()
+        const win = { webContents: { send }, isDestroyed: () => false }
+        HandleBaiZeMenuAction('baize:menu:online:tools:cainiao-tools', win as never)
+        await vi.waitFor(() => {
+            expect(send).toHaveBeenCalledWith(
+                'baize:status-bar:update',
+                expect.objectContaining({
+                    type: 'error',
+                    message: expect.stringContaining('config read boom')
+                })
+            )
+        })
     })
 
     it('should warn for an empty action string', () => {
