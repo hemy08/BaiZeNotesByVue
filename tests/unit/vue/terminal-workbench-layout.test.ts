@@ -2,12 +2,16 @@
 /**
  * 1.5.7 终端工具（阶段 B）：WorkSpace 右侧边栏终端入口 + 终端面板布局 + 与 AI 面板互斥。
  *
+ * 1.5.7 体验调整（用户需求「右侧边栏的 LLM WIKI 和终端按钮要一直在，点击打开工具，再次
+ * 点击收起工具」）：终端入口**常驻**——面板显示时入口不隐藏，点击在「打开 / 收起」间
+ * toggle（面板展开时按钮高亮、title/aria-label 变为「收起终端」、aria-expanded=true）。
+ *
  * 覆盖：
  * 1. 传统模式 / LLM Wiki 模式下右侧边栏终端入口都显示（编辑区可见时），非编辑区容器隐藏；
  * 2. 点击入口打开终端面板（右侧停靠、宽度默认 360、编辑区让位 = 可用宽度 − 面板 − 分隔条）；
- * 3. 与 AI 面板互斥：打开终端时 AI 面板容器隐藏但收起/宽度持久化状态不变，切回 AI 时
+ * 3. 入口 toggle：面板显示时再次点击收起（组件仍挂载、会话保留），点击第三次重新展开；
+ * 4. 与 AI 面板互斥：打开终端时 AI 面板容器隐藏但收起/宽度持久化状态不变，切回 AI 时
  *    终端容器卸载（回收 pty）、AI 面板恢复；LLM Wiki 模式默认仍展示 AI 面板；
- * 4. 收起/展开：面板头部收起 → 容器隐藏且宽度 0（组件仍挂载、会话保留）、入口回到右侧边栏；
  * 5. 分离条：拖动 / 键盘 ←→±16 / Home 0 / End 最大 / 双击复位 360，宽度持久化；
  * 6. 宽度按可用宽度夹取（持久化超宽值渲染时夹取、偏好不覆盖）；
  * 7. 工作区模式切换成功后右侧交还 AI 面板（watch 接线）。
@@ -15,6 +19,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent } from 'vue'
+import * as fs from 'fs'
+import * as path from 'path'
 import EventBus from '@renderer/common/event-bus/event-bus'
 import { EVENT_BUS } from '@renderer/common/event-bus/event-bus-events'
 import WorkSpace from '@renderer/components/WorkSpaceArea/WorkSpace.vue'
@@ -232,6 +238,9 @@ describe('WorkSpace 右侧边栏终端入口：显示条件', () => {
         expect(entry.attributes('type')).toBe('button')
         expect(entry.attributes('title')).toBe(t('editorUi.terminalPanel.entryTitle'))
         expect(entry.attributes('aria-label')).toBe(t('editorUi.terminalPanel.entryAriaLabel'))
+        expect(entry.attributes('aria-expanded')).toBe('false')
+        expect(entry.attributes('data-terminal-entry-expanded')).toBe('false')
+        expect(entry.classes()).not.toContain('terminal-sidebar-entry--active')
         // 面板尚未打开（容器不存在）时不关联 aria-controls 目标（与 AI 入口同口径）
         expect(entry.attributes('aria-controls')).toBeUndefined()
         // 图标为 24 网格 stroke 1.5（无 emoji / 无位图资产）
@@ -245,13 +254,18 @@ describe('WorkSpace 右侧边栏终端入口：显示条件', () => {
         expect(wrapper.find('#terminal-panel-container').exists()).toBe(false)
     })
 
-    it('LLM Wiki 模式：默认 AI 面板展开时也显示终端入口（两模式都可用）', async () => {
+    it('LLM Wiki 模式：默认 AI 面板展开时两个入口都常驻（AI=收起语义，终端=打开语义）', async () => {
         testWorkspaceModeState.llmWiki = true
         wrapper = await mountWorkspace()
 
         expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
         expect(wrapper.find('#terminal-sidebar-entry').exists()).toBe(true)
-        expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(false)
+        expect(wrapper.find('#terminal-sidebar-entry').attributes('aria-expanded')).toBe('false')
+        // 1.5.7 体验调整：AI 面板展开时 AI 入口同样常驻（点击收起）
+        const aiEntry = wrapper.find('#llm-ai-sidebar-entry')
+        expect(aiEntry.exists()).toBe(true)
+        expect(aiEntry.attributes('aria-expanded')).toBe('true')
+        expect(aiEntry.attributes('title')).toBe(t('editorUi.llmWikiPanel.entryClose'))
     })
 
     it('非编辑区容器（插件/工具/HTML/PDF）时两个入口一致隐藏，返回编辑区恢复', async () => {
@@ -271,7 +285,7 @@ describe('WorkSpace 右侧边栏终端入口：显示条件', () => {
 })
 
 describe('WorkSpace 终端面板：打开 / 布局 / 分隔条（传统模式）', () => {
-    it('点击入口打开：右侧渲染终端面板 360px、编辑区让位、入口隐藏、分隔条无障碍属性', async () => {
+    it('点击入口打开：右侧渲染终端面板 360px、编辑区让位、入口常驻且转为收起语义、分隔条无障碍属性', async () => {
         wrapper = await mountWorkspace()
         await openTerminalFromSidebar(wrapper)
 
@@ -283,8 +297,15 @@ describe('WorkSpace 终端面板：打开 / 布局 / 分隔条（传统模式）
         expect(terminalPanelWidthPx(wrapper)).toBe(TERMINAL_PANEL_WIDTH.DEFAULT)
         // 编辑区 = 818 − 360 − 5 = 453
         expect(widthOf(wrapper, '#md-container')).toBe('453px')
-        // 面板显示时入口隐藏（收起按钮在面板头部）
-        expect(wrapper.find('#terminal-sidebar-entry').exists()).toBe(false)
+        // 1.5.7 体验调整：面板显示时入口不隐藏（再次点击 = 收起），无障碍状态/文案同步
+        const entry = wrapper.find('#terminal-sidebar-entry')
+        expect(entry.exists()).toBe(true)
+        expect(entry.attributes('aria-expanded')).toBe('true')
+        expect(entry.attributes('data-terminal-entry-expanded')).toBe('true')
+        expect(entry.attributes('aria-controls')).toBe('terminal-panel-container')
+        expect(entry.attributes('title')).toBe(t('editorUi.terminalPanel.entryCloseTitle'))
+        expect(entry.attributes('aria-label')).toBe(t('editorUi.terminalPanel.entryClose'))
+        expect(entry.classes()).toContain('terminal-sidebar-entry--active')
 
         const splitter = wrapper.find('#terminal-splitter')
         expect(splitter.exists()).toBe(true)
@@ -299,7 +320,7 @@ describe('WorkSpace 终端面板：打开 / 布局 / 分隔条（传统模式）
         expect(splitter.attributes('title')).toBe(t('editorUi.terminalPanel.splitterHint'))
     })
 
-    it('面板头部「收起」：容器隐藏且宽度 0（组件仍挂载）、编辑区恢复、入口回到边栏', async () => {
+    it('面板头部「收起」：容器隐藏且宽度 0（组件仍挂载）、编辑区恢复、入口保持并转为打开语义', async () => {
         wrapper = await mountWorkspace()
         await openTerminalFromSidebar(wrapper)
 
@@ -316,9 +337,12 @@ describe('WorkSpace 终端面板：打开 / 布局 / 分隔条（传统模式）
         expect(wrapper.find('.terminal-panel-stub').exists()).toBe(true)
         const entry = wrapper.find('#right-navi #terminal-sidebar-entry')
         expect(entry.exists()).toBe(true)
-        // 收起态容器仍挂载：入口可关联面板并声明 aria-expanded=false
+        // 收起态容器仍挂载：入口可关联面板并声明 aria-expanded=false，文案回到「打开终端」
         expect(entry.attributes('aria-controls')).toBe('terminal-panel-container')
         expect(entry.attributes('aria-expanded')).toBe('false')
+        expect(entry.attributes('title')).toBe(t('editorUi.terminalPanel.entryTitle'))
+        expect(entry.attributes('aria-label')).toBe(t('editorUi.terminalPanel.entryAriaLabel'))
+        expect(entry.classes()).not.toContain('terminal-sidebar-entry--active')
         expect(
             (wrapper.find('#right-navi').element as HTMLElement).dataset.terminalEntryVisible
         ).toBe('true')
@@ -328,6 +352,7 @@ describe('WorkSpace 终端面板：打开 / 布局 / 分隔条（传统模式）
         expect(terminalPanelState.collapsed).toBe(false)
         expect(terminalPanelWidthPx(wrapper)).toBe(TERMINAL_PANEL_WIDTH.DEFAULT)
         expect(widthOf(wrapper, '#md-container')).toBe('453px')
+        expect(wrapper.find('#terminal-sidebar-entry').attributes('aria-expanded')).toBe('true')
     })
 
     it('切到插件容器时面板隐藏、会话保留；返回编辑区恢复（与 AI 面板同口径）', async () => {
@@ -426,6 +451,127 @@ describe('WorkSpace 终端面板：打开 / 布局 / 分隔条（传统模式）
     })
 })
 
+describe('WorkSpace 右侧边栏终端入口：常驻 + toggle（1.5.7 体验调整）', () => {
+    it('传统模式：面板展开时入口常驻，再次点击收起（组件仍挂载、编辑区恢复），第三次点击重新展开', async () => {
+        wrapper = await mountWorkspace()
+
+        await openTerminalFromSidebar(wrapper)
+        expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(true)
+        expect(terminalPanelState.collapsed).toBe(false)
+        const openedEntry = wrapper.find('#terminal-sidebar-entry')
+        expect(openedEntry.exists()).toBe(true)
+        expect(openedEntry.attributes('aria-expanded')).toBe('true')
+
+        // 第二次点击：收起（不关闭会话——visible 仍为 true、组件仍挂载）
+        await openedEntry.trigger('click')
+        await flushPromises()
+        expect(terminalPanelState.visible).toBe(true)
+        expect(terminalPanelState.collapsed).toBe(true)
+        expect(terminalPanelState.active).toBe('terminal')
+        expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(false)
+        expect(terminalPanelWidthPx(wrapper)).toBe(0)
+        expect(widthOf(wrapper, '#md-container')).toBe('818px')
+        expect(wrapper.find('#terminal-splitter').exists()).toBe(false)
+        expect(wrapper.find('.terminal-panel-stub').exists()).toBe(true)
+        const collapsedEntry = wrapper.find('#terminal-sidebar-entry')
+        expect(collapsedEntry.exists()).toBe(true)
+        expect(collapsedEntry.attributes('aria-expanded')).toBe('false')
+        expect(collapsedEntry.classes()).not.toContain('terminal-sidebar-entry--active')
+
+        // 第三次点击：重新展开（沿用持久化宽度 360）
+        await collapsedEntry.trigger('click')
+        await flushPromises()
+        expect(terminalPanelState.collapsed).toBe(false)
+        expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(true)
+        expect(terminalPanelWidthPx(wrapper)).toBe(TERMINAL_PANEL_WIDTH.DEFAULT)
+        expect(wrapper.find('#terminal-sidebar-entry').attributes('aria-expanded')).toBe('true')
+    })
+
+    it('LLM Wiki 模式：终端入口 toggle 只改终端收起态，AI 面板收起/宽度状态零改写', async () => {
+        testWorkspaceModeState.llmWiki = true
+        setLlmWikiAiPanelWidth(420)
+        wrapper = await mountWorkspace()
+
+        await openTerminalFromSidebar(wrapper)
+        expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(true)
+        // 打开终端不改写 AI 面板状态
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
+        expect(llmWikiWorkbenchState.aiPanelWidth).toBe(420)
+
+        // 再次点击终端入口：收起终端，active 仍为 terminal，AI 保持隐藏与状态不变
+        await wrapper.find('#terminal-sidebar-entry').trigger('click')
+        await flushPromises()
+        expect(terminalPanelState.collapsed).toBe(true)
+        expect(terminalPanelState.active).toBe('terminal')
+        expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(false)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(false)
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
+        expect(llmWikiWorkbenchState.aiPanelWidth).toBe(420)
+        // 两个入口都常驻：AI 入口仍为「打开 AI 助手」语义（点击可交还右侧）
+        expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
+        expect(wrapper.find('#llm-ai-sidebar-entry').attributes('aria-expanded')).toBe('false')
+    })
+
+    it('静态契约：终端入口常驻（仅编辑区可见时渲染）、纯图标、两态文案/aria/active 类 + 令牌', () => {
+        const workspaceSource = fs.readFileSync(
+            path.resolve(
+                __dirname,
+                '../../../src/renderer/src/components/WorkSpaceArea/WorkSpace.vue'
+            ),
+            'utf8'
+        )
+        const rightNaviStart = workspaceSource.indexOf('id="right-navi"')
+        const rightNaviBlock = workspaceSource.slice(
+            rightNaviStart,
+            workspaceSource.indexOf('</div>', workspaceSource.indexOf('<NaviTab position="right"'))
+        )
+        // 入口 DOM：纯图标按钮（无文本子节点），title/aria-label 绑定两态文案
+        expect(rightNaviBlock).toContain('id="terminal-sidebar-entry"')
+        expect(rightNaviBlock).toContain('data-terminal-entry="true"')
+        expect(rightNaviBlock).toContain(':title="terminalSidebarEntryTitle"')
+        expect(rightNaviBlock).toContain(':aria-label="terminalSidebarEntryLabel"')
+        expect(rightNaviBlock).toContain(":aria-expanded=\"showTerminalPanel ? 'true' : 'false'\"")
+        expect(rightNaviBlock).toContain(
+            ':class="{ \'terminal-sidebar-entry--active\': showTerminalPanel }"'
+        )
+        expect(rightNaviBlock).toContain('aria-hidden="true"')
+        // i18n 两态：打开（既有键）与收起（1.5.7 新增键）
+        expect(workspaceSource).toContain("t('editorUi.terminalPanel.entryTitle')")
+        expect(workspaceSource).toContain("t('editorUi.terminalPanel.entryAriaLabel')")
+        expect(workspaceSource).toContain("t('editorUi.terminalPanel.entryCloseTitle')")
+        expect(workspaceSource).toContain("t('editorUi.terminalPanel.entryClose')")
+        // 常驻语义：入口可见性只由「编辑区可见」决定，不再依赖面板显示态
+        const entryVisibilityBlock = workspaceSource.slice(
+            workspaceSource.indexOf('const showTerminalSidebarEntry = computed(')
+        )
+        expect(entryVisibilityBlock.slice(0, 120)).not.toContain('showTerminalPanel')
+        expect(workspaceSource).toContain('const isEditingAreaVisible = computed(')
+        // 点击 toggle：显示中 → toggleTerminalCollapsed；否则 openTerminalPanel
+        const clickHandlerBlock = workspaceSource
+            .slice(workspaceSource.indexOf('function handleTerminalSidebarEntryClick('))
+            .slice(0, 400)
+        expect(clickHandlerBlock).toContain('if (showTerminalPanel.value)')
+        expect(clickHandlerBlock).toContain('toggleTerminalCollapsed()')
+        expect(clickHandlerBlock).toContain('openTerminalPanel()')
+        // 样式：图标按钮走令牌 + 展开态高亮（--ui-accent-soft / --ui-accent）
+        const entryBlock = workspaceSource.slice(
+            workspaceSource.indexOf('.terminal-sidebar-entry {')
+        )
+        expect(entryBlock).toContain('cursor: pointer')
+        expect(entryBlock).toContain('var(--ui-accent')
+        expect(entryBlock).toContain('background-color: var(--bz-shell-surface')
+        const activeBlock = workspaceSource.slice(
+            workspaceSource.indexOf('.terminal-sidebar-entry--active')
+        )
+        expect(activeBlock).toContain('var(--ui-accent-soft')
+        expect(activeBlock).toContain('var(--ui-accent, var(--theme-accent-color))')
+        // 纯图标：按钮内 svg 为 24 网格 stroke 1.5（无 emoji / 位图资产）
+        expect(rightNaviBlock).toContain('viewBox="0 0 24 24"')
+        expect(rightNaviBlock).toContain('stroke-width="1.5"')
+        expect(rightNaviBlock).not.toContain('<img')
+    })
+})
+
 describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', () => {
     it('打开终端：AI 面板容器隐藏但状态不改写；切回 AI 时终端容器卸载、AI 面板恢复', async () => {
         testWorkspaceModeState.llmWiki = true
@@ -445,9 +591,15 @@ describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', ()
         expect(llmWikiWorkbenchState.aiPanelWidth).toBe(420)
         expect(widthOf(wrapper, '#llm-ai-panel-container')).toBe('0px')
         expect(widthOf(wrapper, '#md-container')).toBe('453px')
-        // 两个入口：AI 入口出现（可切回），终端入口隐藏（面板显示中）
-        expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
-        expect(wrapper.find('#terminal-sidebar-entry').exists()).toBe(false)
+        // 1.5.7 体验调整：两个入口都常驻——AI 入口可切回（打开语义），终端入口可再次点击收起
+        const aiEntry = wrapper.find('#llm-ai-sidebar-entry')
+        expect(aiEntry.exists()).toBe(true)
+        expect(aiEntry.attributes('aria-expanded')).toBe('false')
+        expect(aiEntry.attributes('title')).toBe(t('editorUi.llmWikiPanel.entryOpen'))
+        const terminalEntry = wrapper.find('#terminal-sidebar-entry')
+        expect(terminalEntry.exists()).toBe(true)
+        expect(terminalEntry.attributes('aria-expanded')).toBe('true')
+        expect(terminalEntry.attributes('title')).toBe(t('editorUi.terminalPanel.entryCloseTitle'))
 
         // 切回 AI：终端容器卸载（组件卸载链路回收 pty），AI 面板恢复原宽度
         await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
@@ -458,8 +610,14 @@ describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', ()
         expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
         expect(widthOf(wrapper, '#llm-ai-panel-container')).toBe('420px')
         expect(widthOf(wrapper, '#md-container')).toBe('393px')
+        // 两个入口仍常驻；终端入口回到「打开终端」语义
         expect(wrapper.find('#terminal-sidebar-entry').exists()).toBe(true)
-        expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(false)
+        expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
+        expect(wrapper.find('#llm-ai-sidebar-entry').attributes('aria-expanded')).toBe('true')
+        expect(wrapper.find('#terminal-sidebar-entry').attributes('aria-expanded')).toBe('false')
+        expect(wrapper.find('#terminal-sidebar-entry').attributes('title')).toBe(
+            t('editorUi.terminalPanel.entryTitle')
+        )
     })
 
     it('AI 面板已收起时点击终端入口：AI 保持收起；切回 AI 时入口展开面板', async () => {
@@ -469,6 +627,7 @@ describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', ()
         await flushPromises()
         expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(false)
         expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
+        expect(wrapper.find('#llm-ai-sidebar-entry').attributes('aria-expanded')).toBe('false')
 
         await openTerminalFromSidebar(wrapper)
         expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(true)
@@ -482,6 +641,27 @@ describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', ()
         expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
         expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
         expect(wrapper.find('#terminal-panel-container').exists()).toBe(false)
+    })
+
+    it('右侧被终端占据但 AI 已展开时点击 AI 入口：只交还右侧、不误收起 AI 面板', async () => {
+        testWorkspaceModeState.llmWiki = true
+        wrapper = await mountWorkspace()
+        await openTerminalFromSidebar(wrapper)
+        expect(terminalPanelState.active).toBe('terminal')
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
+
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+
+        expect(terminalPanelState.active).toBe('ai')
+        expect(wrapper.find('#terminal-panel-container').exists()).toBe(false)
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
+        // 此时再次点击 AI 入口才收起（toggle 语义从「已展开」起算）
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(true)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(false)
     })
 
     it('传统模式点击 AI 入口：走统一切换流程，不直接切右侧归属（终端保持显示）', async () => {

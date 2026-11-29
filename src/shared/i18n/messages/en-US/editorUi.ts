@@ -679,6 +679,10 @@ export default {
         aiError: 'AI request failed. Try again later.',
         collapse: 'Collapse AI panel',
         expand: 'Expand AI panel',
+        // 1.5.7 UX tuning (user request): the right sidebar AI entry is always visible; clicking
+        // it toggles between "open" and "collapse".
+        entryOpen: 'Open AI assistant',
+        entryClose: 'Collapse AI assistant',
         switchToLlmWiki: 'Switch to LLM Wiki mode',
         switchToTraditional: 'Switch to traditional mode',
         switchToLlmWikiEntry: 'Switch to LLM Wiki mode and open the AI assistant',
@@ -715,6 +719,11 @@ export default {
         title: 'Terminal',
         entryTitle: 'Open terminal (runs in the current workspace directory)',
         entryAriaLabel: 'Open terminal',
+        // 1.5.7 UX tuning (user request): the right sidebar terminal entry is always visible;
+        // clicking it toggles between "open" and "collapse" (collapsing only hides the panel;
+        // the running session keeps going and the entry reopens it).
+        entryCloseTitle: 'Collapse terminal (the session keeps running; click again to reopen)',
+        entryClose: 'Collapse terminal',
         cwdLabel: 'Directory',
         shellLabel: 'Shell',
         splitterLabel: 'Resize the terminal panel',

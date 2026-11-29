@@ -645,6 +645,9 @@ export default {
         aiError: 'AI 请求失败，请稍后重试',
         collapse: '收起 AI 面板',
         expand: '展开 AI 面板',
+        // 1.5.7 体验调整（用户需求）：右侧边栏 AI 入口常驻，点击在「打开 / 收起」两态间切换
+        entryOpen: '打开 AI 助手',
+        entryClose: '收起 AI 助手',
         switchToLlmWiki: '切换到 LLM Wiki 模式',
         switchToTraditional: '切换到传统模式',
         switchToLlmWikiEntry: '切换到 LLM Wiki 模式并打开 AI 助手',
@@ -673,6 +676,10 @@ export default {
         title: '终端',
         entryTitle: '打开终端（运行目录为当前工作区目录）',
         entryAriaLabel: '打开终端',
+        // 1.5.7 体验调整（用户需求）：右侧边栏终端入口常驻，点击在「打开 / 收起」两态间切换
+        // （收起只隐藏面板，运行中的终端会话保持；再次点击入口恢复显示）
+        entryCloseTitle: '收起终端（会话保持运行，可再次打开）',
+        entryClose: '收起终端',
         cwdLabel: '目录',
         shellLabel: 'Shell',
         splitterLabel: '调整终端面板宽度',
