@@ -114,7 +114,8 @@ const EXPECTED_PLUGIN_FILE_TOOL_IDS = [
     'plugin-file.encrypt',
     'plugin-file.decrypt',
     'plugin-file.image-compress',
-    'plugin-file.image-convert'
+    'plugin-file.image-convert',
+    'plugin-file.pdf-extract'
 ] as const
 
 /** Wave 3 hidden 文件桥工具 id（模型不可见） */
@@ -239,13 +240,16 @@ describe('AI 工具注册表：插件工具（Wave 3，REQ-AG-07）', () => {
         }
     })
 
-    it('AI_PLUGIN_FILE_TOOLS 恰好 4 个（渲染层执行桥 + 审批），hidden 桥工具不在模型可见列表', () => {
-        expect(AI_PLUGIN_FILE_TOOL_COUNT).toBe(4)
+    it('AI_PLUGIN_FILE_TOOLS 恰好 5 个（渲染层执行桥 + 审批；含 PDF 提取），hidden 桥工具不在模型可见列表', () => {
+        expect(AI_PLUGIN_FILE_TOOL_COUNT).toBe(5)
         expect(AI_PLUGIN_FILE_TOOLS.map((tool) => tool.id)).toEqual([
             ...EXPECTED_PLUGIN_FILE_TOOL_IDS
         ])
         for (const tool of AI_PLUGIN_FILE_TOOLS) {
-            expect(tool.category, tool.id).toBe('write')
+            // Wave 4b：PDF 提取为只读工具（category=read）但仍需审批；其余文件工具为写工具
+            expect(tool.category, tool.id).toBe(
+                tool.id === 'plugin-file.pdf-extract' ? 'read' : 'write'
+            )
             expect(tool.permission, tool.id).toBe('approval')
             expect(tool.hidden, tool.id).toBeUndefined()
         }
@@ -319,9 +323,9 @@ describe('AI 工具注册表：MCP 动态工具 id（Wave 3，REQ-AG-05）', () 
 })
 
 describe('AI 工具注册表：全局不变量', () => {
-    it('全部工具 = 只读 10 + 插件 P0 15 + 写 4 + 执行 1 + 插件文件 4；id 全局唯一', () => {
-        expect(AI_TOOL_TOTAL_COUNT).toBe(34)
-        expect(AI_TOOL_DEFINITIONS).toHaveLength(34)
+    it('全部工具 = 只读 10 + 插件 P0 15 + 写 4 + 执行 1 + 插件文件 5；id 全局唯一', () => {
+        expect(AI_TOOL_TOTAL_COUNT).toBe(35)
+        expect(AI_TOOL_DEFINITIONS).toHaveLength(35)
         const ids = AI_TOOL_DEFINITIONS.map((tool) => tool.id)
         expect(new Set(ids).size).toBe(ids.length)
         expect(getAllToolIds()).toEqual(ids)

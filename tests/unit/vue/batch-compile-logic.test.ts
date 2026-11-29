@@ -575,11 +575,13 @@ describe('编译记录快照归一化', () => {
             }
         })
         expect(snapshot.version).toBe(1)
+        // 1.5.8 Wave 4b：归一化记录新增 sourceFingerprint 字段（旧记录无指纹 = null）
         expect(snapshot.workspaces.key1.pages['wiki/a.md']).toEqual({
             targetPath: 'wiki/a.md',
             sourcePath: 'raw/a.md',
             contentHash: 'h1',
-            updatedAt: 12
+            updatedAt: 12,
+            sourceFingerprint: null
         })
         expect(snapshot.workspaces.key1.pages['wiki/bad.md']).toBeUndefined()
         expect(snapshot.workspaces.key1.pages['wiki/c.md']).toBeUndefined()

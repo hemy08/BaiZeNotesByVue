@@ -26,11 +26,7 @@ import {
     type LlmAiAgentTimers
 } from '../../../src/renderer/src/components/llm-wiki/llm-ai-agent'
 import { IPC } from '../../../src/shared/ipc-channels'
-import {
-    AI_PLUGIN_TOOLS,
-    AI_READ_TOOLS,
-    AI_TOOL_DEFINITIONS
-} from '../../../src/shared/constants/ai-tools'
+import { AI_TOOL_DEFINITIONS } from '../../../src/shared/constants/ai-tools'
 import { t } from '../../../src/renderer/src/common/i18n'
 
 /** 一条用户消息 */
@@ -600,11 +596,12 @@ describe('Agent Loop：重复调用与降级/错误', () => {
 })
 
 describe('Agent Loop：工具描述与参数辅助', () => {
-    it('buildReadToolDefinitions 按注册表生成只读类工具描述（内置 10 + 插件 P0 15）', () => {
+    it('buildReadToolDefinitions 按注册表生成只读类工具描述（内置 10 + 插件 P0 15 + PDF 提取 1）', () => {
         const tools = buildReadToolDefinitions()
-        expect(tools).toHaveLength(25)
+        // 1.5.8 Wave 4b：plugin-file.pdf-extract 为 category=read 的渲染层桥工具（仍需审批）
+        expect(tools).toHaveLength(26)
         expect(tools.map((tool) => tool.name)).toEqual(
-            [...AI_READ_TOOLS, ...AI_PLUGIN_TOOLS].map((tool) => tool.id)
+            AI_TOOL_DEFINITIONS.filter((tool) => tool.category === 'read').map((tool) => tool.id)
         )
         for (const tool of tools) {
             expect(tool.description.length).toBeGreaterThan(0)
@@ -620,9 +617,9 @@ describe('Agent Loop：工具描述与参数辅助', () => {
         expect(String(readFile.parameters.properties.path.description)).toContain('相对路径')
     })
 
-    it('buildToolDefinitions 缺省生成全部 34 个工具描述（只读 + 插件 + 写 + 执行 + 文件工具）', () => {
+    it('buildToolDefinitions 缺省生成全部 35 个工具描述（只读 + 插件 + 写 + 执行 + 文件工具）', () => {
         const tools = buildToolDefinitions()
-        expect(tools).toHaveLength(34)
+        expect(tools).toHaveLength(35)
         expect(tools.map((tool) => tool.name)).toEqual(AI_TOOL_DEFINITIONS.map((tool) => tool.id))
         const names = tools.map((tool) => tool.name)
         expect(names).toContain('write_file')

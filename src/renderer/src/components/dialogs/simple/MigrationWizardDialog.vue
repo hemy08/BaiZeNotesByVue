@@ -391,6 +391,18 @@
                             })
                         }}
                     </p>
+                    <!-- 1.5.8 Wave 4b（REQ-WIKI-01）：迁移完成后一键预览/批量修复断链 -->
+                    <p class="migration-hint">
+                        {{ t('dialogRenderer.migrationWizard.fixBrokenLinksHint') }}
+                    </p>
+                    <button
+                        type="button"
+                        class="dialog-btn dialog-btn--primary btn migration-fix-links-btn"
+                        data-testid="fix-broken-links"
+                        @click="handleFixBrokenLinks"
+                    >
+                        {{ t('dialogRenderer.migrationWizard.fixBrokenLinks') }}
+                    </button>
                 </div>
 
                 <!-- 逐项明细默认收起：点「查看结果」展开（任务书结果页入口） -->
@@ -700,6 +712,8 @@ import EventBus from '@renderer/common/event-bus/event-bus'
 import { EVENT_BUS } from '@renderer/common/event-bus/event-bus-events'
 import BaseDialog from '../BaseDialog.vue'
 import { openAiAssistantDialogState } from '../complex/ai-assistant-dialog-state'
+// 1.5.8 Wave 4b：结果页「修复断链」入口（维护对话框显隐真源为模块单例）
+import { openLlmWikiMaintenanceDialog } from '../../llm-wiki/llm-wiki-maintenance-dialog-state'
 import {
     formatLlmWikiMigrationBytes,
     normalizeCompileBatchSize,
@@ -1222,6 +1236,15 @@ function handleClose(): void {
         return
     }
     cancelWorkspaceModeSwitch()
+}
+
+/**
+ * 1.5.8 Wave 4b（REQ-WIKI-01）：结果页「修复断链」→ 收尾迁移弹窗并打开
+ * LLM Wiki 维护对话框的断链修复页签（写前快照 + 原子写 + 可回滚）。
+ */
+function handleFixBrokenLinks(): void {
+    finishWorkspaceModeSwitch()
+    openLlmWikiMaintenanceDialog('links')
 }
 
 onMounted(() => {

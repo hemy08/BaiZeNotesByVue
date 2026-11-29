@@ -21,6 +21,10 @@ import {
     type PaletteCommandHandlers
 } from '../../../src/renderer/src/components/search/command-registry'
 import { menuMap } from '../../../src/renderer/src/components/MenuBar/menu-config'
+import {
+    llmWikiMaintenanceDialogState,
+    resetLlmWikiMaintenanceDialogStateForTesting
+} from '../../../src/renderer/src/components/llm-wiki/llm-wiki-maintenance-dialog-state'
 
 /** 测试用菜单动作分发替身（不真正执行） */
 const handlers: PaletteCommandHandlers = {
@@ -92,6 +96,10 @@ describe('buildPaletteCommands：命令清单', () => {
             // 1.5.7 LLM Wiki L4：关系图谱 / 嵌入 raw 资料
             'open-graph',
             'insert-raw-embed',
+            // 1.5.8 Wave 4b：LLM Wiki 收尾（断链修复 / 孤儿页面 / raw 受控管理）
+            'llm-wiki-fix-links',
+            'llm-wiki-orphans',
+            'llm-wiki-raw-manage',
             'daily-note',
             'inbox-capture',
             'clip-to-note',
@@ -251,6 +259,40 @@ describe('buildPaletteCommands：命令清单', () => {
         expect(filterPaletteCommands(commands, 'embed', translate).map((c) => c.id)).toContain(
             'insert-raw-embed'
         )
+    })
+
+    // 1.5.8 Wave 4b：LLM Wiki 收尾三条命令（断链 / 孤儿 / raw 管理）
+    it('注册「LLM Wiki：断链/孤儿/raw 管理」命令：打开维护对话框对应页签', () => {
+        resetLlmWikiMaintenanceDialogStateForTesting()
+        const cases = [
+            {
+                id: 'llm-wiki-fix-links',
+                labelKey: 'editorUi.commandPalette.command.llmWikiFixLinks',
+                tab: 'links'
+            },
+            {
+                id: 'llm-wiki-orphans',
+                labelKey: 'editorUi.commandPalette.command.llmWikiOrphans',
+                tab: 'orphans'
+            },
+            {
+                id: 'llm-wiki-raw-manage',
+                labelKey: 'editorUi.commandPalette.command.llmWikiRawManage',
+                tab: 'raw'
+            }
+        ] as const
+        for (const testCase of cases) {
+            const command = commands.find((item) => item.id === testCase.id)
+            expect(command, testCase.id).toBeDefined()
+            expect(command!.labelKey).toBe(testCase.labelKey)
+            expect(command!.categoryKey).toBe('editorUi.commandPalette.category.knowledge')
+            expect(command!.menuAction).toBeUndefined()
+            resetLlmWikiMaintenanceDialogStateForTesting()
+            command!.run?.()
+            expect(llmWikiMaintenanceDialogState.visible).toBe(true)
+            expect(llmWikiMaintenanceDialogState.activeTab).toBe(testCase.tab)
+        }
+        resetLlmWikiMaintenanceDialogStateForTesting()
     })
 
     it('「关系图谱 / 嵌入 raw 资料」命令执行时调用注入的打开动作（未注入时不抛错）', () => {

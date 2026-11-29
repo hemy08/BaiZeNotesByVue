@@ -1276,12 +1276,18 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
             }
             const toolName = definition !== undefined ? t(definition.nameKey) : call.name
             const preview = buildPluginFileToolApprovalPreview(input)
-            const detailLines = [
-                t('editorUi.aiAgent.externalConfirm.inputFileLabel', { path: preview.inputPath }),
-                t('editorUi.aiAgent.externalConfirm.outputFileLabel', {
-                    path: preview.outputPath
-                })
+            const detailLines: string[] = [
+                t('editorUi.aiAgent.externalConfirm.inputFileLabel', { path: preview.inputPath })
             ]
+            // 1.5.8 Wave 4b：PDF 文本提取为只读工具（无输出路径），审批只展示输入文件
+            const isPdfExtract = call.name === 'plugin-file.pdf-extract'
+            if (!isPdfExtract) {
+                detailLines.push(
+                    t('editorUi.aiAgent.externalConfirm.outputFileLabel', {
+                        path: preview.outputPath
+                    })
+                )
+            }
             if (preview.hasPassphrase) {
                 detailLines.push(t('editorUi.aiAgent.externalConfirm.passphraseMasked'))
             }
@@ -1302,7 +1308,9 @@ export async function runAgentLoop(options: LlmAiAgentRunOptions): Promise<LlmAi
                 toolId: call.name,
                 toolName,
                 detailLines,
-                warning: t('editorUi.aiAgent.externalConfirm.fileWarning')
+                warning: isPdfExtract
+                    ? t('editorUi.aiAgent.externalConfirm.pdfWarning')
+                    : t('editorUi.aiAgent.externalConfirm.fileWarning')
             })
             if (!confirmed) {
                 return {

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
     <!--
         1.5.7 LLM Wiki 迁移批次 M2：批量编译对话框（BaseDialog 外壳，模态）。
         - 准备：读取 AI 配置 / 工作区目录树 / 既有 wiki 页面 → 展示范围摘要、文件数、增量预检、
@@ -143,10 +143,41 @@
                     <p class="batch-hint">
                         {{ t('editorUi.batchCompile.incrementalHint') }}
                     </p>
+                    <!-- 1.5.8 Wave 4b（REQ-WIKI-02）：源指纹增量摘要（跳过 / 待编译） -->
                     <p class="batch-hint" data-testid="batch-preview-skip">
                         {{
-                            t('editorUi.batchCompile.previewSkip', {
-                                count: state.previewSkipCount
+                            t('editorUi.batchCompile.previewIncremental', {
+                                skip: state.previewSkipCount,
+                                compile: Math.max(0, state.total - state.previewSkipCount)
+                            })
+                        }}
+                    </p>
+                    <p
+                        v-if="state.previewSkipCount > 0"
+                        class="batch-hint"
+                        data-testid="batch-preview-skip-reason"
+                    >
+                        {{ t('editorUi.batchCompile.previewSourceUnchanged') }}
+                    </p>
+                    <p
+                        v-if="state.previewSourceChangedCount > 0"
+                        class="batch-hint"
+                        data-testid="batch-preview-source-changed"
+                    >
+                        {{
+                            t('editorUi.batchCompile.previewSourceChanged', {
+                                count: state.previewSourceChangedCount
+                            })
+                        }}
+                    </p>
+                    <p
+                        v-if="state.previewFingerprintMissingCount > 0"
+                        class="batch-hint"
+                        data-testid="batch-preview-fingerprint-missing"
+                    >
+                        {{
+                            t('editorUi.batchCompile.previewFingerprintMissing', {
+                                count: state.previewFingerprintMissingCount
                             })
                         }}
                     </p>
@@ -163,6 +194,9 @@
                     </label>
                     <p class="batch-hint">
                         {{ t('editorUi.batchCompile.recompileAllHint') }}
+                    </p>
+                    <p class="batch-hint" data-testid="batch-preview-force-all">
+                        {{ t('editorUi.batchCompile.previewForceAll') }}
                     </p>
                 </fieldset>
 
@@ -384,6 +418,17 @@
                     <span class="batch-stat">{{
                         t('editorUi.batchCompile.summarySkipped', { count: state.counts.skipped })
                     }}</span>
+                    <!-- 1.5.8 Wave 4b（REQ-WIKI-02）：完成汇总明确显示「增量跳过」来源 -->
+                    <span
+                        v-if="state.mode === 'incremental' && state.counts.skipped > 0"
+                        class="batch-stat"
+                        data-testid="batch-summary-incremental-skipped"
+                        >{{
+                            t('editorUi.batchCompile.summaryIncrementalSkipped', {
+                                count: state.counts.skipped
+                            })
+                        }}</span
+                    >
                     <span class="batch-stat">{{
                         t('editorUi.batchCompile.summaryConflictSkipped', {
                             count: state.counts.conflictSkipped

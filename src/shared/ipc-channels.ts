@@ -378,7 +378,20 @@ export const IPC = {
         GET_STATUS: 'baize:llm-wiki:get-status',
         SCAN_FILES: 'baize:llm-wiki:scan-files',
         MIGRATE: 'baize:llm-wiki:migrate',
-        ROLLBACK_MIGRATION: 'baize:llm-wiki:rollback-migration'
+        ROLLBACK_MIGRATION: 'baize:llm-wiki:rollback-migration',
+        // 1.5.8 Wave 4b：知识库收尾（断链修复 / 孤儿页面清理 / raw 受控管理）5 个 invoke：
+        // - FIX_LINKS：断链预览（preview）/ 批量原子改写 wiki/ 内 Markdown 链接（apply）/
+        //   按日志回滚（rollback）——写前快照落 userData/backups/llm-wiki-links，raw/ 永不写；
+        // - SCAN_ORPHANS：只读扫描 wiki/ 页面 front matter source 指向的 raw 来源是否已删除；
+        // - CLEAN_ORPHANS：孤儿页面归档（wiki/.archive/）/ 删除到 wiki/.trash/（可回滚）；
+        // - RAW_LIST：只读列出 raw/ 文件（大小/时间，供 raw 管理面板与增量编译指纹）；
+        // - MANAGE_RAW：raw 受控管理（重命名/删除到 raw/.trash/ / 归档到 raw/.archive/ /
+        //   回滚最近一次操作）——唯一受控写入口，普通编辑通道 raw 只读语义不变。
+        FIX_LINKS: 'baize:llm-wiki:fix-links',
+        SCAN_ORPHANS: 'baize:llm-wiki:scan-orphans',
+        CLEAN_ORPHANS: 'baize:llm-wiki:clean-orphans',
+        RAW_LIST: 'baize:llm-wiki:raw-list',
+        MANAGE_RAW: 'baize:llm-wiki:manage-raw'
     } as const,
 
     // ============ 1.5.7 终端工具（阶段 A：IPC 契约 + 主进程 pty 服务，domain=terminal） ============

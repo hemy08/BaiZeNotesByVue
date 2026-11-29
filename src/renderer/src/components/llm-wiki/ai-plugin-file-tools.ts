@@ -38,6 +38,9 @@ export type PluginFileToolErrorCode =
     | AiToolErrorCode
     | 'CRYPTO_UNAVAILABLE'
     | 'CANVAS_UNAVAILABLE'
+    | 'PDF_UNAVAILABLE'
+    | 'PDF_ENCRYPTED'
+    | 'PDF_NO_TEXT'
     | 'INVALID_FILE_CONTENT'
     | 'READ_FAILED'
     | 'WRITE_FAILED'
@@ -120,7 +123,35 @@ export interface PluginFileDomFactory {
     createCanvas: () => PluginFileCanvasLike
 }
 
-/** 执行桥依赖（全部可注入；生产缺省走 window/document/WebCrypto） */
+/** pdf.js 文本项最小结构（`TextItem` 子集；未知字段忽略） */
+export interface PluginPdfTextItemLike {
+    /** 文本片段 */
+    str?: unknown
+    /** 是否行末（换行标记） */
+    hasEOL?: unknown
+}
+
+/** pdf.js 页面最小结构（`getTextContent` 返回 `{ items }`） */
+export interface PluginPdfPageLike {
+    getTextContent: () => Promise<{ items: unknown[] }>
+}
+
+/** pdf.js 文档最小结构 */
+export interface PluginPdfDocumentLike {
+    /** 总页数 */
+    numPages: number
+    /** 取指定页（1-based） */
+    getPage: (pageNumber: number) => Promise<PluginPdfPageLike>
+    /** 释放 worker/文档资源 */
+    destroy?: () => Promise<void> | void
+}
+
+/** PDF 文本提取器（缺省动态加载 pdfjs-dist；单测注入替身，不依赖真实 PDF） */
+export interface PluginPdfLoaderLike {
+    load: (data: Uint8Array) => Promise<PluginPdfDocumentLike>
+}
+
+/** 执行桥依赖（全部可注入；生产缺省走 window/document/WebCrypto/pdfjs） */
 export interface PluginFileToolDeps {
     /** 受限 IPC invoke（缺省 `window.electron.ipcRenderer.invoke`） */
     invoke?: PluginFileInvoke
@@ -128,6 +159,8 @@ export interface PluginFileToolDeps {
     cryptoImpl?: PluginFileCryptoLike
     /** DOM 工厂（缺省 document；单测注入替身） */
     domFactory?: PluginFileDomFactory
+    /** PDF 文本提取器（缺省动态 import pdfjs-dist；单测注入替身） */
+    pdfLoader?: PluginPdfLoaderLike
 }
 
 /* ============================================================================
@@ -165,6 +198,15 @@ const DEFAULT_IMAGE_QUALITY = 0.82
 
 /** base64 结果最小字符限制（防异常大字符串写入） */
 const MAX_BASE64_CHARS = 12 * 1024 * 1024
+
+/** PDF 文本提取默认最多页数（缺省 50 页，防超长 PDF 拖慢主线程） */
+const PDF_EXTRACT_DEFAULT_MAX_PAGES = 50
+
+/** PDF 文本提取最多页数上限（模型入参钳制） */
+const PDF_EXTRACT_MAX_PAGES = 200
+
+/** PDF 文本回填模型的最大字符数（与 AI 工具结果 8 KiB 截断同口径） */
+const PDF_EXTRACT_TEXT_MAX_CHARS = 8 * 1024
 
 /* ============================================================================
  * 三、依赖解析
@@ -548,6 +590,233 @@ async function processImage(
 }
 
 /* ============================================================================
+ * 六点五、PDF 文本提取（pdfjs-dist 动态加载；只读，不写盘）
+ * ========================================================================== */
+
+/** 读取 PDF 错误名（pdf.js 的 PasswordException / InvalidPDFException 等） */
+function readPdfErrorName(error: unknown): string {
+    if (
+        error !== null &&
+        typeof error === 'object' &&
+        typeof (error as { name?: unknown }).name === 'string'
+    ) {
+        return (error as { name: string }).name
+    }
+    return ''
+}
+
+/** 读取错误可读原因 */
+function readPdfErrorMessage(error: unknown): string {
+    if (error instanceof Error && error.message.length > 0) {
+        return error.message
+    }
+    return String(error)
+}
+
+/** PDF 解析失败 → 结构化错误码/文案（加密/损坏/能力缺失区分提示） */
+function classifyPdfFailure(error: unknown): { code: PluginFileToolErrorCode; error: string } {
+    const name = readPdfErrorName(error)
+    if (name === 'PasswordException') {
+        return {
+            code: 'PDF_ENCRYPTED',
+            error: 'PDF 已加密，无法提取文本（请在原工具中解除密码后重试）'
+        }
+    }
+    if (name === 'InvalidPDFException') {
+        return {
+            code: 'INVALID_FILE_CONTENT',
+            error: 'PDF 文件损坏或格式不受支持，无法提取文本'
+        }
+    }
+    return {
+        code: 'PDF_UNAVAILABLE',
+        error: `PDF 解析失败：${readPdfErrorMessage(error)}`
+    }
+}
+
+/** 规范化 PDF 页数入参（1~200；非法回落默认 50） */
+function normalizePdfMaxPages(input: Record<string, unknown>): number {
+    const value = input.maxPages
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return PDF_EXTRACT_DEFAULT_MAX_PAGES
+    }
+    return Math.min(PDF_EXTRACT_MAX_PAGES, Math.max(1, Math.trunc(value)))
+}
+
+/** 拼接单页文本项（`hasEOL` 换行；过滤空片段并压缩多余空白） */
+export function normalizePdfTextItems(items: readonly unknown[]): string {
+    const parts: string[] = []
+    for (const item of items) {
+        if (item === null || typeof item !== 'object') {
+            continue
+        }
+        const record = item as PluginPdfTextItemLike
+        const hasEol = record.hasEOL === true
+        if (typeof record.str !== 'string' || record.str.length === 0) {
+            if (hasEol) {
+                parts.push('\n')
+            }
+            continue
+        }
+        parts.push(record.str)
+        parts.push(hasEol ? '\n' : ' ')
+    }
+    return parts
+        .join('')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim()
+}
+
+/** PDF 文本提取结果（内部） */
+type PdfExtractionOutcome =
+    | {
+          ok: true
+          text: string
+          pageCount: number
+          extractedPages: number
+          truncated: boolean
+      }
+    | { ok: false; code: PluginFileToolErrorCode; error: string }
+
+/** 提取 PDF 文本（逐页 `getTextContent`；无文本层/加密/损坏返回结构化失败） */
+async function extractPdfText(
+    loader: PluginPdfLoaderLike,
+    data: Uint8Array,
+    maxPages: number
+): Promise<PdfExtractionOutcome> {
+    let document: PluginPdfDocumentLike
+    try {
+        document = await loader.load(data)
+    } catch (error) {
+        const failure = classifyPdfFailure(error)
+        return { ok: false, code: failure.code, error: failure.error }
+    }
+    try {
+        const pageCount =
+            typeof document.numPages === 'number' && Number.isFinite(document.numPages)
+                ? Math.max(0, Math.trunc(document.numPages))
+                : 0
+        const extractedPages = Math.min(pageCount, maxPages)
+        const pageTexts: string[] = []
+        for (let pageNumber = 1; pageNumber <= extractedPages; pageNumber += 1) {
+            const page = await document.getPage(pageNumber)
+            const content = await page.getTextContent()
+            const items = content !== null && Array.isArray(content.items) ? content.items : []
+            const pageText = normalizePdfTextItems(items)
+            if (pageText.length > 0) {
+                pageTexts.push(pageText)
+            }
+        }
+        const fullText = pageTexts.join('\n\n')
+        if (fullText.trim().length === 0) {
+            return {
+                ok: false,
+                code: 'PDF_NO_TEXT',
+                error: '未检测到文本层（可能是扫描版 PDF 或纯图片 PDF），无法提取文本'
+            }
+        }
+        const truncated = fullText.length > PDF_EXTRACT_TEXT_MAX_CHARS
+        return {
+            ok: true,
+            text: truncated ? fullText.slice(0, PDF_EXTRACT_TEXT_MAX_CHARS) : fullText,
+            pageCount,
+            extractedPages,
+            truncated
+        }
+    } catch (error) {
+        const failure = classifyPdfFailure(error)
+        return { ok: false, code: failure.code, error: failure.error }
+    } finally {
+        try {
+            await document.destroy?.()
+        } catch {
+            // 释放失败不影响提取结果
+        }
+    }
+}
+
+/**
+ * 默认 PDF 加载器：动态 import `pdfjs-dist` + worker（避免进入 AI 面板首屏 chunk）。
+ *
+ * @returns 加载器；依赖/worker 不可用返回 null（调用方给可读失败提示）
+ */
+export async function resolveDefaultPdfLoader(): Promise<PluginPdfLoaderLike | null> {
+    try {
+        const pdfjs = await import('pdfjs-dist')
+        const workerModule = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')) as {
+            default?: unknown
+        }
+        if (typeof workerModule.default === 'string' && workerModule.default.length > 0) {
+            pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default
+        }
+        return {
+            load: async (data: Uint8Array) => {
+                const task = pdfjs.getDocument({
+                    data,
+                    disableFontFace: true
+                })
+                const document = await task.promise
+                return {
+                    numPages: document.numPages,
+                    getPage: async (pageNumber: number) => {
+                        const page = await document.getPage(pageNumber)
+                        return {
+                            getTextContent: () =>
+                                page.getTextContent() as Promise<{ items: unknown[] }>
+                        }
+                    },
+                    // pdfjs-dist 6.x：PDFDocumentProxy 不直接暴露 destroy，统一经 loadingTask 释放
+                    destroy: () => task.destroy()
+                }
+            }
+        }
+    } catch {
+        return null
+    }
+}
+
+/** PDF 文本提取工具执行（读取 → pdfjs 解析 → 截断 8 KB → 结果 JSON 回填模型） */
+async function runPdfExtractTool(
+    input: Record<string, unknown>,
+    deps: { invoke: PluginFileInvoke; pdfLoader: PluginPdfLoaderLike }
+): Promise<PluginFileToolExecutionResult> {
+    const path = readStringInput(input, 'path')
+    if (path.length === 0) {
+        return fail('INVALID_INPUT', 'path 不能为空')
+    }
+    const read = await readWorkspaceFile(deps.invoke, path)
+    if (!read.ok) {
+        return fail(read.code, read.error)
+    }
+    if (read.mimeType !== 'application/pdf') {
+        return fail('INVALID_FILE_CONTENT', `输入文件不是 PDF（MIME：${read.mimeType}）`)
+    }
+    const bytes = base64ToBytes(read.dataBase64)
+    if (bytes === null) {
+        return fail('INVALID_FILE_CONTENT', '读取到的 PDF 内容不是合法 Base64')
+    }
+    const extracted = await extractPdfText(deps.pdfLoader, bytes, normalizePdfMaxPages(input))
+    if (!extracted.ok) {
+        return fail(extracted.code, extracted.error)
+    }
+    return {
+        ok: true,
+        result: JSON.stringify({
+            ok: true,
+            toolId: 'plugin-file.pdf-extract',
+            inputPath: path,
+            pages: extracted.pageCount,
+            extractedPages: extracted.extractedPages,
+            charCount: extracted.text.length,
+            truncated: extracted.truncated,
+            text: extracted.text
+        })
+    }
+}
+
+/* ============================================================================
  * 七、统一执行入口
  * ========================================================================== */
 
@@ -711,6 +980,16 @@ export async function executePluginFileTool(
     const invoke = deps.invoke ?? resolveDefaultInvoke()
     if (invoke === null) {
         return fail('READ_FAILED', '当前环境不可用：受限 IPC invoke 不存在')
+    }
+    if (toolId === 'plugin-file.pdf-extract') {
+        const pdfLoader = deps.pdfLoader ?? (await resolveDefaultPdfLoader())
+        if (pdfLoader === null) {
+            return fail(
+                'PDF_UNAVAILABLE',
+                '当前环境不支持 PDF 解析（pdfjs-dist 加载失败），无法提取文本'
+            )
+        }
+        return runPdfExtractTool(input, { invoke, pdfLoader })
     }
     if (toolId === 'plugin-file.encrypt' || toolId === 'plugin-file.decrypt') {
         const cryptoImpl = deps.cryptoImpl ?? resolveDefaultCrypto()

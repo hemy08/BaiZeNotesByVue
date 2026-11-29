@@ -35,6 +35,7 @@ import type { AiIngestSuccess } from '../../../../shared/types/ai'
 import { logger } from '../../common/logger'
 import {
     buildBatchCompileWikiPageIndex,
+    classifyBatchCompileIncrementalSkip,
     classifyBatchCompilePageState,
     createDefaultBatchCompileRequest,
     findBatchCompileWikiPageBySource,
@@ -43,13 +44,14 @@ import {
     normalizeBatchCompileSourcePath,
     readBatchCompilePageSource,
     resolveBatchCompileTargets,
-    shouldSkipBatchCompileTarget,
     toBatchCompileConflictReason,
     type BatchCompileCompileRecord,
     type BatchCompileConflictReason,
+    type BatchCompileIncrementalDecision,
     type BatchCompilePageState,
     type BatchCompileRawFile,
     type BatchCompileRecordStore,
+    type BatchCompileSourceFingerprintMap,
     type BatchCompileWikiPage,
     type BatchCompileWikiPageIndexEntry,
     type BatchCompileWorkspaceTree,
@@ -103,6 +105,13 @@ export interface BatchCompileDeps {
     apply: (request: { draftPath: string; content: string }) => Promise<BatchCompileApplyOutcome>
     /** 编译记录存储（生产：localStorage；不可用时内存降级） */
     records: BatchCompileRecordStore
+    /**
+     * 读取 raw 源文件指纹表（1.5.8 Wave 4b 增量编译；生产：`LLM_WIKI.RAW_LIST`）。
+     *
+     * 返回 null / 抛异常 = 指纹不可用（本次不按源未变化跳过，记录不写指纹）；
+     * 缺省依赖时保持 1.5.7 行为（仅按页面状态判定增量，新记录无指纹）。
+     */
+    readRawFingerprints?: () => Promise<BatchCompileSourceFingerprintMap | null>
 }
 
 /* ============================================================================
@@ -151,6 +160,8 @@ export interface BatchCompileItem {
     conflict: BatchCompileConflict | null
     /** 增量模式下是否会被直接跳过 */
     incrementalSkip: boolean
+    /** 1.5.8 Wave 4b：增量判定明细（源未变化 / 源已变化 / 旧记录缺指纹 / 页面未通过保护） */
+    incrementalDecision: BatchCompileIncrementalDecision
     status: BatchCompileItemStatus
     /** 主进程返回的权威目标页面相对路径（生成后才可知） */
     draftPath: string | null
@@ -213,6 +224,10 @@ export interface BatchCompileQueueSnapshot {
     cancelRequested: boolean
     /** 预处理：增量模式预计跳过数 */
     previewSkipCount: number
+    /** 预处理：raw 源已变化（增量模式下需重新编译）的文件数 */
+    previewSourceChangedCount: number
+    /** 预处理：编译记录缺少源指纹（旧记录，本次会编译一次）的文件数 */
+    previewFingerprintMissingCount: number
     /** 预处理：预计需人工确认的冲突数 */
     previewConflictCount: number
     /** 本次运行是否已确认远程隐私提示 */
@@ -366,7 +381,10 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
     let batchCount = 0
     let currentIndex = -1
     let previewSkipCount = 0
+    let previewSourceChangedCount = 0
+    let previewFingerprintMissingCount = 0
     let previewConflictCount = 0
+    let rawFingerprints: BatchCompileSourceFingerprintMap | null = null
     let pausePending = false
     let cancelRequested = false
     let remotePrivacyConfirmed = false
@@ -420,6 +438,8 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
             pausePending,
             cancelRequested,
             previewSkipCount,
+            previewSourceChangedCount,
+            previewFingerprintMissingCount,
             previewConflictCount,
             remotePrivacyConfirmed,
             finished,
@@ -489,7 +509,7 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
         return results
     }
 
-    /** 预检：按 raw 来源匹配既有 wiki 页面并判定增量/冲突 */
+    /** 预检：按 raw 来源匹配既有 wiki 页面并判定增量/冲突（1.5.8 Wave 4b 增加源指纹判定） */
     function buildItems(rawFiles: readonly BatchCompileRawFile[]): BatchCompileItem[] {
         return rawFiles.map((file) => {
             const page = findBatchCompileWikiPageBySource(wikiIndex, file.relativePath)
@@ -500,6 +520,18 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
                 sourcePath: file.relativePath
             })
             const conflictReason = toBatchCompileConflictReason(pageState)
+            // 1.5.8 Wave 4b：有 raw 指纹能力时按「页面 verified + 源指纹未变化」跳过；
+            // 未注入能力（1.5.7 兼容/降级环境）时保持旧的「页面状态」判定，避免误判冲突。
+            const incrementalDecision: BatchCompileIncrementalDecision =
+                deps.readRawFingerprints === undefined
+                    ? pageState === 'verified'
+                        ? 'incremental-skip'
+                        : 'page-not-verified'
+                    : classifyBatchCompileIncrementalSkip({
+                          pageState,
+                          record,
+                          currentFingerprint: rawFingerprints?.get(file.relativePath) ?? null
+                      })
             return {
                 id: file.relativePath,
                 rawRelativePath: file.relativePath,
@@ -509,7 +541,8 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
                     conflictReason === null
                         ? null
                         : { reason: conflictReason, targetPath: page?.relativePath ?? '' },
-                incrementalSkip: shouldSkipBatchCompileTarget(pageState, 'incremental'),
+                incrementalSkip: incrementalDecision === 'incremental-skip',
+                incrementalDecision,
                 status: 'pending',
                 draftPath: page ? page.relativePath : null,
                 model: null,
@@ -535,7 +568,10 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
         wikiIndex = []
         rootPath = ''
         previewSkipCount = 0
+        previewSourceChangedCount = 0
+        previewFingerprintMissingCount = 0
         previewConflictCount = 0
+        rawFingerprints = null
         currentIndex = -1
         batchIndex = 0
         batchCount = 0
@@ -609,7 +645,20 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
         }
         wikiIndex = buildBatchCompileWikiPageIndex(wikiContents)
 
-        /* 4) 目标过滤 + 预检统计 */
+        /* 4) raw 源指纹（1.5.8 Wave 4b 增量编译）：一次 IPC 读取全部 raw 文件 stat */
+        if (deps.readRawFingerprints !== undefined) {
+            try {
+                rawFingerprints = await deps.readRawFingerprints()
+            } catch (fingerprintError) {
+                logger.warn('[批量编译] 读取 raw 源指纹失败，本次按需全量编译：', fingerprintError)
+                rawFingerprints = null
+            }
+        }
+        if (disposed) {
+            return
+        }
+
+        /* 5) 目标过滤 + 预检统计 */
         const targets = resolveBatchCompileTargets(tree.rawFiles, request)
         if (targets.length === 0) {
             blockedReason = { code: 'no-files' }
@@ -621,6 +670,12 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
         batchCount = Math.ceil(targets.length / batchSize)
         items = buildItems(targets)
         previewSkipCount = items.filter((item) => item.incrementalSkip).length
+        previewSourceChangedCount = items.filter(
+            (item) => item.incrementalDecision === 'source-changed'
+        ).length
+        previewFingerprintMissingCount = items.filter(
+            (item) => item.incrementalDecision === 'fingerprint-missing'
+        ).length
         previewConflictCount = items.filter((item) => item.conflict !== null).length
         phase = 'ready'
         emit()
@@ -882,7 +937,9 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
                 targetPath: entry.draft.draftPath,
                 sourcePath: entry.draft.sourcePath,
                 contentHash: hashBatchCompileContent(entry.draft.content),
-                updatedAt: now()
+                updatedAt: now(),
+                // 1.5.8 Wave 4b：记录本次编译使用的 raw 源指纹（preview 阶段一次读取；缺失写 null）
+                sourceFingerprint: rawFingerprints?.get(item.rawRelativePath) ?? null
             }
             deps.records.set(rootPath, record)
         } else {
@@ -908,7 +965,7 @@ export function createBatchCompileQueue(deps: BatchCompileDeps): BatchCompileQue
         blockedReason = null
         errorText = null
         for (const item of items) {
-            if (item.status === 'pending' && shouldSkipBatchCompileTarget(item.pageState, mode)) {
+            if (item.status === 'pending' && mode === 'incremental' && item.incrementalSkip) {
                 item.status = 'skipped'
             }
         }

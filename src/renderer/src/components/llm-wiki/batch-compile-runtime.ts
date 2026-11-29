@@ -24,7 +24,9 @@ import {
     createBatchCompileRecordStore,
     parseBatchCompileWorkspaceTree,
     resolveBatchCompileLocalStorage,
-    type BatchCompileRecordStorage
+    type BatchCompileRecordStorage,
+    type BatchCompileSourceFingerprint,
+    type BatchCompileSourceFingerprintMap
 } from '../../common/batch-compile'
 import type {
     BatchCompileAiConfig,
@@ -349,6 +351,52 @@ export async function applyBatchCompileDraft(
 }
 
 /**
+ * 读取 raw 源文件指纹（1.5.8 Wave 4b 增量编译；`LLM_WIKI.RAW_LIST` 只读通道）。
+ *
+ * @returns 键 = raw 工作区相对路径，值 = `{ size, mtimeMs }`；通道不可用/结果非法 → null
+ *          （调用方按「指纹未知」处理：不跳过、记录不写指纹，功能仍可用）。
+ */
+export async function readBatchCompileRawFingerprints(
+    invoke:
+        ((channel: string, ...args: unknown[]) => Promise<unknown>) | null = resolveDefaultInvoke()
+): Promise<BatchCompileSourceFingerprintMap | null> {
+    if (!invoke) {
+        return null
+    }
+    try {
+        const raw: unknown = await invoke(IPC.LLM_WIKI.RAW_LIST)
+        if (!isRecord(raw) || raw.ok !== true || !Array.isArray(raw.files)) {
+            return null
+        }
+        const fingerprints = new Map<string, BatchCompileSourceFingerprint>()
+        for (const item of raw.files) {
+            if (!isRecord(item)) {
+                continue
+            }
+            const relativePath = readText(item.path)
+            const size = item.size
+            const mtimeMs = item.mtimeMs
+            if (
+                relativePath === undefined ||
+                typeof size !== 'number' ||
+                !Number.isFinite(size) ||
+                size < 0 ||
+                typeof mtimeMs !== 'number' ||
+                !Number.isFinite(mtimeMs) ||
+                mtimeMs < 0
+            ) {
+                continue
+            }
+            fingerprints.set(relativePath, { size: Math.trunc(size), mtimeMs })
+        }
+        return fingerprints
+    } catch (error) {
+        logger.warn('[批量编译] 读取 raw 源指纹失败（本次按需全量编译）：', error)
+        return null
+    }
+}
+
+/**
  * 创建默认运行时依赖（生产装配；对话框每次打开创建一份，关闭时随队列 dispose）。
  *
  * @param storageOverride 可选 localStorage 替身（单测注入）
@@ -365,6 +413,7 @@ export function createDefaultBatchCompileDeps(
         readAiConfig: () => readBatchCompileAiConfig(),
         ingest: (rawPath) => ingestBatchCompileRawFile(rawPath),
         apply: (request) => applyBatchCompileDraft(request),
-        records: createBatchCompileRecordStore(storage)
+        records: createBatchCompileRecordStore(storage),
+        readRawFingerprints: () => readBatchCompileRawFingerprints()
     }
 }

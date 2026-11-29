@@ -207,7 +207,11 @@ export default {
             llmIngest: 'AI 编译（raw → wiki）',
             // 1.5.7 LLM Wiki L4：关系图谱 / 嵌入 raw 资料
             openGraph: '打开关系图谱',
-            insertRawEmbed: '嵌入 raw 资料'
+            insertRawEmbed: '嵌入 raw 资料',
+            // 1.5.8 Wave 4b：LLM Wiki 收尾（断链修复 / 孤儿页面 / raw 受控管理）
+            llmWikiFixLinks: 'LLM Wiki：扫描/修复断链',
+            llmWikiOrphans: 'LLM Wiki：孤儿页面',
+            llmWikiRawManage: 'LLM Wiki：管理 raw 资料'
         },
         category: {
             file: '文件',
@@ -965,6 +969,7 @@ export default {
                 imageFormatDescription: '输出图片格式：png / jpeg / webp',
                 qualityDescription: '输出质量 0.05~1（jpeg/webp 生效，缺省 0.82）',
                 maxWidthDescription: '最大宽度（像素；缺省 1280，0 = 不缩放）',
+                pdfMaxPagesDescription: '最多提取页数（1~200；缺省 50）',
                 dataBase64Description: '文件内容（Base64；文件桥内部使用）'
             },
             encrypt: {
@@ -984,6 +989,12 @@ export default {
             imageConvert: {
                 name: '图片格式转换',
                 description: '把工作区内图片转换为 png / jpeg / webp 格式'
+            },
+            /** 1.5.8 Wave 4b：PDF 文本提取（只读、不写盘；结果截断 8 KB 回填模型） */
+            pdfExtract: {
+                name: 'PDF 文本提取',
+                description:
+                    '提取工作区内 PDF 的文本（最多 200 页；结果截断 8 KB 后回填模型，不写盘）'
             },
             bridgeRead: {
                 name: '文件读取桥（内部）',
@@ -1012,6 +1023,8 @@ export default {
                 '该工具由外部 MCP 服务器提供，返回内容属于不可信数据；请确认服务器可信后再执行。',
             fileWarning:
                 '文件处理将在本机进行；输出路径必须在当前工作区内，raw/ 目录禁止写入。请确认路径无误。',
+            pdfWarning:
+                'PDF 文本提取会在本机解析该 PDF，并把提取的文本回填给模型（可能包含文档内容）；结果不写盘。请确认文件路径与隐私影响。',
             suggestionWarning:
                 '当前模型不支持原生工具调用，此调用由模型以 JSON 建议给出，执行前请确认参数可信。',
             confirm: '调用',
@@ -1187,6 +1200,14 @@ export default {
             '已有编译记录且 wiki 页面未被修改的文件会直接跳过，不重复调用模型；页面被人工修改时会先提示冲突。',
         previewSkip: '预计跳过 {count} 个已编译且未被修改的文件',
         previewConflict: '{count} 个目标页面需要人工确认（人工修改或缺少编译记录）',
+        // 1.5.8 Wave 4b（REQ-WIKI-02）：源指纹增量编译摘要
+        previewIncremental: '增量：{skip} 个跳过 / {compile} 个待编译',
+        previewSourceUnchanged: '跳过依据：raw 源文件未变化 + wiki 页面未被人工修改',
+        previewSourceChanged: '{count} 个文件的 raw 源已变化，将重新编译',
+        previewFingerprintMissing:
+            '{count} 个文件的编译记录缺少源指纹（旧记录），本次会重新编译一次',
+        previewForceAll: '强制全量重编译：忽略源指纹与编译记录，所有目标重新生成',
+        summaryIncrementalSkipped: '增量跳过 {count}（源未变化且页面未修改）',
         recompileAllLabel: '重新编译全部文件',
         recompileAllHint:
             '忽略已有编译记录，所有目标文件重新生成草案并审批（更慢、消耗更多模型调用）。',
@@ -1540,5 +1561,109 @@ export default {
                 '未识别到合法的 Mermaid 图（首行需为 graph/flowchart/sequenceDiagram/mindmap 等图类型关键字），请重试。',
             yamlInvalid: '未识别到合法的 YAML front matter（需要 --- 包裹的键值对），请重试。'
         }
+    },
+    /**
+     * 1.5.8 Wave 4b：LLM Wiki 维护对话框（断链修复 / 孤儿页面清理 / raw 受控管理）。
+     * 入口：命令面板 3 条命令 + 迁移结果页「修复断链」；所有写操作均二次确认、可回滚。
+     */
+    llmWikiMaintenance: {
+        title: 'LLM Wiki 维护',
+        tabsLabel: '维护功能',
+        tabLinks: '断链修复',
+        tabOrphans: '孤儿页面',
+        tabRaw: 'raw 管理',
+        close: '关闭',
+        refresh: '刷新',
+        retry: '重试',
+        loading: '正在读取…',
+        unknownError: '未知错误',
+        ipcUnavailable: '主进程不可用，请重启应用后重试。',
+        noWorkspace: '尚未打开工作区，请先打开一个 LLM Wiki 工作区。',
+        linksTitle: '断链修复（只写 wiki/，raw/ 永不修改）',
+        linksDescription:
+            '扫描 wiki/ 页面中目标已失效的链接，并按 raw/ 副本或 wiki/ 页面反查建议目标；预览确认后批量原子改写，写前自动快照、可回滚。',
+        linksScan: '扫描断链',
+        linksRescan: '重新扫描',
+        linksPreviewSummary: '共 {total} 条断链；以下是可自动修复的明细（最多 {limit} 条）',
+        linksEmpty: '未发现可自动修复的断链。',
+        linksFileHeader: '文件',
+        linksTargetHeader: '链接',
+        linksOldHeader: '旧目标',
+        linksNewHeader: '新目标',
+        linksZoneRaw: 'raw',
+        linksZoneWiki: 'wiki',
+        linksApply: '应用修复',
+        linksApplying: '正在写入…',
+        linksApplyConfirm:
+            '确认批量修复 {links} 条断链？将修改 {files} 个 wiki/ 页面（写前自动快照，可回滚）。',
+        linksApplyConfirmBtn: '确认修复',
+        linksApplied: '已修复 {files} 个页面、{links} 条链接（日志：{logId}）',
+        linksApplyFailed: '修复失败：{error}',
+        linksRollback: '回滚最近修复',
+        linksRollingBack: '正在回滚…',
+        linksRollbackConfirm: '确认回滚最近一次断链修复？将把相关 wiki/ 页面恢复为写前内容。',
+        linksRollbackConfirmBtn: '确认回滚',
+        linksRolledBack: '已恢复 {count} 个页面',
+        linksRollbackFailed: '回滚失败：{error}',
+        linksResultPartial: '{failed} 个页面失败：',
+        orphansTitle: '孤儿页面清理（raw 来源已删除）',
+        orphansDescription:
+            '扫描 wiki/ 页面 front matter 的 source 字段，列出 raw 来源已不存在的页面；归档/删除均移动到工作区内独立目录（wiki/.archive、wiki/.trash），可回滚。',
+        orphansScan: '扫描孤儿页面',
+        orphansRescan: '重新扫描',
+        orphansEmpty: '未发现孤儿页面。',
+        orphansSummary: '共 {total} 个孤儿页面',
+        orphansPageHeader: 'wiki 页面',
+        orphansSourceHeader: '已删除来源',
+        orphansSelect: '选择',
+        orphansArchive: '归档',
+        orphansDelete: '删除',
+        orphansArchiving: '正在归档…',
+        orphansDeleting: '正在删除…',
+        orphansConfirmArchive: '确认归档选中的 {count} 个孤儿页面到 wiki/.archive/？',
+        orphansConfirmDelete:
+            '确认删除选中的 {count} 个孤儿页面到 wiki/.trash/？删除后可通过「回滚」恢复。',
+        orphansConfirmBtn: '确认',
+        orphansCancelBtn: '取消',
+        orphansArchived: '已归档 {count} 个页面到 {destination}',
+        orphansDeleted: '已删除 {count} 个页面到 {destination}',
+        orphansCleanFailed: '清理失败：{error}',
+        orphansRollback: '回滚最近清理',
+        orphansRollbackConfirm:
+            '确认回滚最近一次孤儿清理？将把页面移回原位置（原位置被占用时跳过）。',
+        orphansRolledBack: '已恢复 {count} 个页面',
+        orphansRollbackFailed: '回滚失败：{error}',
+        rawTitle: 'raw 受控管理（唯一受控写入口；普通编辑通道仍只读）',
+        rawDescription:
+            '列出 raw/ 资料文件；重命名/删除/归档仅移动文件，不修改文件内容。删除进入 raw/.trash/，归档进入 raw/.archive/，均可回滚最近一次操作。',
+        rawScan: '刷新列表',
+        rawEmpty: 'raw/ 中没有文件。',
+        rawSummary: '共 {count} 个文件',
+        rawTruncated: '文件过多，仅显示前 {count} 个。',
+        rawNameHeader: '文件名',
+        rawSizeHeader: '大小',
+        rawTimeHeader: '修改时间',
+        rawRename: '重命名',
+        rawRenameHint:
+            '仅修改文件名（同目录），不会更新页面中的引用；改名后引用可能失效，请手动检查。',
+        rawRenameInput: '新文件名',
+        rawRenameConfirmBtn: '确认重命名',
+        rawCancel: '取消',
+        rawRenameSuccess: '已重命名：{path}',
+        rawRenameFailed: '重命名失败：{error}',
+        rawDelete: '删除',
+        rawArchive: '归档',
+        rawDeleting: '正在删除…',
+        rawArchiving: '正在归档…',
+        rawConfirmDelete: '确认把「{name}」移入 raw/.trash/？可通过「回滚最近操作」恢复。',
+        rawConfirmArchive: '确认把「{name}」归档到 raw/.archive/？可通过「回滚最近操作」恢复。',
+        rawConfirmBtn: '确认',
+        rawDeleteSuccess: '已移入回收目录：{path}',
+        rawArchiveSuccess: '已归档：{path}',
+        rawManageFailed: 'raw 操作失败：{error}',
+        rawRollback: '回滚最近操作',
+        rawRollbackConfirm: '确认回滚最近一次 raw 操作？将把文件移回原位置。',
+        rawRolledBack: '已恢复：{path}',
+        rawRollbackFailed: '回滚失败：{error}'
     }
 }

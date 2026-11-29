@@ -16,14 +16,14 @@
  * ## 权限矩阵（Wave 1 + Wave 2 + Wave 3）
  * - `read` + `auto`：只读工具，模型可自主调用、无需人工审批（内置 10 个 + 插件工具 15 个）；
  * - `write` + `approval`：写工具，**必须**经渲染层 diff 审批（应用/拒绝）后携带
- *   `approved: true` 才允许主进程落盘（内置 4 个 + 插件文件工具 4 个）；
+ *   `approved: true` 才允许主进程落盘（内置 4 个 + 插件文件工具 5 个，含 PDF 文本提取）；
  * - `exec` + `confirm`：执行类工具，**必须**经渲染层确认后在用户可见终端面板执行（1 个）。
  *
  * ## Wave 3 扩展（REQ-AG-05 / REQ-AG-07）
  * - 插件 P0 纯计算工具（`plugin.<runnerId>`，15 个）：元数据真源在
  *   `src/shared/utils/plugin-tool-runner.ts`，本文件只转成注册表条目（名称/描述 i18n key
  *   与模型工具描述共用），执行由主进程 `plugin-tools.ts` 走 `runPluginTool`；
- * - 插件 P1 文件工具（`plugin-file.<action>`，4 个）：由渲染层执行桥（canvas/WebCrypto）
+ * - 插件 P1 文件工具（`plugin-file.<action>`，5 个）：由渲染层执行桥（canvas/WebCrypto/pdfjs）
  *   执行，需审批（输入/输出路径可见），主进程只提供隐藏的文件读写桥工具（`hidden`）；
  * - MCP Client 动态工具（`mcp:<serverId>:<toolName>`）：**不进入**本静态注册表，
  *   由主进程 `mcp-client.ts` 按用户显式配置的服务器 `tools/list` 结果动态注入；
@@ -84,6 +84,8 @@ export type AiToolId =
     | 'plugin-file.decrypt'
     | 'plugin-file.image-compress'
     | 'plugin-file.image-convert'
+    /* ---------- 1.5.8 Wave 4b：PDF 文本提取（渲染层 pdfjs 执行桥 + 审批；只读不写盘） ---------- */
+    | 'plugin-file.pdf-extract'
     /* ---------- 1.5.8 Wave 3：渲染层文件桥隐藏工具（模型不可见，供 P1 桥读写工作区文件） ---------- */
     | 'plugin-file.read'
     | 'plugin-file.write'
@@ -191,7 +193,7 @@ export const AI_AGENT_CONTEXT_PATH_MAX_CHARS = 4_096
 /**
  * CHAT_WITH_TOOLS 请求里工具描述数组上限。
  *
- * Wave 1 = 15 个内置工具；Wave 3 追加插件 P0 15 个 + 插件文件 4 个 + MCP 动态工具
+ * Wave 1 = 15 个内置工具；Wave 3 追加插件 P0 15 个 + 插件文件 4 个 + MCP 动态工具（Wave 4b 插件文件 4 → 5）
  * （每轮最多 {@link AI_AGENT_MCP_TOOLS_MAX} 个）→ 上限上调到 64，仍远低于模型
  * 单次 tools 长度风险线（单条描述上限 1000 字符）。
  */
@@ -566,18 +568,19 @@ export const AI_PLUGIN_TOOLS: readonly AiToolDefinition[] = PLUGIN_TOOL_RUNNER_D
     (definition) => pluginRunnerTool(definition)
 )
 
-/** 构造插件文件工具定义（渲染层执行桥；category='write' / permission='approval'） */
+/** 构造插件文件工具定义（渲染层执行桥；缺省 category='write' / permission='approval'） */
 function pluginFileTool(
     id: AiToolId,
     camelKey: string,
     properties: Record<string, AiToolInputProperty>,
-    required: string[]
+    required: string[],
+    options: { category?: AiToolCategory } = {}
 ): AiToolDefinition {
     return {
         id,
         nameKey: `${PLUGIN_FILE_I18N_PREFIX}.${camelKey}.name`,
         descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.${camelKey}.description`,
-        category: 'write',
+        category: options.category ?? 'write',
         permission: 'approval',
         inputSchema: { type: 'object', properties, required }
     }
@@ -615,11 +618,14 @@ const FILE_IMAGE_FORMAT_PROPERTY: AiToolInputProperty = {
 }
 
 /**
- * P1 文件工具注册表（4 个，模型可见；渲染层执行桥执行，需审批）。
+ * P1 文件工具注册表（5 个，模型可见；渲染层执行桥执行，需审批）。
  *
  * 执行链路：Agent Loop 审批（显示输入/输出路径）→ 渲染层 `ai-plugin-file-tools.ts`
- * 读取（主进程隐藏只读桥 `plugin-file.read`）→ 浏览器能力处理（WebCrypto / canvas）
- * → 主进程隐藏写入桥 `plugin-file.write` 原子写盘（工作区内 + raw/ 禁止）。
+ * 读取（主进程隐藏只读桥 `plugin-file.read`）→ 浏览器能力处理（WebCrypto / canvas /
+ * pdfjs-dist）→ 主进程隐藏写入桥 `plugin-file.write` 原子写盘（工作区内 + raw/ 禁止）。
+ *
+ * 1.5.8 Wave 4b 新增 `plugin-file.pdf-extract`：只读 PDF（不写盘），但仍需审批
+ * （PDF 文本会回填给模型，审批显示输入路径；category=read / permission=approval）。
  */
 export const AI_PLUGIN_FILE_TOOLS: readonly AiToolDefinition[] = [
     pluginFileTool(
@@ -672,6 +678,20 @@ export const AI_PLUGIN_FILE_TOOLS: readonly AiToolDefinition[] = [
             }
         },
         ['path', 'outputPath', 'format']
+    ),
+    pluginFileTool(
+        'plugin-file.pdf-extract',
+        'pdfExtract',
+        {
+            path: FILE_INPUT_PATH_PROPERTY,
+            /** 最多提取页数（1~200；缺省 50） */
+            maxPages: {
+                type: 'number',
+                descriptionKey: `${PLUGIN_FILE_I18N_PREFIX}.common.pdfMaxPagesDescription`
+            }
+        },
+        ['path'],
+        { category: 'read' }
     )
 ]
 
@@ -721,7 +741,7 @@ export const AI_PLUGIN_FILE_BRIDGE_TOOLS: readonly AiToolDefinition[] = [
     }
 ]
 
-/** 全部已登记工具（模型可见：只读 10 + 插件 P0 15 + 写 4 + 执行 1 + 插件文件 4 = 34） */
+/** 全部已登记工具（模型可见：只读 10 + 插件 P0 15 + 写 4 + 执行 1 + 插件文件 5 = 35） */
 export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition[] = [
     ...AI_READ_TOOLS,
     ...AI_PLUGIN_TOOLS,
@@ -745,7 +765,7 @@ export const AI_PLUGIN_TOOL_COUNT = AI_PLUGIN_TOOLS.length
 /** 插件 P1 文件工具数量（模型可见） */
 export const AI_PLUGIN_FILE_TOOL_COUNT = AI_PLUGIN_FILE_TOOLS.length
 
-/** 全部模型可见工具数量（Wave 3 = 34） */
+/** 全部模型可见工具数量（Wave 4b = 35） */
 export const AI_TOOL_TOTAL_COUNT = AI_TOOL_DEFINITIONS.length
 
 /* ============================================================================

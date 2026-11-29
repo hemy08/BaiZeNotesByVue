@@ -19,6 +19,7 @@ import {
     normalizeBatchCompileRequest,
     type BatchCompileCompileRecord,
     type BatchCompileRecordStore,
+    type BatchCompileSourceFingerprint,
     type BatchCompileWorkspaceTree
 } from '../../../src/renderer/src/common/batch-compile'
 import type { AiIngestSuccess } from '../../../src/shared/types/ai'
@@ -59,6 +60,8 @@ interface MountOptions {
     treeError?: string
     pageContents?: Record<string, string>
     records?: BatchCompileCompileRecord[]
+    /** 1.5.8 Wave 4b：raw 源指纹表（缺省按记录内指纹造一份「源未变化」的假数据） */
+    fingerprints?: ReadonlyMap<string, BatchCompileSourceFingerprint>
     ingest?: (rawPath: string) => Promise<BatchCompileIngestOutcome>
     apply?: (request: { draftPath: string; content: string }) => Promise<BatchCompileApplyOutcome>
 }
@@ -159,7 +162,21 @@ function createFakeDeps(options: MountOptions = {}): FakeDeps {
                 ? options.apply(request)
                 : Promise.resolve({ ok: true, path: request.draftPath })
         },
-        records
+        records,
+        // 1.5.8 Wave 4b：默认用记录自身指纹作为「raw 未变化」的假数据；
+        // 记录无指纹（旧记录）→ 该目标按「缺指纹需编译一次」处理，与生产兼容口径一致。
+        readRawFingerprints: () => {
+            if (options.fingerprints !== undefined) {
+                return Promise.resolve(options.fingerprints)
+            }
+            const fingerprints = new Map<string, BatchCompileSourceFingerprint>()
+            for (const record of options.records ?? []) {
+                if (record.sourceFingerprint) {
+                    fingerprints.set(record.sourcePath, record.sourceFingerprint)
+                }
+            }
+            return Promise.resolve(fingerprints)
+        }
     }
     return { deps, ingestCalls, applyCalls, recordsMap }
 }
@@ -303,7 +320,8 @@ describe('BatchCompileDialog：准备与参数摘要', () => {
                     targetPath: 'wiki/a.md',
                     sourcePath: 'raw/a.md',
                     contentHash: hashBatchCompileContent(contentA),
-                    updatedAt: 1
+                    updatedAt: 1,
+                    sourceFingerprint: { size: 1, mtimeMs: 1 }
                 }
             ]
         })

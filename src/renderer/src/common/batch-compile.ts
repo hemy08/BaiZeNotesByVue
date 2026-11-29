@@ -478,7 +478,27 @@ export interface BatchCompileCompileRecord {
     contentHash: string
     /** 上次写入时间（毫秒时间戳） */
     updatedAt: number
+    /**
+     * 1.5.8 Wave 4b（REQ-WIKI-02）：raw 源文件指纹（size + mtimeMs；内容哈希可选）。
+     *
+     * 缺省 / null = 旧版本记录没有指纹 → 视为「需编译一次」（增量模式不跳过该目标），
+     * 编译成功后自动补齐；指纹由主进程 `LLM_WIKI.RAW_LIST` 提供（fs.stat，不读内容）。
+     */
+    sourceFingerprint?: BatchCompileSourceFingerprint | null
 }
+
+/** raw 源文件指纹（增量编译判定依据；来自主进程 raw 列表的 stat 结果） */
+export interface BatchCompileSourceFingerprint {
+    /** 字节数 */
+    size: number
+    /** 修改时间（毫秒时间戳） */
+    mtimeMs: number
+    /** 内容哈希（可选；当前用 size+mtime 判定，保留字段便于后续增强） */
+    contentHash?: string | null
+}
+
+/** raw 源指纹表（键 = raw 工作区相对路径；用于批量编译增量判定与记录写入） */
+export type BatchCompileSourceFingerprintMap = ReadonlyMap<string, BatchCompileSourceFingerprint>
 
 /** 冲突原因（页面存在且不可安全覆盖时的归类） */
 export type BatchCompileConflictReason =
@@ -532,12 +552,110 @@ export function classifyBatchCompilePageState(params: {
 /**
  * 增量模式是否直接跳过该目标（仅「已有编译记录 + 页面内容未被修改 + 来源一致」）。
  * `mode=all`（重新编译全部）时不跳过任何目标。
+ *
+ * 注意：1.5.8 Wave 4b 起队列改用 {@link classifyBatchCompileIncrementalSkip}（在页面状态
+ * 之外再校验 raw 源指纹）；本函数保留为「页面级」判定基础与兼容入口。
  */
 export function shouldSkipBatchCompileTarget(
     state: BatchCompilePageState,
     mode: 'incremental' | 'all'
 ): boolean {
     return mode === 'incremental' && state === 'verified'
+}
+
+/* ============================================================================
+ * 五点五、源指纹增量判定（1.5.8 Wave 4b，REQ-WIKI-02）
+ * ========================================================================== */
+
+/** 归一化源指纹（非法返回 null） */
+export function normalizeBatchCompileSourceFingerprint(
+    raw: unknown
+): BatchCompileSourceFingerprint | null {
+    if (!isRecord(raw)) {
+        return null
+    }
+    if (
+        typeof raw.size !== 'number' ||
+        !Number.isFinite(raw.size) ||
+        raw.size < 0 ||
+        typeof raw.mtimeMs !== 'number' ||
+        !Number.isFinite(raw.mtimeMs) ||
+        raw.mtimeMs < 0
+    ) {
+        return null
+    }
+    const contentHash =
+        typeof raw.contentHash === 'string' && raw.contentHash.trim().length > 0
+            ? raw.contentHash.trim()
+            : null
+    return {
+        size: Math.trunc(raw.size),
+        mtimeMs: raw.mtimeMs,
+        ...(contentHash !== null ? { contentHash } : {})
+    }
+}
+
+/**
+ * 两个源指纹是否一致（size + mtimeMs 精确一致；双方都带 contentHash 时也必须一致）。
+ *
+ * 任一侧缺失返回 false（无指纹不能证明未变化 → 需要编译）。
+ */
+export function matchesBatchCompileSourceFingerprint(
+    recorded: BatchCompileSourceFingerprint | null | undefined,
+    current: BatchCompileSourceFingerprint | null | undefined
+): boolean {
+    if (!recorded || !current) {
+        return false
+    }
+    if (recorded.size !== current.size || recorded.mtimeMs !== current.mtimeMs) {
+        return false
+    }
+    if (
+        typeof recorded.contentHash === 'string' &&
+        typeof current.contentHash === 'string' &&
+        recorded.contentHash !== current.contentHash
+    ) {
+        return false
+    }
+    return true
+}
+
+/** 增量判定结果（UI 用于摘要与逐项状态提示） */
+export type BatchCompileIncrementalDecision =
+    /** 源未变化 + 页面未人工修改 → 增量模式跳过 */
+    | 'incremental-skip'
+    /** raw 源已变化 → 需重新编译 */
+    | 'source-changed'
+    /** 当前 raw 指纹不可用（raw 列表读取失败/文件缺失）→ 需编译 */
+    | 'source-unknown'
+    /** 旧记录缺少源指纹 → 本次编译一次 */
+    | 'fingerprint-missing'
+    /** 页面未通过人工修改保护（无记录/被人工修改/来源不一致等）→ 不按增量跳过 */
+    | 'page-not-verified'
+
+/**
+ * 综合判定增量跳过（1.5.8 Wave 4b REQ-WIKI-02）：
+ * 「页面 verified + 记录有指纹 + 当前指纹一致」三者同时满足才跳过（不调用模型）。
+ */
+export function classifyBatchCompileIncrementalSkip(params: {
+    pageState: BatchCompilePageState
+    record: BatchCompileCompileRecord | null
+    currentFingerprint: BatchCompileSourceFingerprint | null | undefined
+}): BatchCompileIncrementalDecision {
+    const { pageState, record, currentFingerprint } = params
+    if (pageState !== 'verified') {
+        return 'page-not-verified'
+    }
+    if (record === null || !record.sourceFingerprint) {
+        return 'fingerprint-missing'
+    }
+    if (!currentFingerprint) {
+        return 'source-unknown'
+    }
+    if (!matchesBatchCompileSourceFingerprint(record.sourceFingerprint, currentFingerprint)) {
+        return 'source-changed'
+    }
+    return 'incremental-skip'
 }
 
 /* ============================================================================
@@ -611,7 +729,14 @@ function normalizeCompileRecord(
     if (sourcePath === null || contentHash.length === 0 || targetPath.length === 0) {
         return null
     }
-    return { targetPath, sourcePath, contentHash, updatedAt }
+    const sourceFingerprint = normalizeBatchCompileSourceFingerprint(raw.sourceFingerprint)
+    return {
+        targetPath,
+        sourcePath,
+        contentHash,
+        updatedAt,
+        sourceFingerprint
+    }
 }
 
 /**
@@ -799,7 +924,8 @@ export function createBatchCompileRecordStore(
                 updatedAt:
                     Number.isFinite(record.updatedAt) && record.updatedAt >= 0
                         ? Math.trunc(record.updatedAt)
-                        : 0
+                        : 0,
+                sourceFingerprint: normalizeBatchCompileSourceFingerprint(record.sourceFingerprint)
             }
             prunePages(workspace)
             snapshot.workspaces[key] = workspace

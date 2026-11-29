@@ -209,7 +209,11 @@ export default {
             llmIngest: 'AI compile (raw -> wiki)',
             // 1.5.7 LLM Wiki L4: relationship graph / embed raw source material
             openGraph: 'Open relationship graph',
-            insertRawEmbed: 'Embed raw source material'
+            insertRawEmbed: 'Embed raw source material',
+            // 1.5.8 Wave 4b: LLM Wiki wrap-up (broken links / orphan pages / raw management)
+            llmWikiFixLinks: 'LLM Wiki: scan / fix broken links',
+            llmWikiOrphans: 'LLM Wiki: orphan pages',
+            llmWikiRawManage: 'LLM Wiki: manage raw files'
         },
         category: {
             file: 'File',
@@ -1027,6 +1031,7 @@ export default {
                 imageFormatDescription: 'Output image format: png / jpeg / webp',
                 qualityDescription: 'Output quality 0.05~1 (jpeg/webp; default 0.82)',
                 maxWidthDescription: 'Maximum width in pixels (default 1280; 0 = no scaling)',
+                pdfMaxPagesDescription: 'Maximum pages to extract (1~200; default 50)',
                 dataBase64Description: 'File content (Base64; used internally by the file bridge)'
             },
             encrypt: {
@@ -1049,6 +1054,12 @@ export default {
             imageConvert: {
                 name: 'Convert image format',
                 description: 'Convert an image in the workspace to png / jpeg / webp'
+            },
+            /** 1.5.8 Wave 4b: PDF text extraction (read-only, nothing written; result truncated to 8 KB) */
+            pdfExtract: {
+                name: 'Extract PDF text',
+                description:
+                    'Extract text from a workspace PDF (up to 200 pages; result truncated to 8 KB for the model; nothing is written)'
             },
             bridgeRead: {
                 name: 'File read bridge (internal)',
@@ -1080,6 +1091,8 @@ export default {
                 'This tool is provided by an external MCP server and its output is untrusted data. Only run it if you trust the server.',
             fileWarning:
                 'File processing happens locally; the output path must stay inside the current workspace and raw/ is forbidden. Verify the paths before continuing.',
+            pdfWarning:
+                'PDF text extraction parses the file locally and sends the extracted text back to the model (it may contain document content). Nothing is written to disk. Confirm the path and privacy impact.',
             suggestionWarning:
                 'The current model has no native tool calling; this call is suggested as JSON by the model. Verify the arguments before running it.',
             confirm: 'Call',
@@ -1274,6 +1287,17 @@ export default {
         previewSkip: '{count} compiled and unmodified files will be skipped',
         previewConflict:
             '{count} target pages need manual confirmation (manually modified or missing a compile record)',
+        // 1.5.8 Wave 4b (REQ-WIKI-02): source-fingerprint incremental compile summary
+        previewIncremental: 'Incremental: {skip} skipped / {compile} to compile',
+        previewSourceUnchanged:
+            'Skipped because the raw source is unchanged and the wiki page was not edited manually',
+        previewSourceChanged: '{count} file sources changed and will be recompiled',
+        previewFingerprintMissing:
+            '{count} compile records lack a source fingerprint (legacy records) and will compile once',
+        previewForceAll:
+            'Force full recompile: ignore source fingerprints and compile records; regenerate every target',
+        summaryIncrementalSkipped:
+            'Incrementally skipped {count} (source unchanged, page unmodified)',
         recompileAllLabel: 'Recompile all files',
         recompileAllHint:
             'Ignore existing compile records and regenerate drafts for every target file (slower, more model calls).',
@@ -1648,5 +1672,116 @@ export default {
             yamlInvalid:
                 'No valid YAML front matter found (key/value lines wrapped by ---). Please retry.'
         }
+    },
+    /**
+     * 1.5.8 Wave 4b: LLM Wiki maintenance dialog (broken links / orphan pages / raw management).
+     * Entries: three command palette commands + "Fix broken links" on the migration result page;
+     * every write operation requires confirmation and can be rolled back.
+     */
+    llmWikiMaintenance: {
+        title: 'LLM Wiki maintenance',
+        tabsLabel: 'Maintenance sections',
+        tabLinks: 'Broken links',
+        tabOrphans: 'Orphan pages',
+        tabRaw: 'raw management',
+        close: 'Close',
+        refresh: 'Refresh',
+        retry: 'Retry',
+        loading: 'Loading…',
+        unknownError: 'Unknown error',
+        ipcUnavailable: 'The main process is unavailable. Restart the app and try again.',
+        noWorkspace: 'Open a workspace folder first (an LLM Wiki workspace is required).',
+        linksTitle: 'Fix broken links (writes wiki/ only; raw/ is never modified)',
+        linksDescription:
+            'Scan wiki/ pages for links whose targets no longer exist, resolve suggested targets from raw/ copies or wiki/ pages, then preview and atomically rewrite them in one batch (snapshot before writing, rollback supported).',
+        linksScan: 'Scan broken links',
+        linksRescan: 'Rescan',
+        linksPreviewSummary:
+            '{total} broken links found; the fixable ones are listed below (at most {limit})',
+        linksEmpty: 'No auto-fixable broken links found.',
+        linksFileHeader: 'File',
+        linksTargetHeader: 'Link',
+        linksOldHeader: 'Old target',
+        linksNewHeader: 'New target',
+        linksZoneRaw: 'raw',
+        linksZoneWiki: 'wiki',
+        linksApply: 'Apply fixes',
+        linksApplying: 'Writing…',
+        linksApplyConfirm:
+            'Fix {links} broken links? This modifies {files} wiki/ pages (snapshots are taken first and can be rolled back).',
+        linksApplyConfirmBtn: 'Fix now',
+        linksApplied: 'Fixed {links} links in {files} pages (log: {logId})',
+        linksApplyFailed: 'Fix failed: {error}',
+        linksRollback: 'Roll back last fix',
+        linksRollingBack: 'Rolling back…',
+        linksRollbackConfirm:
+            'Roll back the latest broken-link fix? The affected wiki/ pages are restored to their pre-fix content.',
+        linksRollbackConfirmBtn: 'Roll back',
+        linksRolledBack: 'Restored {count} pages',
+        linksRollbackFailed: 'Rollback failed: {error}',
+        linksResultPartial: '{failed} pages failed:',
+        orphansTitle: 'Clean orphan pages (raw source deleted)',
+        orphansDescription:
+            'Scan the front matter `source` field of wiki/ pages and list pages whose raw source no longer exists. Archive/delete moves pages to dedicated workspace folders (wiki/.archive, wiki/.trash) and can be rolled back.',
+        orphansScan: 'Scan orphan pages',
+        orphansRescan: 'Rescan',
+        orphansEmpty: 'No orphan pages found.',
+        orphansSummary: '{total} orphan pages in total',
+        orphansPageHeader: 'Wiki page',
+        orphansSourceHeader: 'Deleted source',
+        orphansSelect: 'Select',
+        orphansArchive: 'Archive',
+        orphansDelete: 'Delete',
+        orphansArchiving: 'Archiving…',
+        orphansDeleting: 'Deleting…',
+        orphansConfirmArchive: 'Archive the {count} selected orphan pages into wiki/.archive/?',
+        orphansConfirmDelete:
+            'Delete the {count} selected orphan pages into wiki/.trash/? You can restore them with "Roll back".',
+        orphansConfirmBtn: 'Confirm',
+        orphansCancelBtn: 'Cancel',
+        orphansArchived: 'Archived {count} pages into {destination}',
+        orphansDeleted: 'Deleted {count} pages into {destination}',
+        orphansCleanFailed: 'Cleanup failed: {error}',
+        orphansRollback: 'Roll back last cleanup',
+        orphansRollbackConfirm:
+            'Roll back the latest orphan cleanup? Pages are moved back to their original locations (skipped if occupied).',
+        orphansRolledBack: 'Restored {count} pages',
+        orphansRollbackFailed: 'Rollback failed: {error}',
+        rawTitle:
+            'Controlled raw management (the only controlled write path; normal editing stays read-only)',
+        rawDescription:
+            'List raw/ files. Rename/delete/archive only move files and never modify their content. Deleted files go to raw/.trash/, archived files to raw/.archive/, and the last operation can be rolled back.',
+        rawScan: 'Refresh list',
+        rawEmpty: 'There are no files under raw/.',
+        rawSummary: '{count} files in total',
+        rawTruncated: 'Too many files; only the first {count} are shown.',
+        rawNameHeader: 'File name',
+        rawSizeHeader: 'Size',
+        rawTimeHeader: 'Modified',
+        rawRename: 'Rename',
+        rawRenameHint:
+            'Only the file name is changed (same folder); references inside pages are not updated and may break. Check them manually.',
+        rawRenameInput: 'New file name',
+        rawRenameConfirmBtn: 'Rename',
+        rawCancel: 'Cancel',
+        rawRenameSuccess: 'Renamed: {path}',
+        rawRenameFailed: 'Rename failed: {error}',
+        rawDelete: 'Delete',
+        rawArchive: 'Archive',
+        rawDeleting: 'Deleting…',
+        rawArchiving: 'Archiving…',
+        rawConfirmDelete:
+            'Move "{name}" to raw/.trash/? You can restore it with "Roll back last operation".',
+        rawConfirmArchive:
+            'Archive "{name}" into raw/.archive/? You can restore it with "Roll back last operation".',
+        rawConfirmBtn: 'Confirm',
+        rawDeleteSuccess: 'Moved to recycle folder: {path}',
+        rawArchiveSuccess: 'Archived: {path}',
+        rawManageFailed: 'raw operation failed: {error}',
+        rawRollback: 'Roll back last operation',
+        rawRollbackConfirm:
+            'Roll back the latest raw operation? The file is moved back to its original location.',
+        rawRolledBack: 'Restored: {path}',
+        rawRollbackFailed: 'Rollback failed: {error}'
     }
 }

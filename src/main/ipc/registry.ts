@@ -80,6 +80,7 @@ import { registerOcrIpc } from './ocr-ipc'
 import { registerLlmWikiIpc } from './llm-wiki-ipc'
 // 1.5.7 LLM Wiki 迁移批次：传统工作区 → LLM Wiki 文件迁移（扫描/复制移动/回滚，3 个 invoke）
 import { registerLlmWikiMigrationIpc } from './llm-wiki-migration-ipc'
+import { registerLlmWikiMaintenanceIpc } from './llm-wiki-maintenance-ipc'
 // 1.5.7 LLM Wiki L2：MCP 只读桥（设置页状态/开关；HTTP 服务默认关闭、仅 127.0.0.1 + token）
 import { registerMcpIpc } from './mcp-ipc'
 // 1.5.8 Wave 3：MCP Client（外部 MCP 服务器：列表/保存/删除/测试连接/刷新工具 5 个 invoke）
@@ -127,6 +128,9 @@ const LLM_WIKI_COMPONENT_ID = 'global-llm-wiki-ipc'
 
 /** 1.5.7 LLM Wiki 迁移批次 IPC 的监听台账组件 ID */
 const LLM_WIKI_MIGRATION_COMPONENT_ID = 'global-llm-wiki-migration-ipc'
+
+/** 1.5.8 Wave 4b LLM Wiki 收尾（断链/孤儿/raw 管理）IPC 的监听台账组件 ID */
+const LLM_WIKI_MAINTENANCE_COMPONENT_ID = 'global-llm-wiki-maintenance-ipc'
 
 /** 1.5.7 LLM Wiki L2 MCP 只读桥 IPC 的监听台账组件 ID */
 const MCP_COMPONENT_ID = 'global-mcp-ipc'
@@ -291,6 +295,10 @@ export function registerAll(mainWindow: BrowserWindow, hooks: RegisterAllHooks =
     //     源/目标路径校验、符号链接拒绝、raw/ 目标限定与同名冲突跳过，操作日志写 userData。
     //     GET_STATUS 只做 stat 探测（raw/、wiki/、schema.md），供渲染层决定是否弹迁移问询。
     registerLlmWikiMigrationIpc(LLM_WIKI_MIGRATION_COMPONENT_ID)
+    // 14.5) 1.5.8 Wave 4b LLM Wiki 收尾：断链修复 / 孤儿页面清理 / raw 受控管理 5 个 invoke。
+    //      仅主窗口可信；断链只写 wiki/（写前快照 + 原子写 + 可回滚）、孤儿只移动到
+    //      wiki/.trash|.archive、raw 只在 raw/ 内受控移动（普通编辑通道 raw 只读语义不变）。
+    registerLlmWikiMaintenanceIpc(LLM_WIKI_MAINTENANCE_COMPONENT_ID)
     // 15) 1.5.7 LLM Wiki L2：MCP 只读桥（设置页状态/开关）。
     //     两个 invoke 通道仅主窗口可信；HTTP 服务默认关闭，启用时只绑定 127.0.0.1 +
     //     随机 Bearer token + 7 个只读工具；注册时回落上次会话的启用偏好（token 不落盘）。

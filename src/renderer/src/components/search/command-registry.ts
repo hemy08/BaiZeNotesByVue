@@ -20,6 +20,7 @@ import type { OptionalFeatureFlagId } from '../../../../shared/constants/feature
 import type { DailyEntryKind } from '../../../../shared/constants/daily-entries'
 import { AI_EDIT_ACTIONS } from '../../../../shared/constants/ai-edit-actions'
 import { runAiEditActionFromCommandPalette } from '../llm-wiki/ai-edit/ai-edit-command-bridge'
+import { openLlmWikiMaintenanceDialog } from '../llm-wiki/llm-wiki-maintenance-dialog-state'
 import { compareCommandUsage, type CommandUsageMap } from './command-palette-storage'
 import { isSubsequenceMatch } from './workspace-search-utils'
 
@@ -328,6 +329,30 @@ export function buildPaletteCommands(
             categoryKey: 'editorUi.commandPalette.category.insert',
             keywords: ['嵌入', 'embed', 'raw', '资料'],
             run: () => handlers.openEmbedDialog?.()
+        },
+        // ========== 1.5.8 Wave 4b：LLM Wiki 收尾（断链修复 / 孤儿页面 / raw 受控管理） ==========
+        // 自定义动作：直接打开维护对话框到指定页签（显隐真源为模块单例，由
+        // BatchCompileHost 常驻托管；不依赖宿主注入 handler，命令面板关闭后仍可执行）。
+        {
+            id: 'llm-wiki-fix-links',
+            labelKey: 'editorUi.commandPalette.command.llmWikiFixLinks',
+            categoryKey: 'editorUi.commandPalette.category.knowledge',
+            keywords: ['断链', '链接', 'link', 'broken', 'fix', 'wiki', '修复'],
+            run: () => openLlmWikiMaintenanceDialog('links')
+        },
+        {
+            id: 'llm-wiki-orphans',
+            labelKey: 'editorUi.commandPalette.command.llmWikiOrphans',
+            categoryKey: 'editorUi.commandPalette.category.knowledge',
+            keywords: ['孤儿', 'orphan', '页面', 'page', 'wiki', '清理'],
+            run: () => openLlmWikiMaintenanceDialog('orphans')
+        },
+        {
+            id: 'llm-wiki-raw-manage',
+            labelKey: 'editorUi.commandPalette.command.llmWikiRawManage',
+            categoryKey: 'editorUi.commandPalette.category.knowledge',
+            keywords: ['raw', '资料', '管理', 'manage', '重命名', 'rename', '删除', '归档'],
+            run: () => openLlmWikiMaintenanceDialog('raw')
         },
         // ========== 1.5.2 E6 日常记录（可选能力 dailyNotes，默认关闭） ==========
         {

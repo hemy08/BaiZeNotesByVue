@@ -1096,9 +1096,12 @@ const dialogRenderer = {
             'Historical links, recent files and bookmarks may stop working. The migration writes an operation log and can be rolled back at any time.',
         linkImpactTitle: 'About {count} links will break after migration',
         linkImpactHint:
-            'Those references must be updated to raw/ paths afterwards. Automatic link rewriting is planned for a later batch; for now keep the originals or fix them manually.',
+            'Those references must be updated to raw/ paths afterwards. Click "Fix broken links" to preview and batch-fix references inside wiki/ pages in the LLM Wiki maintenance dialog (raw/ files are never modified).',
         linkItem: '{file}:{line} → {target}',
         linkMore: 'Showing the first {limit} of {total} items.',
+        fixBrokenLinks: 'Fix broken links',
+        fixBrokenLinksHint:
+            'Only links inside wiki/ pages are fixed; raw/ source files are never modified.',
         stepScope: '② Migration scope',
         scopeHint:
             'Select file formats (file count and size are shown for each format); at least one format is required.',

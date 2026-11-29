@@ -106,7 +106,7 @@ const api = {
 
 // <preload-whitelist:renderer-send>
 /**
- * 渲染层 → 主进程（send / invoke）允许通道：108 个。
+ * 渲染层 → 主进程（send / invoke）允许通道：113 个。
  * 由 build/generate-preload-whitelist.js 从 shared/types/ipc.ts 的 IpcRequests 生成，禁止手改。
  */
 const ALLOWED_RENDERER_SEND_CHANNELS = new Set<string>([
@@ -175,6 +175,11 @@ const ALLOWED_RENDERER_SEND_CHANNELS = new Set<string>([
     IPC.LLM_WIKI.SCAN_FILES,
     IPC.LLM_WIKI.MIGRATE,
     IPC.LLM_WIKI.ROLLBACK_MIGRATION,
+    IPC.LLM_WIKI.FIX_LINKS,
+    IPC.LLM_WIKI.SCAN_ORPHANS,
+    IPC.LLM_WIKI.CLEAN_ORPHANS,
+    IPC.LLM_WIKI.RAW_LIST,
+    IPC.LLM_WIKI.MANAGE_RAW,
     IPC.TERMINAL.CREATE,
     IPC.TERMINAL.WRITE,
     IPC.TERMINAL.RESIZE,

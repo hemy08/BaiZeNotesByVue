@@ -1287,6 +1287,207 @@ export interface LlmWikiRollbackResult {
 }
 
 /* ----------------------------------------------------------------------------
+ * 1.5.8 Wave 4b LLM Wiki 收尾：断链修复 / 孤儿页面清理 / raw 受控管理
+ * （domain=llm-wiki，5 个 invoke：FIX_LINKS / SCAN_ORPHANS / CLEAN_ORPHANS / RAW_LIST /
+ *   MANAGE_RAW）
+ *
+ * 通信链路（IPC-17 六步）：
+ *   1. 常量：shared/ipc-channels.ts 的 IPC.LLM_WIKI.FIX_LINKS / SCAN_ORPHANS /
+ *      CLEAN_ORPHANS / RAW_LIST / MANAGE_RAW；
+ *   2. 契约：本段 LlmWikiBrokenLink* / LlmWikiFixLinks* / LlmWikiOrphan* / LlmWikiRaw* +
+ *      IpcRequests / IpcResponses 登记；
+ *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   4. 主进程：ipc/llm-wiki-maintenance-ipc.ts → utils/llm-wiki-links.ts（断链）、
+ *      utils/llm-wiki-maintenance.ts（孤儿页面 + raw 收控管理）；
+ *   5. 渲染层：common/llm-wiki-maintenance-actions.ts +
+ *      components/llm-wiki/LlmWikiMaintenanceDialog.vue（命令面板 / 迁移结果页入口）；
+ *   6. 测试：llm-wiki-links / llm-wiki-maintenance / llm-wiki-maintenance-ipc /
+ *      llm-wiki-maintenance-actions / llm-wiki-maintenance-dialog。
+ *
+ * 安全边界：
+ * - 工作区根只取主进程 appState.rootPath（渲染层不传根）；
+ * - 断链修复只写 `<root>/wiki/` 内 Markdown 普通文件（符号链接 / 越界 / 非 wiki 路径拒绝），
+ *   raw/ 永不写；写前快照 + 原子写（tmp + rename），日志写 userData 不写工作区；
+ * - 孤儿清理只移动 `<root>/wiki/` 页面到 wiki/.trash 或 wiki/.archive（可回滚）；
+ * - raw 受控管理只移动 `<root>/raw/` 内文件（rename / .trash / .archive），是 raw 的唯一
+ *   受控写入口；普通编辑通道（assertWorkspaceWritable 等）的 raw 只读语义不变；
+ * - 所有磁盘路径操作前做 realpath 越界校验，拒绝符号链接；失败一律结构化返回，不抛异常。
+ * -------------------------------------------------------------------------- */
+
+/** `LLM_WIKI.FIX_LINKS` 操作模式：预览 / 应用 / 回滚 */
+export type LlmWikiFixLinksMode = 'preview' | 'apply' | 'rollback'
+
+/** `LLM_WIKI.FIX_LINKS` 请求载荷 */
+export interface LlmWikiFixLinksRequest {
+    /** preview = 只读扫描并返回 diff 清单；apply = 重新扫描后批量原子写；rollback = 按日志恢复 */
+    mode: LlmWikiFixLinksMode
+    /** rollback 指定日志 id；缺省回滚最近一次未回滚的修复 */
+    logId?: string | null
+}
+
+/** 单条断链（预览清单；`oldTarget` → `newTarget`） */
+export interface LlmWikiBrokenLink {
+    /** 引用所在 wiki 页面（工作区相对路径，POSIX 分隔符） */
+    file: string
+    /** 行号（1-based） */
+    line: number
+    /** 原链接目标（`[[..]]` 内文或 Markdown 链接 target；截断展示） */
+    oldTarget: string
+    /** 建议的新链接目标 */
+    newTarget: string
+    /** 链接语法：wiki = `[[..]]`；markdown = `[text](..)` */
+    kind: 'wiki' | 'markdown'
+    /** 命中文件的工作区相对路径（raw 副本或 wiki 页面） */
+    targetFile: string
+    /** 命中文件所在区域（用于 UI 标注「指向 raw / wiki」） */
+    targetZone: 'raw' | 'wiki'
+}
+
+/** 断链修复的逐文件结果 */
+export interface LlmWikiFixLinksFileResult {
+    /** wiki 页面工作区相对路径 */
+    file: string
+    /** 本文件替换的链接数（rollback 时缺省为 0） */
+    replaced: number
+    /** rollback：是否恢复成功 */
+    ok: boolean
+    /** 失败原因（可读） */
+    error?: string
+}
+
+/** `LLM_WIKI.FIX_LINKS` 返回结构（安全失败 ok=false + error，不抛异常） */
+export interface LlmWikiFixLinksResult {
+    ok: boolean
+    /** 实际执行模式（非法载荷时为 null） */
+    mode: LlmWikiFixLinksMode | null
+    /** preview：待修复清单（最多 200 条） */
+    items: LlmWikiBrokenLink[]
+    /** preview：完整断链数（items 可能被截断） */
+    total: number
+    /** apply / rollback：逐文件结果 */
+    files: LlmWikiFixLinksFileResult[]
+    /** apply / rollback 操作日志 id（写日志失败为 null） */
+    logId: string | null
+    /** rollback：成功恢复的文件数 */
+    restored: number
+    /** 失败原因（可读文案；成功时缺省） */
+    error?: string
+}
+
+/** 孤儿页面（wiki 页面 front matter source 指向的 raw 来源已删除） */
+export interface LlmWikiOrphanPage {
+    /** wiki 页面工作区相对路径（POSIX 分隔符） */
+    page: string
+    /** front matter source（已删除的 raw 来源工作区相对路径） */
+    source: string
+    /** 页面字节数（供 UI 展示） */
+    bytes: number
+}
+
+/** `LLM_WIKI.SCAN_ORPHANS` 返回结构（只读扫描，不移动任何文件） */
+export interface LlmWikiScanOrphansResult {
+    ok: boolean
+    /** 孤儿页面清单（最多 500 条） */
+    items: LlmWikiOrphanPage[]
+    /** 完整孤儿数量（items 可能被截断） */
+    total: number
+    /** 失败原因（可读文案；成功时缺省） */
+    error?: string
+}
+
+/** `LLM_WIKI.CLEAN_ORPHANS` 操作模式：归档 / 删除到回收目录 / 回滚 */
+export type LlmWikiCleanOrphansMode = 'archive' | 'delete' | 'rollback'
+
+/** `LLM_WIKI.CLEAN_ORPHANS` 请求载荷 */
+export interface LlmWikiCleanOrphansRequest {
+    mode: LlmWikiCleanOrphansMode
+    /** 指定页面（工作区相对路径）；缺省 = 清理全部当前孤儿页面 */
+    pages?: string[]
+    /** rollback 指定日志 id；缺省回滚最近一次未回滚的清理 */
+    logId?: string | null
+}
+
+/** 孤儿清理逐项结果 */
+export interface LlmWikiOrphanFileResult {
+    /** wiki 页面工作区相对路径 */
+    page: string
+    /** 是否成功（失败跳过，不中断后续项） */
+    ok: boolean
+    /** 可读失败原因 */
+    error?: string
+}
+
+/** `LLM_WIKI.CLEAN_ORPHANS` 返回结构（安全失败 ok=false + error，不抛异常） */
+export interface LlmWikiCleanOrphansResult {
+    ok: boolean
+    /** 实际执行模式（非法载荷时为 null） */
+    mode: LlmWikiCleanOrphansMode | null
+    /** 逐项结果 */
+    files: LlmWikiOrphanFileResult[]
+    /** 成功移动（归档/删除）的页面数 */
+    moved: number
+    /** rollback：成功恢复的页面数 */
+    restored: number
+    /** 操作日志 id（写日志失败为 null） */
+    logId: string | null
+    /** 清理目标目录（工作区相对路径，含时间戳目录；如 wiki/.trash/20261129-120000-123/） */
+    destination?: string
+    /** 失败原因（可读文案；成功时缺省） */
+    error?: string
+}
+
+/** raw/ 下的单个文件（raw 管理面板 + 增量编译指纹来源） */
+export interface LlmWikiRawFile {
+    /** 工作区相对路径（`raw/...`，POSIX 分隔符） */
+    path: string
+    /** 文件名 */
+    name: string
+    /** 字节数 */
+    size: number
+    /** 修改时间（毫秒时间戳） */
+    mtimeMs: number
+}
+
+/** `LLM_WIKI.RAW_LIST` 返回结构（只读扫描；不含 raw/.trash 与 raw/.archive） */
+export interface LlmWikiRawListResult {
+    ok: boolean
+    files: LlmWikiRawFile[]
+    /** 是否因数量上限被截断 */
+    truncated?: boolean
+    /** 失败原因（可读文案；成功时缺省） */
+    error?: string
+}
+
+/** `LLM_WIKI.MANAGE_RAW` 操作模式：重命名 / 删除到回收目录 / 归档 / 回滚 */
+export type LlmWikiManageRawMode = 'rename' | 'delete' | 'archive' | 'rollback'
+
+/** `LLM_WIKI.MANAGE_RAW` 请求载荷 */
+export interface LlmWikiManageRawRequest {
+    mode: LlmWikiManageRawMode
+    /** 目标文件工作区相对路径（`raw/...`；rename/delete/archive 必填） */
+    path?: string
+    /** 重命名后的新文件名（同目录、仅文件名，不含路径分隔符） */
+    newName?: string
+    /** rollback 指定日志 id；缺省回滚最近一次未回滚操作 */
+    logId?: string | null
+}
+
+/** `LLM_WIKI.MANAGE_RAW` 返回结构（安全失败 ok=false + error，不抛异常） */
+export interface LlmWikiManageRawResult {
+    ok: boolean
+    /** 实际执行模式（非法载荷时为 null） */
+    mode: LlmWikiManageRawMode | null
+    /** 操作后的文件工作区相对路径（rename = 新路径；delete/archive = 回收目录内路径） */
+    path?: string
+    /** 回滚恢复后的文件工作区相对路径 */
+    restoredPath?: string
+    /** 操作日志 id（写日志失败为 null） */
+    logId: string | null
+    /** 失败原因（可读文案；成功时缺省） */
+    error?: string
+}
+
+/* ----------------------------------------------------------------------------
  * 1.5.7 终端工具（阶段 A：IPC 契约 + 主进程 pty 服务，TERMINAL.*，4 invoke + 2 events）
  *
  * 通信链路（IPC-17 六步）：
@@ -1704,6 +1905,18 @@ export interface IpcRequests {
     /** 回滚最近一次迁移（invoke；缺省回滚最近未回滚的日志） */
     [IPC.LLM_WIKI.ROLLBACK_MIGRATION]: [payload?: LlmWikiRollbackRequest]
 
+    // ============ 1.5.8 Wave 4b：LLM Wiki 收尾（断链修复 / 孤儿清理 / raw 受控管理） ============
+    /** 断链预览 / 批量修复 / 回滚（invoke；只写 wiki/，raw/ 永不写，写前快照可回滚） */
+    [IPC.LLM_WIKI.FIX_LINKS]: [payload: LlmWikiFixLinksRequest]
+    /** 扫描孤儿页面（invoke；只读，front matter source 指向的 raw 来源已删除） */
+    [IPC.LLM_WIKI.SCAN_ORPHANS]: []
+    /** 清理孤儿页面（invoke；归档到 wiki/.archive 或删除到 wiki/.trash，可回滚） */
+    [IPC.LLM_WIKI.CLEAN_ORPHANS]: [payload: LlmWikiCleanOrphansRequest]
+    /** 列出 raw/ 文件（invoke；只读，含大小/修改时间，供 raw 管理与增量编译指纹） */
+    [IPC.LLM_WIKI.RAW_LIST]: []
+    /** raw 受控管理（invoke；rename/delete/archive/rollback，唯一受控写入口） */
+    [IPC.LLM_WIKI.MANAGE_RAW]: [payload: LlmWikiManageRawRequest]
+
     // ============ 1.5.7 终端工具（invoke；cwd 固定取主进程 appState.rootPath） ============
     /** 创建终端会话（invoke；cols/rows 1..500，shell 白名单，会话上限 8） */
     [IPC.TERMINAL.CREATE]: [payload: TerminalCreateRequest]
@@ -1913,6 +2126,18 @@ export interface IpcResponses {
     [IPC.LLM_WIKI.MIGRATE]: LlmWikiMigrateResult
     /** 回滚最近一次迁移（invoke；安全失败返回 ok=false + error，失败逐项返回） */
     [IPC.LLM_WIKI.ROLLBACK_MIGRATION]: LlmWikiRollbackResult
+
+    // ============ 1.5.8 Wave 4b：LLM Wiki 收尾（invoke） ============
+    /** 断链预览 / 批量修复 / 回滚（invoke；安全失败返回 ok=false + error，明细逐项返回） */
+    [IPC.LLM_WIKI.FIX_LINKS]: LlmWikiFixLinksResult
+    /** 扫描孤儿页面（invoke；安全失败返回 ok=false + error） */
+    [IPC.LLM_WIKI.SCAN_ORPHANS]: LlmWikiScanOrphansResult
+    /** 清理孤儿页面（invoke；安全失败返回 ok=false + error，明细逐项返回） */
+    [IPC.LLM_WIKI.CLEAN_ORPHANS]: LlmWikiCleanOrphansResult
+    /** 列出 raw/ 文件（invoke；安全失败返回 ok=false + error） */
+    [IPC.LLM_WIKI.RAW_LIST]: LlmWikiRawListResult
+    /** raw 受控管理（invoke；安全失败返回 ok=false + error） */
+    [IPC.LLM_WIKI.MANAGE_RAW]: LlmWikiManageRawResult
 
     // ============ 1.5.7 终端工具（invoke） ============
     /** 创建终端会话（invoke；无工作区/超上限/spawn 失败返回结构化失败，不抛异常） */

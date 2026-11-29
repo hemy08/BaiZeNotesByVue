@@ -4,6 +4,8 @@
         - 订阅 EventBus `LLM_WIKI_COMPILE_REQUEST`（迁移弹窗交接的编译选择）；
         - 等迁移弹窗关闭后再打开批量编译对话框，避免两个模态叠层（迁移结果页先让用户看完）；
         - 对话框本体 v-if 挂载：未打开时零 DOM/零队列副作用。
+        1.5.8 Wave 4b：同时托管「LLM Wiki 维护」对话框（断链修复 / 孤儿页面 / raw 管理），
+        显隐真源为 `llm-wiki-maintenance-dialog-state.ts` 模块单例（命令面板 / 迁移结果页入口）。
     -->
     <BatchCompileDialog
         v-if="batchCompileDialogState.visible"
@@ -11,11 +13,17 @@
         :request="batchCompileDialogState.request"
         @close="closeBatchCompileDialog"
     />
+    <LlmWikiMaintenanceDialog
+        v-if="llmWikiMaintenanceDialogState.visible"
+        :key="llmWikiMaintenanceDialogState.sequence"
+        :initial-tab="llmWikiMaintenanceDialogState.activeTab"
+        @close="closeLlmWikiMaintenanceDialog"
+    />
 </template>
 
 <script setup lang="ts">
 /**
- * 1.5.7 LLM Wiki 迁移批次 M2：批量编译对话框宿主。
+ * 1.5.7 LLM Wiki 迁移批次 M2：批量编译对话框宿主（1.5.8 Wave 4b 扩展为 LLM Wiki 浮层宿主）。
  *
  * ## 为什么需要宿主
  * 迁移弹窗在 `MigrateWizardDialog` 内 emit `LLM_WIKI_COMPILE_REQUEST` 后并不关闭（停在结果页），
@@ -28,7 +36,7 @@
  * 状态变化（`workspaceModeSwitchState.visible=false`）立即打开编译对话框。若迁移弹窗未打开
  * （后续批次可能新增的其它编译入口），事件到达即直接打开。
  */
-import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, watch } from 'vue'
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import { logger } from '../../common/logger'
 import {
@@ -43,6 +51,17 @@ import {
     closeBatchCompileDialog,
     openBatchCompileDialog
 } from './batch-compile-dialog-state'
+import {
+    closeLlmWikiMaintenanceDialog,
+    llmWikiMaintenanceDialogState
+} from './llm-wiki-maintenance-dialog-state'
+
+/** 1.5.8 Wave 4b：LLM Wiki 维护对话框（独立 chunk，未打开不加载） */
+const LlmWikiMaintenanceDialog = defineAsyncComponent({
+    loader: () => import('./LlmWikiMaintenanceDialog.vue'),
+    delay: 0,
+    timeout: 15_000
+})
 
 const { on: onEventBus } = useEventBus({ componentIdPrefix: 'BatchCompileHost' })
 
@@ -95,6 +114,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     clearPendingWait()
+    // 1.5.8 Wave 4b：主界面卸载时收起维护对话框，避免模块单例状态残留到下一次挂载
+    closeLlmWikiMaintenanceDialog()
     // EventBus 监听由 useEventBus 自动清理（本组件在 setup 内注册，先于此处执行）
 })
 </script>

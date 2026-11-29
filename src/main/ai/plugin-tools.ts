@@ -69,7 +69,7 @@ export const PLUGIN_FILE_WRITE_MAX_BYTES = 8 * 1024 * 1024
 /** P0 工具结果给模型前的文本上限（8 KiB，与内置工具同口径） */
 const PLUGIN_TOOL_MODEL_RESULT_MAX_BYTES = AI_TOOL_RESULT_MAX_BYTES
 
-/** 文件桥可读取的扩展名（图片 / 文本；PDF 工具留 Wave 4） */
+/** 文件桥可读取的扩展名（图片 / 文本 / PDF；PDF 供 1.5.8 Wave 4b 文本提取工具只读） */
 export const PLUGIN_FILE_READ_EXTENSIONS: readonly string[] = [
     '.png',
     '.jpg',
@@ -83,7 +83,8 @@ export const PLUGIN_FILE_READ_EXTENSIONS: readonly string[] = [
     '.json',
     '.csv',
     '.html',
-    '.htm'
+    '.htm',
+    '.pdf'
 ]
 
 /** 文件桥可写入的扩展名（图片 / 文本 / 加密输出） */
@@ -114,7 +115,8 @@ export const PLUGIN_FILE_MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
     '.json': 'application/json',
     '.csv': 'text/csv',
     '.html': 'text/html',
-    '.htm': 'text/html'
+    '.htm': 'text/html',
+    '.pdf': 'application/pdf'
 }
 
 /** 工作区相对路径长度上限（与内置工具同口径） */

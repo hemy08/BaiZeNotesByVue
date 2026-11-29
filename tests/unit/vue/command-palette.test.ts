@@ -82,8 +82,9 @@ describe('CommandPalette：命令模式', () => {
         // 1.5.7 LLM Wiki L1 起为 19 条（新增「初始化 LLM Wiki」）；
         // L3 新增「AI 编译（raw → wiki）」后为 20 条；
         // L4 新增「关系图谱」「嵌入 raw 资料」后为 22 条；
-        // 1.5.8 Wave 4a 新增 30 条「AI 编辑：<动作名>」命令后为 52 条
-        expect(wrapper.findAll('.palette-option')).toHaveLength(52)
+        // 1.5.8 Wave 4a 新增 30 条「AI 编辑：<动作名>」命令后为 52 条；
+        // Wave 4b 新增 3 条「LLM Wiki 维护」命令（断链/孤儿/raw 管理）后为 55 条
+        expect(wrapper.findAll('.palette-option')).toHaveLength(55)
         expect(wrapper.findAll('.palette-group-title').length).toBeGreaterThanOrEqual(4)
     })
 
@@ -100,10 +101,11 @@ describe('CommandPalette：命令模式', () => {
     })
 
     // 1.5.7 LLM Wiki L1：命令面板可按关键词命中「初始化 LLM Wiki」并复用菜单动作链路
-    it('输入 wiki 命中「初始化 LLM Wiki」，回车执行对应菜单动作', async () => {
+    // 1.5.8 Wave 4b：新增的「LLM Wiki：…」命令同样命中 wiki 关键词，故用「初始化」精确命中
+    it('输入初始化命中「初始化 LLM Wiki」，回车执行对应菜单动作', async () => {
         const wrapper = mountPalette()
         const input = wrapper.find('input.palette-input')
-        await input.setValue('wiki')
+        await input.setValue('初始化')
         await nextTick()
 
         const options = wrapper.findAll('.palette-option')

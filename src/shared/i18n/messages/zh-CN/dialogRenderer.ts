@@ -1043,9 +1043,11 @@ const dialogRenderer = {
         moveWarningBody: '历史链接、最近文件与收藏可能失效；迁移会写入操作日志，可随时回滚。',
         linkImpactTitle: '迁移后约 {count} 处链接将失效',
         linkImpactHint:
-            '迁移后这些引用需要改为 raw/ 路径；自动修复引用将在后续批次提供，本次可先保留原文件或手动修正。',
+            '迁移后这些引用需要改为 raw/ 路径；可点击「修复断链」在 LLM Wiki 维护对话框中预览并批量修复 wiki/ 页面内的引用（不会修改 raw/ 文件）。',
         linkItem: '{file}:{line} → {target}',
         linkMore: '仅展示前 {limit} 条，共 {total} 处。',
+        fixBrokenLinks: '修复断链',
+        fixBrokenLinksHint: '仅修复 wiki/ 页面内的链接，raw/ 原始资料永不修改。',
         stepScope: '② 迁移范围',
         scopeHint: '按文件格式选择（显示各格式文件数量与大小）；至少选择一种格式。',
         formatMarkdown: 'Markdown',

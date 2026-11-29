@@ -75,6 +75,10 @@ vi.mock('@renderer/common/logger', () => ({
 }))
 
 import MigrationWizardDialog from '../../../src/renderer/src/components/dialogs/simple/MigrationWizardDialog.vue'
+import {
+    llmWikiMaintenanceDialogState,
+    resetLlmWikiMaintenanceDialogStateForTesting
+} from '../../../src/renderer/src/components/llm-wiki/llm-wiki-maintenance-dialog-state'
 
 /** 对话框默认 <Teleport to="body">，测试里 stub 成内联渲染以便断言 */
 const mountOptions = { global: { stubs: { teleport: true } } }
@@ -526,6 +530,26 @@ describe('MigrationWizardDialog：提交与结果视图', () => {
         await flushPromises()
         expect(wrapper.find('[data-testid="result-skipped"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="broken-link-list"]').exists()).toBe(true)
+    })
+
+    it('1.5.8 Wave 4b：结果页「修复断链」→ 收尾迁移弹窗并打开维护对话框（断链页签）', async () => {
+        resetLlmWikiMaintenanceDialogStateForTesting()
+        const wrapper = await mountDialog()
+        await wrapper.find('[data-testid="migration-mode-move"]').setValue(true)
+        await flushPromises()
+        await wrapper.find('.btn-confirm').trigger('click')
+        await flushPromises()
+
+        const fixButton = wrapper.find('[data-testid="fix-broken-links"]')
+        expect(fixButton.exists()).toBe(true)
+        expect(fixButton.text()).toBe(t('dialogRenderer.migrationWizard.fixBrokenLinks'))
+        await fixButton.trigger('click')
+        await flushPromises()
+
+        expect(finishSwitchMock).toHaveBeenCalledTimes(1)
+        expect(llmWikiMaintenanceDialogState.visible).toBe(true)
+        expect(llmWikiMaintenanceDialogState.activeTab).toBe('links')
+        resetLlmWikiMaintenanceDialogStateForTesting()
     })
 
     it('切换失败：结果页展示失败原因（role=alert）', async () => {

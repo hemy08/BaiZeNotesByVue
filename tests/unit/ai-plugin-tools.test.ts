@@ -283,11 +283,14 @@ describe('插件工具执行桥：hidden 文件读取桥', () => {
         expect((result as { code?: string }).code).toBe('PATH_DENIED')
     })
 
-    it('允许的读取扩展名清单（图片/文本，不含 pdf/exe）', () => {
+    it('允许的读取扩展名清单（图片/文本/PDF，不含 exe）；PDF 提取工具只读依赖该白名单', () => {
         expect(PLUGIN_FILE_READ_EXTENSIONS).toContain('.png')
         expect(PLUGIN_FILE_READ_EXTENSIONS).toContain('.md')
         expect(PLUGIN_FILE_READ_EXTENSIONS).toContain('.json')
-        expect(PLUGIN_FILE_READ_EXTENSIONS).not.toContain('.pdf')
+        // 1.5.8 Wave 4b：PDF 文本提取（只读）经文件桥读取，故读取白名单包含 .pdf
+        expect(PLUGIN_FILE_READ_EXTENSIONS).toContain('.pdf')
+        expect(PLUGIN_FILE_READ_EXTENSIONS).not.toContain('.exe')
+        expect(PLUGIN_FILE_MIME_BY_EXTENSION['.pdf']).toBe('application/pdf')
         expect(PLUGIN_FILE_WRITE_EXTENSIONS).toContain('.enc')
         expect(PLUGIN_FILE_WRITE_EXTENSIONS).not.toContain('.exe')
     })

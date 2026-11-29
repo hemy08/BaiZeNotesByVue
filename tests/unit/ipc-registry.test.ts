@@ -53,6 +53,8 @@ const implementationMocks = vi.hoisted(() => ({
     registerLlmWikiIpc: vi.fn(),
     // 1.5.7 LLM Wiki 迁移批次：文件迁移（扫描/复制移动/回滚）独立域注册入口
     registerLlmWikiMigrationIpc: vi.fn(),
+    // 1.5.8 Wave 4b：LLM Wiki 收尾（断链/孤儿/raw 管理）独立域注册入口
+    registerLlmWikiMaintenanceIpc: vi.fn(),
     // 1.5.7 LLM Wiki L2：MCP 只读桥（设置页状态/开关）独立域注册入口
     registerMcpIpc: vi.fn(),
     // 1.5.7 LLM Wiki L3：AI Provider / AI ingest / diff 审批 / 运行模型查询（6 个 invoke 通道）独立域注册入口
@@ -134,6 +136,11 @@ vi.mock('../../src/main/ipc/llm-wiki-ipc', () => ({
 // 1.5.7 LLM Wiki 迁移批次：文件迁移独立域模块（本文件只验证编排）
 vi.mock('../../src/main/ipc/llm-wiki-migration-ipc', () => ({
     registerLlmWikiMigrationIpc: implementationMocks.registerLlmWikiMigrationIpc
+}))
+
+// 1.5.8 Wave 4b：LLM Wiki 收尾（断链/孤儿/raw 管理）独立域模块（本文件只验证编排）
+vi.mock('../../src/main/ipc/llm-wiki-maintenance-ipc', () => ({
+    registerLlmWikiMaintenanceIpc: implementationMocks.registerLlmWikiMaintenanceIpc
 }))
 
 // 1.5.7 LLM Wiki L2：MCP 只读桥独立域模块（本文件只验证编排）
@@ -271,6 +278,9 @@ beforeEach(() => {
     implementationMocks.registerLlmWikiMigrationIpc.mockImplementation(() => {
         callOrder.push('llm-wiki-migration')
     })
+    implementationMocks.registerLlmWikiMaintenanceIpc.mockImplementation(() => {
+        callOrder.push('llm-wiki-maintenance')
+    })
     implementationMocks.registerMcpIpc.mockImplementation(() => {
         callOrder.push('mcp')
     })
@@ -331,6 +341,7 @@ describe('registerAll（建窗后一次性注册清单）', () => {
             'ocr',
             'llm-wiki',
             'llm-wiki-migration',
+            'llm-wiki-maintenance',
             'mcp',
             'ai',
             'terminal',
@@ -369,6 +380,10 @@ describe('registerAll（建窗后一次性注册清单）', () => {
         // 1.5.7 LLM Wiki 迁移批次：扫描/复制移动/回滚 handler（无窗口参数，仅台账组件 ID）
         expect(implementationMocks.registerLlmWikiMigrationIpc).toHaveBeenCalledWith(
             'global-llm-wiki-migration-ipc'
+        )
+        // 1.5.8 Wave 4b：断链/孤儿/raw 管理 5 个 invoke handler（无窗口参数，仅台账组件 ID）
+        expect(implementationMocks.registerLlmWikiMaintenanceIpc).toHaveBeenCalledWith(
+            'global-llm-wiki-maintenance-ipc'
         )
         // 1.5.7 LLM Wiki L2：MCP 只读桥状态/开关 handler（无窗口参数，仅台账组件 ID）
         expect(implementationMocks.registerMcpIpc).toHaveBeenCalledWith('global-mcp-ipc')
