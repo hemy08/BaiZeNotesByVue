@@ -1,24 +1,153 @@
-## 开发中 - 版本 1.5.7（LLM Wiki 集成，开发中）
+## 开发中 - 版本 1.5.7（LLM Wiki 集成 + 工作台体验，开发中）
 
-> **发布状态**：**开发中（规划/实现中）**（版本号已升级为 `1.5.7`；1.5.6 已于 2026-11-28 发布）｜范围：LLM Wiki 集成 P0（L1 工作区模式 + L2 MCP 只读桥）
+> 状态：**开发中（未发布）**｜范围：LLM Wiki L1~L5、传统工作区迁移、AI 能力增强、终端工具、在线菜单与菜单栏配置化、设置分类重组
+> 质量口径：**444 测试文件 / 8,535 用例**（8,530 通过 + 5 跳过）｜覆盖率 **92.73 / 87.00 / 93.98 / 93.14**（S/B/F/L）｜源码 **161,184 行**
+> 契约口径：**IPC 135 通道 / 23 域**｜preload **send 99 + receive 30**｜`window.api` 6｜IpcResponses 66｜IpcEvents 30｜EventBus 27 事件
+> 构建口径：ProductVersion **1.5.7**｜budget 9/9｜portable **102.80/104.00 MiB**｜NSIS **113.65/116.00 MiB**｜asar **44.59/47.00 MiB**｜入口 chunk **144.8/150 KiB**
 
-### 📋 规划与启动（2026-11-28）
+### 一、LLM Wiki 工作区模式（L1~L5）
 
-- 版本号 1.5.6 → **1.5.7**（package.json / package-lock.json / version.json）
-- 需求规划：[1.5.7 需求清单与方案](docs/wiki/04-优化与专项报告/1.5.7-需求清单与方案.md)（15 条需求、批次计划、验收指标、待拍板事项）
-- 实施计划（用户既有、任务级、单一真源）：[LLM-Wiki-Implementation-Plan.md](docs/wiki/02-设计与架构/LLM-Wiki-Implementation-Plan.md)（L0~L4 五阶段、22 个任务，L1+L2 预估 2~3 周）
-- 基线：1.5.6 已发布（375 文件 / 7,041 用例、IPC 108/18、CSP/fuses 8 项、体积预算 9 项）
-- **迁移方案（1.5.7 追加批次，待拍板）**：[1.5.7 迁移方案-传统到LLM Wiki](docs/wiki/04-优化与专项报告/1.5.7-迁移方案-传统到LLM Wiki.md)——传统工作区 → LLM Wiki 的迁移向导（暂不迁移/复制到 raw/移动到 raw，可回滚）+ 批量编译队列与分批 diff 审批（REQ-M01~M05，约 13 天，5 项待拍板）
+**L1 工作区模式与目录约定**
 
-### ✅ 实施完成（2026-11-28）
+- 系统设置「功能 → 工作区模式」支持 传统工作区 / LLM Wiki 两种模式；切换时确认后初始化 `raw/`、`wiki/`、`schema.md`（幂等、不覆盖既有 schema.md），并写入 system 配置（主进程广播 `SYSTEM_SETTING_UPDATE`，布局即时切换）。
+- `raw/` 只读守卫：主进程统一拦截 14 类写盘入口（保存/另存/格式化/重命名/删除/模板/OCR/剪贴板写入等），渲染层给出明确提示；索引/搜索/反链/图谱显式排除 `raw/`。
+- 新增 `src/main/utils/llm-wiki-workspace.ts`（初始化/结构检测）、`src/main/ipc/llm-wiki-ipc.ts`（初始化通道）、`shared/constants/workspace-mode.ts`（模式枚举/默认值真源）、`renderer/common/llm-wiki-actions.ts`（初始化动作）。
+- 命令面板新增「初始化 LLM Wiki」；schema.md 模板内置目录职责、LLM Wiki 约定（raw 不可变 / wiki 编译态 / raw 不参与检索 / 相对链接引用原始资料 / 命名建议）、front matter 规范与维护建议。
 
-- **L1 工作区模式**：初始化命令（文件菜单/命令面板/IPC）、`raw/` 只读写入守卫（14 类写盘入口）、索引/搜索/反链忽略 `raw/`、设置页「工作区模式」+ 切换确认、i18n
-- **L2 MCP 只读桥**：HTTP 传输（仅 127.0.0.1 + 随机 Bearer token + 无 CORS、默认关闭、设置页启停/状态/token 复制）、7 个只读工具（`search_wiki`/`read_page`/`list_pages`/`read_schema`/`list_tags`/`get_backlinks`/`read_raw`）+ Path Guard；stdio 需独立 CLI，留待后续批次
-- **L3 AI 工作流**：AI Provider（本地 Ollama/LM Studio + 远程 BYOK，safeStorage 加密密钥）、`AI.CHAT`/`AI.INGEST`（草案+行级 diff，不写盘）/`AI.APPLY_INGEST`（审批后写入 wiki/）、diff 审批 UI、设置页 AI 助手分组
-- **L4 图谱与嵌入**：关系图谱（SVG 自绘、200 节点上限、拖拽/缩放/点击跳转/连线关系）、raw 资料嵌入（目录树 + 预览 + 相对 Markdown 链接插入）
-- **L5 工作台布局**：LLM Wiki 模式下编辑区「编辑器/预览」切换 + 右侧 AI 输入面板（对话/上下文/模型选择/停止/复制，L3 联调已接通）；传统模式布局零变化
-- **测试与门禁**：全量 **444 文件 / 8,535 用例**（7,532 通过 + 5 跳过）全绿；coverage **92.73 / 87.00 / 93.98 / 93.14**；IPC **135 通道 / 21 组**（preload send 99）；typecheck 四段 / ESLint / Prettier / docs:check / quality 全绿
-- **构建**：`build:win:all` 成功、budget 9/9、ProductVersion **1.5.7**（portable **102.05 / 102.5 MiB**、NSIS 113.65 / 116、asar 41.11 / 47）
+**L2 MCP 只读桥**
+
+- 新增 `src/main/mcp/**`：仅监听 `127.0.0.1` 的 Streamable HTTP MCP Server（默认关闭，启用时生成随机 token；支持 preferredPort 固定端口 1~65535、运行中重置令牌使旧 token 立即失效；退出/关闭服务即失效）。
+- 提供 **7 个只读工具**：`search_wiki`、`read_page`、`list_pages`、`read_schema`、`list_tags`、`get_backlinks`、`read_raw`（无任何写操作）；工具实现走 Path Guard + 工作区根限定。
+- 设置页（AI 设置 → MCP）展示服务状态/实际端口/地址/令牌复制/重置、工具清单与安全说明；"复制 MCP 配置"生成标准 `mcpServers` JSON（type=http + url + Authorization Bearer）供外部客户端粘贴。
+- 决策记录：GUI 应用无法满足 MCP stdio 的"由客户端拉起子进程"语义，故 L2 仅提供 HTTP 传输（stdio 留待后续 CLI 方案）。
+
+**L3 AI Provider（本地 + 远程 BYOK）**
+
+- 新增 `src/main/ai/**`：Provider 工厂（Ollama / OpenAI 兼容本地服务 LM Studio / 远程 OpenAI 兼容 BYOK）、运行时装配、请求超时/重试/错误归一化（`mapAiHttpError`）。
+- 多模型配置：`~/.baizenotes/config/ai-config.json`（v2 结构：enabled/models/defaultModelId；每模型独立 safeStorage 密钥；v1→v2 自动迁移）；支持添加/编辑/删除/设为默认/按模型测试连接/密钥掩码与清除。
+- 连接测试语义明确化：测试 = 服务连通性 + 模型列表检查（Ollama `GET /api/tags`、OpenAI 兼容 `GET /models`），**不进行推理**；结果文案标注「实际可用性请发送消息验证」。
+- 修复（2026-11-28）：本地服务可达但模型列表为空（未安装/未加载模型）时不再误报成功——判失败并提示 `ollama pull` / 先在本地服务加载模型；不实现 `/models`（404/405）时标注「未校验模型」。
+- 新增「查询运行中模型」：每模型可配置 `statusCommand`（单行 ≤500 字符，如 `ollama ps` / `lms ps`），执行前二次确认（显示命令原文 + 本机执行风险提示）；未配置时内置查询（Ollama `GET /api/ps`、OpenAI 兼容 `GET /models`）；15s 超时 / 1MB 缓冲 / 64KB 输出截断 / 日志不含命令与输出（主进程强制 `confirmExecution`）。
+- AI 编译（ingest）：`AI.INGEST`（扫描/读取 raw/ → 生成 wiki 草案 + 行级 diff，不写盘）→ 逐项审批 → `AI.APPLY_INGEST` 写入 wiki/（写入前二次校验路径与 `raw/` 只读边界）。
+
+**L4 关系图谱与 raw 资料嵌入**
+
+- 新增 `src/renderer/src/components/graph/**`：wiki 页面关系图谱（`[[链接]]`/Tag 关联）、侧栏面板与独立图谱对话框、节点搜索与定位。
+- raw 资料嵌入：Markdown 预览支持嵌入 raw 文档/图片（相对路径 + Path Guard），嵌入对话框支持选择与预览。
+
+**L5 工作台布局**
+
+- LLM Wiki 模式工作台：左编辑区 + 右侧 AI 面板；可拖动分隔条（5px 热区、双击复位 360px、键盘 ←/→/Home/End）、宽度持久化；**宽度无限制**（0 ~ 可用宽度，编辑区可 0、可拉满；0 宽时面板保留挂载可用分隔条拖回）。
+- 编辑区视图三态：编辑 / 预览 / 编辑+预览（与视图菜单 F9/F10/F11 同一单一真源 `WorkspaceLayoutViewMode`），传统模式与 LLM Wiki 模式均支持；工作台切换不再重置视图。
+- 右侧边栏入口：AI 助手与终端按钮**常驻**（编辑区可见时），点击打开/再次点击收起（toggle）；AI 面板与终端面板互斥切换、各自状态与会话保留。
+- 切换按钮位置：视图模式切换按钮与「传统/LLM Wiki 模式快速切换」按钮改为**顶部菜单栏右侧**纯图标按钮（原编辑器工具栏位置移除）。
+- AI 面板：多模型选择器（读取配置、默认模型、发送携带 modelId、未配置禁用并引导设置）；面板宽度/收起状态持久化。
+
+### 二、传统工作区 → LLM Wiki 迁移批次（M1~M5）
+
+**M1 迁移决策弹窗（单弹窗）**
+
+- 单弹窗决策（三入口统一：设置页工作区模式 / 顶部菜单栏模式按钮 / 右侧边栏 AI 入口）：迁移方式（不迁移默认 / 复制到 raw/ / 移动到 raw/，选中移动时顶部警告条）、迁移范围（按文件格式多选：Markdown / 图片 / PDF / HTML / 其他文本，显示数量与大小）、是否启动编译、编译范围（全量 / 指定目录 / 分批，分批大小可设）。
+- AI 配置检测：打开即检测 `AI.GET_CONFIG`；未配置时编译开关禁用 + 提示 + 「去配置 AI 助手」（先关弹窗再打开配置对话框，避免叠层）；允许仅迁移。
+- 迁移执行（`LLM_WIKI.SCAN_FILES / MIGRATE / ROLLBACK_MIGRATION`）：扫描（readdir/stat，跳过 raw/wiki/隐藏目录/node_modules 等，上限 2 万文件/深度 32）、链接影响扫描（`[[链接]]`/相对引用，按格式预警 + 断链清单）、复制/移动保持相对目录、同名冲突跳过不覆盖、移动同盘原子 rename / 跨盘 EXDEV 回退（独占复制+删源）、专用迁移授权（普通 raw 只读语义不变）、操作日志 `userData/migrations/<ts>.json`（in-progress 崩溃恢复、目标指纹）。
+- 回滚：默认最近未回滚日志；复制删复制体 / 移动移回原路径；**回滚前指纹检测（size+mtime）只回滚安全项**并逐项报告冲突；日志路径篡改拒绝；复制结果页支持「升级为移动」。
+- 不迁移模式（mode=none）提交后**直接关闭弹窗不显示「迁移完成」结果页**；迁移通道不可用时错误提示区分具体原因（旧版本本地接口缺失 / IPC 调用失败详情 / 返回结构异常）。
+- 已初始化工作区（`LLM_WIKI.GET_STATUS`：raw/wiki/schema 存在性）再次切换**不再弹迁移问询**：直接完成切换 + 轻量 Toast 提示；检测失败保守回退弹窗。
+
+**M2 批量编译队列**
+
+- 订阅迁移弹窗的编译请求（EventBus `LLM_WIKI_COMPILE_REQUEST`，27 事件）；范围解析 全量/指定目录/分批（1~500）；顺序 `AI.INGEST` → 逐项/每批行级 diff 审批 → `AI.APPLY_INGEST`；进度/暂停/取消/单项失败继续与重试/完成汇总。
+- 人工修改保护：编译记录 localStorage（按工作区隔离、5 工作区×1000 页 LRU、不可写降级会话内存），页面状态 verified/manual-edit/manual-create/source-mismatch/unverified → 冲突提示「跳过 / 覆盖 / 手动确认」。
+- 增量跳过：已编译且内容未变自动跳过（不调模型）；支持「重新编译全部」；远程模型启动前隐私提示（可取消去换本地模型）；AI 未配置阻止启动并引导。
+- UI：`BatchCompileDialog`（摘要→进度→审批→完成）+ `BatchCompileHost`；抽取共享 diff 展示组件，既有单文件 AI 编译行为不变。
+
+**M3~M5 体验收尾**
+
+- 轻量 Toast 提示系统（非模态、自动消失、上限 3、aria-live、--ui-* 令牌、四风格×三密度）；模式切换 0 模态化（已初始化直切 + Toast；切回传统 Toast；首次仅迁移弹窗；失败保留错误对话框；迁移流程初始化成功框不再叠加）。
+- 入口 chunk 瘦身：迁移弹窗/批量编译宿主改 `defineAsyncComponent` 懒加载 → 入口 150.2→144.8 KiB（修复预算失败）。
+- 迁移方案文档 `docs/wiki/04-优化与专项报告/1.5.7-迁移方案-传统到LLM Wiki.md`（含 §7.5 补充考虑项：断链扫描、原文件清理、编译覆盖保护、隐私、回滚冲突、增量编译等）。
+
+### 三、终端工具（新增）
+
+- 右侧边栏常驻终端入口（纯图标，两模式可用）→ 右侧终端面板（与 AI 助手面板同布局：宽度拖动/双击复位/键盘可调/收起/互斥切换）。
+- 主进程 pty 服务（`node-pty`）：默认 Windows 命令提示符（`cmd.exe`，内部白名单可选 PowerShell/bash）；**运行目录 = 当前打开的工作区根**（未打开文件夹明确提示）；会话上限 8、应用退出回收；输出 16ms/8KB 聚合与 64KB 分片；输入 16ms/4KB 聚合。
+- 渲染层 `TerminalPanel`（xterm + FitAddon，主题颜色由 `--ui-*` 令牌派生、28 套主题自适应、ResizeObserver、创建失败/退出提示/重启/清屏/复制/粘贴/收起工具栏）。
+- 契约：新 `TERMINAL` 域 4 invoke（CREATE/WRITE/RESIZE/CLOSE）+ 2 事件（DATA/EXIT）；仅主窗口可信、payload 严格校验、日志脱敏。
+- 打包：node-pty 裁剪 8.5 MiB→1.2 MiB（仅保留 win32-x64 ConPTY 产物；排除其它架构/旧版 OpenConsole/测试文件/构建残留）；预算经项目所有者批准放宽（NSIS 115→116、portable 102.5→104.0 MiB，策略改为「随功能增长、经批准调整」）。
+
+### 四、AI 助手配置页重构与增强
+
+- 配置对话框改为左右分栏 + 左侧导航树（**模型 / MCP / API**；对话框 1000×700；ARIA tree + 键盘上下/Enter；切换节点保留表单草稿；节点徽标显示模型数与 MCP 状态）。
+- 模型页：新增表单分「本地模型」（Ollama/LM Studio 预设地址/无密钥说明）与「API 模型」（OpenAI/自定义兼容/Base URL/模型 ID/密钥本地存储/隐私说明）两个 tab + 添加/测试按钮；模型列表保留类型徽标与全部操作。
+- MCP 页：新增「本地代理」区——一键检测本机 8 个 AI CLI 代理（Claude Code / Codex / GitHub Copilot / OpenCode / Pi / Antigravity CLI / Kiro / Hermes Agent）安装状态与版本（`AI.DETECT_LOCAL_AGENTS`：固定命令表 where/--version、超时/截断保护、逐项容错）；「复制 MCP 配置」。
+- API 页：远程模型密钥管理——端点/密钥状态（掩码）/默认徽标/编辑/测试连接/清除密钥（复用 `AI.SAVE_CONFIG.modelApiKey.clearApiKey`）+ 密钥存储与隐私说明。
+- 改名「AI 设置」（原 AI 助手，功能不变）；主进程 AI 引导文案同步「设置 → AI 设置」。
+
+### 五、在线菜单重构与菜单栏配置化
+
+**在线菜单（按用途域 6 组，59 项 = 既有 45 + 新增 14）**
+
+- 分组：文档处理（8）/ 开发工具（15）/ 在线编辑器（16）/ 综合工具站（7）/ 团队与资源（6）/ 云与部署（7）；既有 45 项 action id 全部保持不变（零配置失效）。
+- 新增 14 站点：docsmall（小文档）、iLovePDF、Smallpdf、PDF24、TinyPNG、CloudConvert；JSON.cn、Regex101；Excalidraw、draw.io、CodeSandbox；京东凹凸实验室；百度智能云、火山引擎。
+- 主进程 URL 单一真源 `onlineSiteUrlMaps`（14 条 https）+ handler 动态生成，复用 `OpenOnlineWebPage` 安全校验。
+
+**菜单栏配置化（在线 / AI 导航 / GitHub 可自定义）**
+
+- 独立配置文件 `~/.baizenotes/config/{online,ai-nav,github}-menu-config.json`：默认值真源 `shared/constants/default-menu-configs.ts`（在线 6 组 59 项 / AI 导航 9 组 70 项 / GitHub 5 项，与现有菜单逐项一致）→ `build/generate-default-menu-configs.mjs` 生成 `resources/config-defaults/*.json` 打包；首次启动自动生成用户配置；用户配置优先（升级不自动覆盖，`mergeDefaults` 可开启追加缺失默认项）。
+- 主进程 `menu-config-store`：3 文件读写/校验/原子写/损坏回退（不覆盖用户文件）/重置/重载；上限 分组 20 / 每组 100 / 总 500、label ≤80、url ≤2048 且仅 http/https（复用 `isSafeExternalUrl`）；非法条目跳过并记录。
+- 设置菜单新增「菜单栏配置」对话框：三 tab（在线/AI 导航/GitHub）+ 分组与条目 CRUD、启用开关、上移下移、自定义名称（默认项保留 i18n）、校验（名称/URL/重复/上限）、保存/重置默认/从磁盘重载/导入/导出/打开配置文件目录；保存后菜单即时刷新；配置文件纳入「配置备份/恢复」。
+- 运行时：菜单树由配置驱动（`menu-bar-config-store` 加载 → `applyMenuBarConfigs` 构建）；主进程点击时按动作 id 动态查配置 URL（安全校验不绕过；未命中/禁用静默忽略）。
+
+### 六、设置菜单分类重组（方案 B）与关于
+
+- 新设置菜单：系统设置 / **外观与主题** / 编辑器设置 / **界面定制 ▸**（快速链接设置、菜单栏配置）/ **AI 设置** / 关于。
+- 「外观与主题」对话框（合并原系统设置「外观设置」页签与「主题设置」）：应用主题（28 套 + 跟随系统）/ 编辑器主题（57 套）/ 界面风格与密度（4 风格 × 3 密度 + 减少透明，即时预览、取消回滚、保存写入系统配置）/ 字体设置；系统设置页签 6→5（移除外观页签，`AppearancePanel.vue` 删除）；编辑器设置「编辑器主题」入口跳转对应页签；消除主题两处入口冲突。
+- 关于对话框：应用版本（ProductVersion）/ Electron/Chromium/Node 版本（`IPC.SYSTEM.APP_VERSION`）/ 项目主页 / 检查更新（GitHub Releases）/ 开源许可（MIT）入口。
+- 命名统一：AI 助手 → AI 设置；"快速链接设置/菜单栏配置"归入界面定制子菜单。
+
+### 七、修复与稳定性
+
+- AI 连接测试误报（空模型列表判失败）；AI 面板宽度上下限移除（0~可用宽度）。
+- 模式切换弹窗收敛（不迁移直接关闭、已初始化不弹问询、错误提示区分原因、轻量 Toast 替代模态成功框）；初始化成功框不再叠加。
+- 嵌入 UI `EmbedDialog` IPC 退订改为显式函数判断（`memory:check` 恢复通过）。
+- 入口 chunk 预算失败修复（懒加载迁移弹窗/批量编译宿主）。
+- 终端/迁移批次暴露的窗口生命周期问题：pty 会话退出回收、迁移日志原子写与崩溃恢复。
+
+### 八、契约 / 配置 / 架构变更
+
+| 项                       | 变更                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IPC 通道                 | 116 → **135**（新增 LLM_WIKI 4、TERMINAL 6、MENU_CONFIG 7、AI.DETECT_LOCAL_AGENTS 1 等）                                                             |
+| IPC domain               | 20 → **23**（llm-wiki / terminal / menu-config）                                                                                                     |
+| preload 白名单           | send 82 → **99**、receive 28 → **30**、window.api 6 不变                                                                                             |
+| IpcResponses / IpcEvents | 49 → **66** / 26 → **30**；EventBus 26 → **27**                                                                                                      |
+| 新增配置文件             | `ai-config.json`、`{online,ai-nav,github}-menu-config.json`（均位于 `~/.baizenotes/config`，纳入配置备份）                                           |
+| 新增配置字段             | `AiModelConfig.statusCommand`、AI 配置 v2（多模型+密钥）、外观字段（沿用 system 配置）                                                               |
+| 构建                     | `build/generate-default-menu-configs.mjs` 默认菜单配置生成（10 条构建链接入）；`electron-builder.yml` extraResources 打包默认配置；node-pty 打包裁剪 |
+
+### 九、测试 / 门禁 / 文档
+
+- 全量 **444 测试文件 / 8,535 用例**（8,530 通过 + 5 跳过）；覆盖率 **92.73 / 87.00 / 93.98 / 93.14**（S/B/F/L，全局红线 80/75/73/80 与 12 个目录 glob 阈值均满足）。
+- 门禁全绿：`typecheck` 四段（node/web/test/e2e）、ESLint（--max-warnings=0）、Prettier、`memory:check`、`docs:check`（1031 链接）、`quality:check`（27 规则 / 88 事实）、构建 budget 9/9。
+- E2E：tool-window-controls / table-editor-resize / plugin-tools-search / theme-first-open / exit-with-dialogs / visual-matrix 全通过；新增冒烟覆盖终端真实 pty 输出、AI 配置分栏/本地代理检测、菜单栏配置对话框、关于/外观与主题。
+- 帮助文档：新增 26.7（LLM Wiki 目录结构与内容放置）、26.8（切换与迁移）、26.9（终端工具）、27（菜单栏配置）；26.3 AI 配置、26.5 MCP 更新；菜单配置详细文档 7.9~7.12、开发规范 MENU-09/MENU-12 更新；HTML/PDF 重生成。
+- 报告文档：`1.5.7-需求清单与方案.md`（REQ 清单 + §6.5/6.6/6.7 + 实施进度）、`1.5.7-迁移方案-传统到LLM Wiki.md`。
+
+### 十、升级与兼容说明
+
+- 配置文件首次启动自动生成，**用户配置优先**（升级不覆盖）；旧 AI 配置 v1 自动迁移 v2。
+- 菜单动作 id 保持兼容（在线 45 项、AI 导航 70 项、GitHub 5 项原 id 不变）；主题设置合并后旧入口文案更新。
+- 配置备份（`~/.baizenotes/config-backups/`）自动包含 AI 配置 / 菜单配置 / 主题 / 编辑器 / 系统 / 快速链接 / 菜单栏配置等全部文件。
+- 终端与 MCP 仅 Windows x64 发布验证（最小 Windows 10 1809+）；macOS/Linux 构建未验证。
+
+### 十一、已知限制（延续/新增）
+
+- MCP 仅 HTTP 传输（stdio 客户端 CLI 方案留待后续）；未做第三方 MCP 客户端互操作实机验证。
+- AI 对话非流式；AI 面板「应用到编辑器」未实现（需 diff 审批复制）。
+- 迁移自动改写断链引用延后；目录/文件级迁移勾选延后；`raw/` 管理（改名/删除）受控入口延后。
+- 终端依赖 node-pty（Windows ConPTY）；未做 Linux/macOS 打包与运行验证。
+- 菜单栏配置自定义条目 id 自动生成（保留 `baize:menu:<域>:` 前缀才能被动作分发）；配置文件外部修改后需「从磁盘重新加载」或重启。
+- 帮助菜单已有「关于白泽笔记」，与「设置 → 关于」为两个并列入口。
 
 ## 2026年11月28日 - 版本 1.5.6（工具窗体验与可读性升级，已发布）
 
