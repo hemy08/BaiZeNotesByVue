@@ -86,7 +86,11 @@ const BUDGETS = {
     // 「词典不得回流首屏」由下方第 8 项 I18N 拆包断言单独、更精确地守护。
     firstScreenJs: { label: '首屏初始 JS（入口 + modulepreload 本地 JS）', limit: 512 * KIB },
     // 2026-11-20（B4 electron-store 12）：Setup 109.98→113.92 MiB，按实测+余量调整
-    setup: { label: 'NSIS 安装包（Setup exe）', limit: 115 * MIB },
+    // 2026-11-29（1.5.7 终端工具，项目所有者批准放宽）：终端引入 node-pty 原生模块（打包已
+    // 裁剪 8.5→1.2 MiB，ConPTY-only）+ xterm 渲染库，属功能必要性增长；策略由「只减不增」
+    // 调整为「随功能增长、经批准适度放宽」，Setup 115→116 MiB（实测 113.57，余量保证
+    // locales 裁剪失效类回归仍会被拦截）。
+    setup: { label: 'NSIS 安装包（Setup exe）', limit: 116 * MIB },
     // 2026-11-27（1.5.5 视觉升级 + 应用内发布说明）：portable 实测 100.98→101.01 MiB，
     // 增量来自 1.5.5 发布说明词条（zh/en i18n + release-notes 数据）与菜单版本项；
     // 按 PERF-02 评估：属三段发布链路（REL-16）必需数据，其余 8 项预算余量充足，
@@ -99,9 +103,10 @@ const BUDGETS = {
     // 其余 8 项预算不变。后续如需回收，可优先压缩帮助截图（PNG→WebP 可降 ~70%）。
     // 2026-11-28（1.5.6 帮助配图重采集 + WebP 瘦身）：帮助图 1.47 MiB→474 KiB（−68.5%）、
     // 帮助 PDF 1.91MB→1.44MB，portable 实测 103.23→**101.86 MiB**（回收 1.37 MiB）。
-    // 按 PERF-02「预算只减不增」：阈值 104.0→**102.5 MiB**（实测+0.64 余量），
-    // 其余 8 项预算不变。
-    portable: { label: '便携版 exe（portable）', limit: 102.5 * MIB },
+    // 2026-11-29（1.5.7 终端工具，项目所有者批准放宽）：新增 xterm + node-pty（打包裁剪后
+    // 1.2 MiB）为终端功能必需运行时，portable 实测 102.73 MiB；阈值 102.5→**104.0 MiB**
+    // （实测+1.27 余量）。预算策略统一为「随功能增长、经批准调整」，避免为压体积牺牲功能。
+    portable: { label: '便携版 exe（portable）', limit: 104 * MIB },
     // 2026-11-20（B4 electron-store 11→12）：生产依赖树增长，asar 39.33→45.5 MiB（实测）
     asar: { label: 'app.asar', limit: 47 * MIB }
 }
