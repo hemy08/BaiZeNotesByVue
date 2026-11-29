@@ -983,10 +983,27 @@
                                             >
                                         </li>
                                         <li class="toc-h3"><a href="#sec-126">26.9 终端工具</a></li>
+                                        <li class="toc-h3">
+                                            <a href="#sec-127"
+                                                >26.10 AI 助手 Agent：工具调用与审批</a
+                                            >
+                                        </li>
+                                        <li class="toc-h3">
+                                            <a href="#sec-128">26.11 AI 编辑：30 项编辑动作</a>
+                                        </li>
+                                        <li class="toc-h3">
+                                            <a href="#sec-129"
+                                                >26.12 LLM Wiki 维护：断链修复 / 增量编译 / 孤儿页面
+                                                / raw 管理</a
+                                            >
+                                        </li>
+                                        <li class="toc-h3">
+                                            <a href="#sec-130">26.13 PDF 摘要（AI 工具）</a>
+                                        </li>
                                     </ul>
                                 </li>
                                 <li class="toc-h2">
-                                    <a href="#sec-127">27. 菜单栏配置</a>
+                                    <a href="#sec-131">27. 菜单栏配置</a>
                                     <ul class="toc-sub"></ul>
                                 </li>
                             </ul>
@@ -1031,7 +1048,7 @@
                         <li class="toc-h2"><a href="#sec-101">24. 常见问题</a></li>
                         <li class="toc-h2"><a href="#sec-116">25. 已知限制</a></li>
                         <li class="toc-h2"><a href="#sec-117">26. LLM Wiki 工作模式</a></li>
-                        <li class="toc-h2"><a href="#sec-127">27. 菜单栏配置</a></li>
+                        <li class="toc-h2"><a href="#sec-131">27. 菜单栏配置</a></li>
                     </ul>
                 </section>
                 <h1 id="sec-1">白泽笔记使用指导</h1>
@@ -4294,7 +4311,120 @@ updated: 2026-11-28
                         安全提示：终端具有当前用户权限，可执行任意命令，请只在本机正常使用；应用不会替你自动执行命令。
                     </p>
                 </blockquote>
-                <h2 id="sec-127">27. 菜单栏配置</h2>
+                <h3 id="sec-127">26.10 AI 助手 Agent：工具调用与审批</h3>
+                <p>
+                    AI 助手已支持多步工具调用（Agent）：在对话中 AI
+                    可自动读取文件、搜索工作区/wiki、查看当前文档，并根据结果继续推理。
+                </p>
+                <ul>
+                    <li>
+                        <strong>模式与开关</strong
+                        >：模型支持函数调用（tools）时自动启用；不支持的模型进入「建议-确认」模式（AI
+                        建议调用工具、你确认后执行，每轮最多 1 个工具）。
+                    </li>
+                    <li>
+                        <strong>工具矩阵（按权限分级）</strong>：
+                        <ul>
+                            <li>
+                                <strong>只读（直接执行）</strong
+                                >：搜索工作区、读取文件、列目录、搜索 wiki、读取 wiki
+                                页面/schema/标签/反链/raw 资料、读取当前文档与选区；
+                            </li>
+                            <li>
+                                <strong>写入（diff 审批）</strong>：写入/创建 wiki 页面（仅
+                                <code>wiki/</code>，<code>raw/</code>
+                                永不写入）、改写当前文档选中片段、插入生成内容；应用前显示行级差异，可撤销；
+                            </li>
+                            <li>
+                                <strong>执行（确认）</strong
+                                >：请求执行的终端命令<strong>只在可见的终端面板中运行</strong>，执行前显示命令与风险提示，不会后台隐形执行；
+                            </li>
+                            <li>
+                                <strong>MCP / 插件工具</strong>：外部 MCP 服务器工具（MCP
+                                工具在「设置 → AI 设置 → MCP → MCP
+                                客户端」添加）与内置插件工具（JSON/SQL
+                                格式化、编码解码、哈希、时间戳、文本处理等）同样纳入审批矩阵。
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>轨迹与停止</strong
+                        >：对话中显示每次工具调用（名称/状态/耗时/结果摘要，可折叠），随时可停止。
+                    </li>
+                    <li>
+                        <strong>操作历史与撤销</strong>：AI
+                        写操作可在「操作历史」中查看并一键撤销（写入前自动快照）。
+                    </li>
+                    <li>
+                        <strong>安全</strong
+                        >：工具结果一律视为不可信数据；写操作必须审批；所有工具调用记录审计日志（不记录文件内容）。
+                    </li>
+                </ul>
+                <h3 id="sec-128">26.11 AI 编辑：30 项编辑动作</h3>
+                <p>选中文本（或对整个文档）后可使用 AI 编辑动作：</p>
+                <ul>
+                    <li>
+                        <strong>入口</strong>：编辑器右键菜单「AI 编辑」分组，或命令面板搜索动作名。
+                    </li>
+                    <li>
+                        <strong>改写类</strong>：改写、润色、纠错、缩写、扩写、语气调整、去重精简；
+                    </li>
+                    <li><strong>翻译类</strong>：翻译为英文/中文、双语对照、术语表提取；</li>
+                    <li>
+                        <strong>结构类</strong>：转表格、转 Mermaid
+                        流程图/时序图、转列表/待办、转代码块、格式化片段、生成 front matter；
+                    </li>
+                    <li>
+                        <strong>生成类</strong
+                        >：摘要、标题生成、大纲生成、续写、问答对、表格数据生成；
+                    </li>
+                    <li>
+                        <strong>分析类</strong
+                        >：提取关键词/标签、提取待办、阅读笔记提纲、批判性审阅、双链建议、写作风格检查。
+                    </li>
+                    <li>
+                        <strong>流程</strong>：生成结果 → 行级 diff 预览 → 应用（可撤销）/ 重试 /
+                        取消；格式不合法（表格/Mermaid/ front matter）会提示重试。
+                    </li>
+                    <li>
+                        <strong>限制</strong>：<code>raw/</code> 资料不可通过 AI
+                        编辑写入；无模型配置时会提示先去「设置 → AI 设置」。
+                    </li>
+                </ul>
+                <h3 id="sec-129">26.12 LLM Wiki 维护：断链修复 / 增量编译 / 孤儿页面 / raw 管理</h3>
+                <p>入口：命令面板搜索「LLM Wiki：…」，或迁移完成页「修复断链」。</p>
+                <ul>
+                    <li>
+                        <strong>修复断链</strong>：扫描 wiki
+                        页面中的失效引用（迁移后旧路径），预览替换清单 → 确认 →
+                        逐文件修复（写前快照，可回滚）；只处理能按文件名唯一反查的目标，歧义项保守跳过。
+                    </li>
+                    <li>
+                        <strong>增量编译</strong>：批量编译前对比 raw
+                        源文件指纹，只编译新增/变化的资料（页面已校验且源未变时跳过，节省模型成本）；摘要显示跳过数量；可「重新编译全部」强制全量。
+                    </li>
+                    <li>
+                        <strong>孤儿页面</strong>：raw 来源已删除的 wiki
+                        页面会标记为孤儿，可一键归档（<code>wiki/.archive/</code>）或删除（<code>wiki/.trash/</code>），可回滚。
+                    </li>
+                    <li>
+                        <strong>raw 受控管理</strong>：可对
+                        <code>raw/</code> 资料重命名/删除到回收站/归档（二次确认 + 操作日志 +
+                        回滚）；这是 raw 资料的唯一受控写入口，普通编辑通道仍保持只读。
+                    </li>
+                </ul>
+                <h3 id="sec-130">26.13 PDF 摘要（AI 工具）</h3>
+                <ul>
+                    <li>
+                        AI 助手可调用「PDF 文本提取」工具：读取工作区内 PDF（有文本层、≤8 MiB、最多
+                        200 页）的文本内容并回填对话，便于让 AI 总结/翻译/提取要点。
+                    </li>
+                    <li>
+                        加密 PDF、损坏文件、扫描版（无文本层）会给出明确提示（扫描版需先
+                        OCR）；不写盘、仅读取。
+                    </li>
+                </ul>
+                <h2 id="sec-131">27. 菜单栏配置</h2>
                 <p>
                     「在线」「AI
                     导航」「GitHub」三个菜单支持自定义配置（分组、条目、启用状态可自行调整）。

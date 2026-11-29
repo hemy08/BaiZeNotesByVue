@@ -60,7 +60,21 @@
 - **测试**：新增 9 文件 176 例（动作定义不变量/校验器 40/执行链路 32/应用 24/菜单 15/对话框 19/入口 12/宿主 8/raw 守卫 6）；既有命令面板/编辑器相关断言适配。
 - **未完成（Wave 4b）**：知识库收尾（断链自动修复/增量编译/孤儿页面/raw 受控管理）、PDF 工具、帮助文档与 E2E 收尾。
 
-### 📋 规划（Wave 4b 待实施）
+### ✅ Wave 4b：知识库收尾 + PDF 工具（2026-11-29）
+
+> 质量口径：**481 测试文件 / 9,175 用例**（9,170 通过 + 5 跳过）｜覆盖率 **92.05 / 85.84 / 93.83 / 92.40**（S/B/F/L）｜源码 **177,981 行**
+> 契约口径：IPC **149 通道 / 23 域**｜preload **send 113 + receive 30**｜IpcResponses 80｜IpcEvents 30｜AI 模型可见工具 35
+> 构建口径：ProductVersion **1.5.8**｜budget 9/9｜portable **102.93/104.00 MiB**｜NSIS **113.82/116.00 MiB**｜asar **45.42/47.00 MiB**
+
+- **断链自动修复**（`main/utils/llm-wiki-links.ts`）：复用迁移链接口径（围栏忽略/[[Wiki]]/行内/图片/锚点/远程/绝对路径排除）；`LLM_WIKI.FIX_LINKS`（preview/apply/rollback，主进程重新扫描不信任渲染层清单）；精确区间替换（保留别名/锚点/查询串）；写前快照 `userData/backups/llm-wiki-links/<logId>/`；原子写 + 操作日志 `userData/link-fixes/<ts>.json`；仅 wiki/ Markdown ≤1MiB 可写、raw 永不写、≤100 页/≤16MiB 快照。
+- **增量编译**：编译记录新增 `sourceFingerprint { size, mtimeMs, contentHash? }`（旧记录归一化 null → 编译一次补指纹）；prepare 阶段 `RAW_LIST` 建指纹表，仅「页面 verified + 指纹一致」跳过；摘要显示跳过/源变化/缺指纹计数；强制全量（重新编译全部）保留。
+- **孤儿页面**：`SCAN_ORPHANS`（front matter source 比对 raw 存在性）+ `CLEAN_ORPHANS`（归档 `wiki/.archive/<ts>/` 或删除 `wiki/.trash/<ts>/`，逐项结果 + 日志 + 回滚）。
+- **raw 受控管理**：`RAW_LIST` + `MANAGE_RAW`（同目录重命名/删除到 `raw/.trash/<ts>/`/归档 `raw/.archive/<ts>/`/回滚最近一次；非法名/保留名/路径分隔符/控制字符校验；日志 `userData/raw-management/<ts>.json`）；普通编辑通道 raw 只读语义不变。
+- **维护对话框**（`LlmWikiMaintenanceDialog.vue`）：断链/孤儿/raw 三页签（写操作二次确认/内联结果/回滚）；迁移结果页「修复断链」+ 命令面板 3 条入口；宿主复用 BatchCompileHost。
+- **PDF 工具**：`plugin-file.pdf-extract`（pdfjs-dist 6.5.438 渲染层提取文本；≤200 页、单文件 ≤8MiB、加密/损坏/无文本层明确失败；结果 8KiB 截断；工具数 34→35）。
+- **测试**：新增 8 文件 +120 例（fs/links/maintenance/ipc/actions/dialog/pdf/fingerprint）并同步既有契约/计数断言。
+
+### 📋 1.5.8 完成情况（Wave 1~4b 全部完成，待发布）
 
 > 需求清单与方案（待确认）：[1.5.8 需求清单与方案](docs/wiki/04-优化与专项报告/1.5.8-需求清单与方案.md)
 
