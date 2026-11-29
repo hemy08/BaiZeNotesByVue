@@ -17,6 +17,7 @@
  */
 import type { InjectionKey } from 'vue'
 import { t } from '../../common/i18n'
+import type { LlmAiAgentEvent } from './llm-ai-agent'
 
 /** 一条 AI 对话消息（用户/助手） */
 export interface LlmAiMessage {
@@ -36,6 +37,20 @@ export interface LlmAiContextSnapshot {
     selectionText: string
 }
 
+/**
+ * Agent 请求上下文（1.5.8 Wave 1）：当前文档路径/正文/工作区模式。
+ *
+ * 由面板在发送时从编辑器上下文读取并截断；只随请求传输，不经日志/落盘。
+ */
+export interface LlmAiAgentRequestContext {
+    /** 当前文档绝对路径（空 = 未打开） */
+    documentPath?: string
+    /** 当前文档正文（已截断） */
+    documentContent?: string
+    /** 工作区模式（traditional / llm-wiki） */
+    workspaceMode?: 'traditional' | 'llm-wiki'
+}
+
 /** 发送载荷（transport 的入参；字段只增不改，L3 可继续扩展流式回调） */
 export interface LlmAiSendPayload {
     /** 用户本次输入的消息文本（已 trim） */
@@ -51,6 +66,14 @@ export interface LlmAiSendPayload {
     context: LlmAiContextSnapshot
     /** 可选取消信号（L3 流式实现可据此中断请求） */
     signal?: AbortSignal
+    /**
+     * Agent Loop 事件回调（1.5.8 Wave 1）：
+     * 提供时 transport 使用 `AI.CHAT_WITH_TOOLS` + `AI.EXECUTE_TOOL` 运行多步循环，
+     * 并把工具调用/进度事件回传面板渲染轨迹；缺省时保持既有单次 `AI.CHAT` 行为（向后兼容）。
+     */
+    onAgentEvent?: (event: LlmAiAgentEvent) => void
+    /** Agent 上下文（当前文档快照；提供 onAgentEvent 时生效） */
+    agentContext?: LlmAiAgentRequestContext
 }
 
 /** AI transport：发一条消息并返回回复文本（失败应 reject） */

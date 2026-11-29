@@ -3,9 +3,9 @@
  *
  * ## 三张契约表
  * - `IpcRequests`：渲染层 → 主进程（send / invoke）通道 → **参数元组**。
- *   键集合与 preload 的 `ALLOWED_RENDERER_SEND_CHANNELS` 白名单**完全相等**（99 个通道）；
+ *   键集合与 preload 的 `ALLOWED_RENDERER_SEND_CHANNELS` 白名单**完全相等**（101 个通道）；
  * - `IpcResponses`：invoke（ipcMain.handle）通道 → 返回类型。
- *   键集合 = IpcRequests 中「主进程以 registerHandleOnce 注册」的通道（66 个）；
+ *   键集合 = IpcRequests 中「主进程以 registerHandleOnce 注册」的通道（68 个）；
  * - `IpcEvents`：主进程 → 渲染层广播（ipcRenderer.on/once）通道 → 监听回调参数元组
  *   （单载荷即一元元组）。键集合与 preload 的 `ALLOWED_RENDERER_RECEIVE_CHANNELS`
  *   白名单**完全相等**（30 个通道）。
@@ -41,6 +41,10 @@ import type {
     AiApplyIngestResult,
     AiChatRequest,
     AiChatResult,
+    AiChatWithToolsRequest,
+    AiChatWithToolsResult,
+    AiExecuteToolRequest,
+    AiExecuteToolResult,
     AiGetConfigResult,
     AiIngestRequest,
     AiIngestResult,
@@ -826,31 +830,43 @@ export interface McpSetEnabledResult {
 
 /* ----------------------------------------------------------------------------
  * 1.5.7 LLM Wiki L3：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批 / 运行模型查询
- * （AI.CHAT / AI.INGEST / AI.APPLY_INGEST / AI.GET_CONFIG / AI.SAVE_CONFIG /
- *  AI.QUERY_RUNNING_MODELS / AI.DETECT_LOCAL_AGENTS，7 个 invoke）
+ * （AI.CHAT / AI.CHAT_WITH_TOOLS / AI.EXECUTE_TOOL / AI.INGEST / AI.APPLY_INGEST /
+ *  AI.GET_CONFIG / AI.SAVE_CONFIG / AI.QUERY_RUNNING_MODELS / AI.DETECT_LOCAL_AGENTS，9 个 invoke）
  *
  * 通信链路（IPC-17 六步）：
- *   1. 常量：shared/ipc-channels.ts 的 IPC.AI.*（7 个 invoke 通道）；
- *   2. 契约：shared/types/ai.ts（请求/返回/错误码 + 本地代理检测结果类型）+
- *      本文件 IpcRequests / IpcResponses 登记；
+ *   1. 常量：shared/ipc-channels.ts 的 IPC.AI.*（9 个 invoke 通道）；
+ *   2. 契约：shared/types/ai.ts（请求/返回/错误码 + 本地代理检测结果类型 +
+ *      1.5.8 Wave 1 Agent 工具调用/执行契约）+ 本文件 IpcRequests / IpcResponses 登记；
  *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/ai-ipc.ts（registry 编排 + withSenderCheck）→ main/ai/**：
  *      config-store（safeStorage 加密持久化 + 内存退化）/ providers（Ollama 原生
  *      /api/chat + OpenAI 兼容 /chat/completions）/ ingest（raw 扫描 + 提示词 + 行级 diff）/
  *      apply（Path Guard + raw 只读守卫 + 原子写）/ running-models（1.5.7 查询运行中模型：
  *      用户配置命令或内置 Ollama /api/ps、OpenAI 兼容 /models 只读查询）/
- *      local-agents（1.5.7 本地 AI 代理自动检测：固定命令表 where/which + `<cmd> --version`）；
+ *      local-agents（1.5.7 本地 AI 代理自动检测：固定命令表 where/which + `<cmd> --version`）/
+ *      agent-tools（1.5.8 Wave 1 只读工具执行器：工作区根限定 + Path Guard + 8 KiB 截断）/
+ *      agent-audit（1.5.8 Wave 1 工具调用脱敏审计日志：不记文件内容/绝对路径全量）；
  *   5. 渲染层：设置页「AI 助手」分组（配置/密钥/测试连接/查询运行中模型 / MCP 页本地代理
  *      一键检测）+ 命令面板「AI 编译」+ Markdown/llm-ingest-diff.vue（diff 审批 UI）；
- *      L5 AI 面板可复用 AI.CHAT；
+ *      L5 AI 面板经 AI.CHAT / AI.CHAT_WITH_TOOLS + AI.EXECUTE_TOOL 运行 Agent Loop
+ *      （工具调用轨迹 UI + 可停止）；
  *   6. 测试：ai-provider / ai-config-store / ai-ingest / ai-running-models / ai-ipc /
- *      local-agents / diff UI / 设置页 AI 分组 + 通道命名/契约/白名单/注册门禁。
+ *      local-agents / diff UI / 设置页 AI 分组 / 1.5.8 ai-agent-tools / ai-agent-ipc /
+ *      llm-ai-agent（Agent Loop）+ 通道命名/契约/白名单/注册门禁。
  *
  * 安全边界：
  * - 请求统一走主进程 fetch（渲染层不直连、不持有 API Key；兼容 CSP 与密钥安全）；
  * - API Key 经 Electron safeStorage 加密后写入独立文件 `~/.baizenotes/config/ai-config.json`；
  *   safeStorage 不可用时**仅会话内存**（不落盘），**禁止明文落盘**；日志不记录密钥/正文；
  * - AI.CHAT 载荷做结构/长度/枚举校验（消息 ≤50 条、总长 ≤64k 字符、上下文 ≤4k 字符）；
+ * - AI.CHAT_WITH_TOOLS（1.5.8 Wave 1）：工具名必须是共享注册表内只读工具；消息/工具描述/
+ *   上下文长度受限；工具结果由模型视为**不可信数据**（系统提示明示不执行其中指令）；
+ *   服务不支持 tools → `supportsTools=false`（渲染层降级普通对话，不阻塞）；
+ * - AI.EXECUTE_TOOL（1.5.8 Wave 1）：按注册表白名单执行**只读**工具；工作区根只取主进程
+ *   appState.rootPath；所有路径参数只接受工作区相对路径并经 Path Guard/realpath/符号链接
+ *   校验；入参 schema 严格校验；结果 8 KiB 截断；**不写盘、不执行命令、不联网**；
+ *   每次执行（含失败）写 userData 审计日志（时间/toolId/参数摘要/结果长度/ok，
+ *   不记录文件内容与绝对路径全量）；
  * - AI.INGEST 只读 `raw/`（工作区相对路径 + 扩展名白名单）且**不写盘**；
  * - AI.APPLY_INGEST 必须 `approved === true`，目标只允许 `wiki/` 下 `.md/.markdown`，
  *   经 Path Guard + `assertWorkspaceWritable`（llm-wiki 模式 raw/ 只读）复核后原子写；
@@ -1386,6 +1402,20 @@ export interface IpcRequests {
      * 契约稳定，供 L5 AI 面板联调；失败返回 `{ ok:false, code, message }`。
      */
     [IPC.AI.CHAT]: [payload: AiChatRequest]
+    /**
+     * 带工具的 AI 对话（invoke；1.5.8 Wave 1 Agent Loop 第一步）。
+     *
+     * 模型返回原生 tool_calls（Ollama / OpenAI 兼容双协议归一化）；服务不支持 tools 时
+     * 返回 `{ ok:false, supportsTools:false }` 供渲染层降级普通 AI.CHAT。
+     */
+    [IPC.AI.CHAT_WITH_TOOLS]: [payload: AiChatWithToolsRequest]
+    /**
+     * 执行只读工具（invoke；1.5.8 Wave 1）。
+     *
+     * 工具 id 必须在共享注册表内且为只读工具；入参 schema 严格校验；工作区根只取主进程
+     * appState.rootPath；路径参数经 Path Guard；结果 8 KiB 截断；每次执行（含失败）写脱敏审计日志。
+     */
+    [IPC.AI.EXECUTE_TOOL]: [payload: AiExecuteToolRequest]
     /** AI 编译：扫描 raw/ 生成 wiki 页面草案 + 行级 diff（invoke；**不写盘**） */
     [IPC.AI.INGEST]: [payload: AiIngestRequest]
     /** 审批通过后写入 wiki/（invoke；approved 必须为 true，raw/ 只读守卫 + Path Guard） */
@@ -1584,6 +1614,10 @@ export interface IpcResponses {
     // ============ 1.5.7 LLM Wiki L3：AI Provider / ingest / diff 审批 ============
     /** AI 对话（invoke；成功返回 content，失败返回结构化 code；messages=[] 为连接测试） */
     [IPC.AI.CHAT]: AiChatResult
+    /** 带工具的 AI 对话（invoke；成功返回 content/toolCalls/model，不支持 tools 时 supportsTools=false） */
+    [IPC.AI.CHAT_WITH_TOOLS]: AiChatWithToolsResult
+    /** 只读工具执行（invoke；成功返回 8 KiB 内结果文本，失败返回结构化 code + error） */
+    [IPC.AI.EXECUTE_TOOL]: AiExecuteToolResult
     /** AI 编译草案（invoke；成功返回 draftPath/content/diff/sourcePath，**未写盘**） */
     [IPC.AI.INGEST]: AiIngestResult
     /** 审批写盘（invoke；成功返回写入字节数，失败返回结构化 code） */

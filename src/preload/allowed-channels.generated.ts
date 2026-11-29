@@ -24,7 +24,7 @@ type AllIpcChannel = {
 /** window.api.* 直连通道键类型（来源 IpcPreloadApiRequests） */
 type PreloadApiChannel = keyof IpcPreloadApiRequests
 
-/** 渲染层 → 主进程（send / invoke）白名单：来源 IpcRequests，共 99 个 */
+/** 渲染层 → 主进程（send / invoke）白名单：来源 IpcRequests，共 101 个 */
 export const RENDERER_SEND_CHANNELS = [
     IPC.WINDOW.MINIMIZE,
     IPC.WINDOW.MAXIMIZE,
@@ -72,6 +72,8 @@ export const RENDERER_SEND_CHANNELS = [
     IPC.MCP.GET_STATUS,
     IPC.MCP.SET_ENABLED,
     IPC.AI.CHAT,
+    IPC.AI.CHAT_WITH_TOOLS,
+    IPC.AI.EXECUTE_TOOL,
     IPC.AI.INGEST,
     IPC.AI.APPLY_INGEST,
     IPC.AI.GET_CONFIG,

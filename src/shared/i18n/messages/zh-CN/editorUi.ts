@@ -666,6 +666,88 @@ export default {
         workspaceModeSwitchConfigFailed: '保存工作区模式配置失败，工作区模式未切换'
     },
     /**
+     * 1.5.8 Wave 1：AI 助手 Agent（工具注册表名称/描述 + 工具调用轨迹 + 循环提示）。
+     * 工具元数据唯一真源在 `src/shared/constants/ai-tools.ts`：
+     * 工具 id → 本块 `tools.<id>.name` / `tools.<id>.description`（中英必须同键）。
+     */
+    aiAgent: {
+        tools: {
+            common: {
+                pathDescription: '工作区相对路径（如 wiki/topics/topic.md）；禁止绝对路径与 ..',
+                queryDescription: '检索关键词（1~512 字符）',
+                limitDescription: '返回条数上限（默认 20，最大 50）'
+            },
+            search_workspace: {
+                name: '搜索工作区',
+                description: '在当前工作区内全文检索笔记，返回命中文件、行号与行预览。只读。'
+            },
+            read_file: {
+                name: '读取文件',
+                description: '读取工作区内的文本文件内容（只读；仅文本类扩展名）。',
+                maxBytesDescription: '最多读取的字节数（默认 65536，最大 2097152）'
+            },
+            list_dir: {
+                name: '列出目录',
+                description: '列出工作区内某个目录下的文件与子目录（默认工作区根）。只读。',
+                pathDescription: '工作区相对目录（缺省为工作区根）'
+            },
+            search_wiki: {
+                name: '搜索 Wiki',
+                description: '在 wiki/ 目录内全文检索页面，返回分页命中结果。只读。'
+            },
+            read_wiki_page: {
+                name: '读取 Wiki 页面',
+                description: '读取 wiki/ 内的一个页面（Markdown 原文 + front matter）。只读。'
+            },
+            read_schema: {
+                name: '读取 Wiki 规范',
+                description: '读取工作区根目录的 schema.md（LLM Wiki 编写规范）。只读。'
+            },
+            list_tags: {
+                name: '列出标签',
+                description: '列出 wiki/ 页面使用到的标签与计数。只读。'
+            },
+            get_backlinks: {
+                name: '查询反链',
+                description: '查询某个 wiki 页面的入链（反链）与出链。只读。'
+            },
+            read_raw: {
+                name: '读取原始资料',
+                description: '读取 raw/ 下的原始资料文件（只读证据层，不写入）。'
+            },
+            get_current_document: {
+                name: '读取当前文档',
+                description: '读取用户当前打开的文档内容与选中文本（来自本次会话上下文）。只读。'
+            }
+        },
+        trace: {
+            title: '工具调用轨迹',
+            running: '调用中…',
+            done: '完成',
+            failed: '失败',
+            stopped: '已停止',
+            step: '第 {step} 步',
+            arguments: '参数',
+            result: '结果',
+            duration: '{ms} 毫秒',
+            empty: '本次对话暂无工具调用',
+            expand: '展开详情',
+            collapse: '收起详情'
+        },
+        notice: {
+            stepLimit: '已达到单次任务最多 {max} 步上限，本次任务已停止',
+            timeout: '任务超时（{seconds} 秒），已停止',
+            canceled: '已停止本次任务',
+            duplicate: '检测到重复调用同一工具且参数相同（超过 {max} 次），已停止',
+            fallback: '当前模型不支持工具调用，已降级为普通对话'
+        },
+        error: {
+            requestFailed: 'AI 请求失败，请稍后重试',
+            executeFailed: '工具执行失败：{error}',
+            noContent: 'AI 未返回内容，请稍后重试'
+        }
+    },
+    /**
      * 1.5.7 终端工具（阶段 B）：工作区右侧终端面板（与 AI 助手面板同布局）。
      * 入口在工作区右侧边栏（传统模式与 LLM Wiki 模式都可用）；面板宽度可拖动/键盘微调/
      * 双击复位，收起后回到右侧边栏入口；运行目录固定为当前打开的工作区根（主进程解析，

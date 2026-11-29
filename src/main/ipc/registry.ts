@@ -82,7 +82,8 @@ import { registerLlmWikiIpc } from './llm-wiki-ipc'
 import { registerLlmWikiMigrationIpc } from './llm-wiki-migration-ipc'
 // 1.5.7 LLM Wiki L2：MCP 只读桥（设置页状态/开关；HTTP 服务默认关闭、仅 127.0.0.1 + token）
 import { registerMcpIpc } from './mcp-ipc'
-// 1.5.7 LLM Wiki L3：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批（5 个 invoke 通道）
+// 1.5.7 LLM Wiki L3 / 1.5.8 Wave 1：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批 /
+// Agent 工具调用（9 个 invoke 通道）
 import { registerAiIpc } from './ai-ipc'
 // 1.5.7 终端工具（阶段 A）：pty 会话创建/写入/尺寸/关闭（4 个 invoke 通道）
 import { registerTerminalIpc } from './terminal-ipc'
@@ -289,12 +290,14 @@ export function registerAll(mainWindow: BrowserWindow, hooks: RegisterAllHooks =
     //     两个 invoke 通道仅主窗口可信；HTTP 服务默认关闭，启用时只绑定 127.0.0.1 +
     //     随机 Bearer token + 7 个只读工具；注册时回落上次会话的启用偏好（token 不落盘）。
     registerMcpIpc(MCP_COMPONENT_ID)
-    // 16) 1.5.7 LLM Wiki L3：AI Provider（本地 Ollama/LM Studio + 远程 BYOK）。
-    //     7 个 invoke 通道仅主窗口可信：AI.CHAT（对话/连接测试）、AI.INGEST（raw → wiki 草案 +
+    // 16) 1.5.7 LLM Wiki L3 / 1.5.8 Wave 1：AI Provider（本地 Ollama/LM Studio + 远程 BYOK）。
+    //     9 个 invoke 通道仅主窗口可信：AI.CHAT（对话/连接测试）、AI.INGEST（raw → wiki 草案 +
     //     行级 diff，不写盘）、AI.APPLY_INGEST（审批后写 wiki/，Path Guard + raw 只读守卫）、
     //     AI.GET_CONFIG / AI.SAVE_CONFIG（设置页 AI 分组；密钥经 safeStorage 加密落独立文件）、
     //     AI.QUERY_RUNNING_MODELS（1.5.7 查询运行中模型：用户配置命令需二次确认，未配置走内置只读查询）、
-    //     AI.DETECT_LOCAL_AGENTS（1.5.7 MCP 页本地代理检测：无参，只执行主进程固定命令表）。
+    //     AI.DETECT_LOCAL_AGENTS（1.5.7 MCP 页本地代理检测：无参，只执行主进程固定命令表）、
+    //     AI.CHAT_WITH_TOOLS / AI.EXECUTE_TOOL（1.5.8 Wave 1 Agent：带工具对话 + 只读工具执行，
+    //     工作区根限定 + Path Guard + 8 KiB 截断 + 脱敏审计日志）。
     registerAiIpc(AI_COMPONENT_ID)
     // 17) 1.5.7 终端工具（阶段 A）：pty 会话 4 个 invoke 通道（CREATE/WRITE/RESIZE/CLOSE）。
     //     仅主窗口可信；payload 全部校验（尺寸 1..500 / 写入 ≤64 KiB / shell 白名单）；

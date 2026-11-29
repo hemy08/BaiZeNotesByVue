@@ -12,8 +12,13 @@
  *   （1.5.7 新功能：MCP 页「本地代理」区 `AI.DETECT_LOCAL_AGENTS` 返回项；
  *   渲染层卡片与主进程检测表共用同一稳定 id 集合）；
  * - 错误码：`AiErrorCode`（主进程结构化失败，永不向渲染层抛堆栈）。
+ * - Agent 工具调用（1.5.8 Wave 1）：`AiToolDefinitionLite` / `AiAgentContext` /
+ *   `AiChatWithToolsRequest|Result` / `AiExecuteToolRequest|Result` / `AiToolErrorCode`
+ *   （只读工具执行结果一律截断 8 KiB，工具结果视为不可信数据）。
+ * - 工具元数据唯一真源：`src/shared/constants/ai-tools.ts`（本文件只引用其 id 联合类型）。
  *
- * 取值白名单/默认值/限额的运行时真源见 `src/shared/constants/ai.ts`；本文件不引用它，
+ * 取值白名单/默认值/限额的运行时真源见 `src/shared/constants/ai.ts` 与
+ * `src/shared/constants/ai-tools.ts`；本文件不引用它们的运行期实现（仅 `import type`），
  * 避免「类型 ↔ 常量」运行期环依赖。
  */
 
@@ -115,16 +120,43 @@ export interface AiSaveConfigRequest {
 }
 
 /* ============================================================================
- * 二、对话（AI.CHAT）
+ * 二、对话（AI.CHAT / AI.CHAT_WITH_TOOLS）
  * ========================================================================== */
 
-/** 对话角色（与 OpenAI/Ollama 消息角色一致） */
-export type AiChatRole = 'system' | 'user' | 'assistant'
+/**
+ * 对话角色（与 OpenAI/Ollama 消息角色一致）。
+ *
+ * 1.5.8 Wave 1 新增 `tool`：Agent Loop 把工具执行结果回填给模型时使用；
+ * `AI.CHAT` 的载荷校验仍只接受 system/user/assistant（tool 消息只在
+ * `AI.CHAT_WITH_TOOLS` 的多步循环中出现）。
+ */
+export type AiChatRole = 'system' | 'user' | 'assistant' | 'tool'
+
+/**
+ * 模型原生工具调用（Provider 归一化后的统一结构）。
+ *
+ * - `id`：工具调用 id（OpenAI 兼容服务原生返回；Ollama 无 id，由 Provider 生成
+ *   `tool-call-<序号>` 稳定占位，渲染层回填时原样带回）；
+ * - `name`：工具 function name（必须是工具注册表内 id，执行前由主进程白名单复核）；
+ * - `arguments`：**JSON 字符串**（模型原生格式；Ollama 返回对象时由 Provider
+ *   `JSON.stringify` 归一化）。
+ */
+export interface AiToolCall {
+    id: string
+    name: string
+    arguments: string
+}
 
 /** 单条对话消息 */
 export interface AiChatMessage {
     role: AiChatRole
     content: string
+    /** role=tool：对应模型工具调用 id（OpenAI 兼容协议回填用） */
+    toolCallId?: string
+    /** role=tool：工具名（Ollama 协议回填用，可选） */
+    toolName?: string
+    /** role=assistant：该轮模型返回的工具调用（多步回填时需原样带回模型服务） */
+    toolCalls?: AiToolCall[]
 }
 
 /**
@@ -261,7 +293,9 @@ export type AiApplyIngestResult = AiApplyIngestSuccess | AiFailure
  * - AI_NOT_APPROVED：未显式审批（approved !== true）；
  * - AI_TARGET_NOT_ALLOWED：写盘目标非法（不在 wiki/ 下、符号链接、扩展名不符）；
  * - AI_APPLY_FAILED：写盘失败（IO/权限）；
- * - AI_CONFIG_STORE_FAILED：AI 配置读写失败。
+ * - AI_CONFIG_STORE_FAILED：AI 配置读写失败；
+ * - AI_TOOLS_UNSUPPORTED（1.5.8 Wave 1）：模型/服务不支持 tool-calling（渲染层据此
+ *   降级为普通对话，REQ-AG-06 的降级模式在 Wave 3 完善）。
  */
 export type AiErrorCode =
     | 'AI_NOT_CONFIGURED'
@@ -283,6 +317,7 @@ export type AiErrorCode =
     | 'AI_TARGET_NOT_ALLOWED'
     | 'AI_APPLY_FAILED'
     | 'AI_CONFIG_STORE_FAILED'
+    | 'AI_TOOLS_UNSUPPORTED'
 
 /** 统一失败结构（所有 AI 通道失败均返回该形态，不向渲染层抛异常/堆栈） */
 export interface AiFailure {
@@ -434,3 +469,147 @@ export interface LocalAgentDetection {
     /** 检测失败的可读原因（未安装时缺省；已安装时表示版本检测失败，仅提示） */
     error?: string
 }
+
+/* ============================================================================
+ * 九、Agent 工具调用（AI.CHAT_WITH_TOOLS，1.5.8 Wave 1）
+ * ========================================================================== */
+
+/**
+ * 发给模型的单个工具描述（renderer 按共享注册表 `AI_READ_TOOLS` 生成）。
+ *
+ * 说明：
+ * - `name` 必须是 `src/shared/constants/ai-tools.ts` 注册表内的工具 id（主进程校验；
+ *   Wave 1 只允许只读工具），防止渲染层伪造任意 function name；
+ * - `parameters` 为 JSON Schema object：属性类型/描述/required 均由共享注册表派生；
+ *   主进程会按注册表**重建** schema（不信任渲染层传入的结构），只使用 `name` 做选择、
+ *   `description` 做模型可读描述（长度受限、无控制字符）；
+ * - Wave 3 动态工具（MCP Client / 插件桥）会追加来源标记，届时本结构再扩展。
+ */
+export interface AiToolDefinitionLite {
+    /** 工具 function name（= 注册表 AiToolId） */
+    name: string
+    /** 模型可读描述（renderer 经 `t(descriptionKey)` 解析；主进程做长度/字符校验） */
+    description: string
+    /** 入参 JSON Schema（object） */
+    parameters: {
+        type: 'object'
+        properties: Record<string, { type: string; description?: string; maxLength?: number }>
+        required: string[]
+    }
+}
+
+/**
+ * Agent 上下文（**由渲染层在请求时提供**的当前文档快照；主进程只做长度校验，
+ * 不写日志、不落盘、不参与工具结果审计）。
+ */
+export interface AiAgentContext {
+    /** 当前文档绝对路径（主进程在 `get_current_document` 中转换为工作区相对路径后再返回） */
+    documentPath?: string
+    /** 当前文档正文（渲染层读取 Monaco 实时内容后截断；仅随请求传输） */
+    documentContent?: string
+    /** 当前选中文本（可选） */
+    selection?: string
+    /** 工作区模式（traditional / llm-wiki；供工具侧判断，不影响权限判定） */
+    workspaceMode?: 'traditional' | 'llm-wiki'
+}
+
+/**
+ * `AI.CHAT_WITH_TOOLS` 请求载荷（1.5.8 Wave 1）。
+ *
+ * 与 `AI.CHAT` 的差异：
+ * - `messages` 支持 `role: 'tool'` 与 assistant 消息的 `toolCalls`（多步循环回填）；
+ * - `tools` 可选：缺省 / 空数组 = 使用全部只读工具；
+ * - `context` 为 Agent 上下文（当前文档快照），供 `get_current_document` 使用。
+ */
+export interface AiChatWithToolsRequest {
+    messages: AiChatMessage[]
+    /** 指定模型 id（缺省 = defaultModelId） */
+    modelId?: string
+    /** 发给模型的工具描述（缺省 = 全部只读工具；名称必须在注册表内） */
+    tools?: AiToolDefinitionLite[]
+    /** Agent 上下文（当前文档快照） */
+    context?: AiAgentContext
+}
+
+/** `AI.CHAT_WITH_TOOLS` 成功结构 */
+export interface AiChatWithToolsSuccess {
+    ok: true
+    /** 助手文本回复（模型返回工具调用时可能为空串） */
+    content?: string
+    /** 模型本轮请求的工具调用（空数组/缺省 = 本轮无工具调用，循环可结束） */
+    toolCalls?: AiToolCall[]
+    /** 本次实际使用的模型名 */
+    model: string
+    /** 服务是否支持 tool-calling（成功通道恒为 true；失败通道见下方） */
+    supportsTools?: boolean
+}
+
+/**
+ * `AI.CHAT_WITH_TOOLS` 失败结构。
+ *
+ * `supportsTools === false`：服务/模型明确不支持 tool-calling（HTTP 400 且响应提示
+ * tools/function 相关错误），渲染层据此**降级为普通 `AI.CHAT` 对话**（Wave 3 再增强）。
+ */
+export interface AiChatWithToolsFailure extends AiFailure {
+    supportsTools?: boolean
+}
+
+/** `AI.CHAT_WITH_TOOLS` 返回（不向渲染层抛异常/堆栈） */
+export type AiChatWithToolsResult = AiChatWithToolsSuccess | AiChatWithToolsFailure
+
+/* ============================================================================
+ * 十、工具执行（AI.EXECUTE_TOOL，1.5.8 Wave 1 只读工具）
+ * ========================================================================== */
+
+/**
+ * 工具执行错误码（结构化返回，不抛堆栈）。
+ *
+ * 与 MCP 只读工具错误码同口径（执行器复用其实现），另加：
+ * - UNKNOWN_TOOL：toolId 不在注册表；
+ * - UNSUPPORTED_TOOL：工具存在但 Wave 1 不允许执行（写/执行类）；
+ * - INVALID_INPUT：入参结构/schema 校验失败。
+ */
+export type AiToolErrorCode =
+    | 'UNKNOWN_TOOL'
+    | 'UNSUPPORTED_TOOL'
+    | 'INVALID_INPUT'
+    | 'NO_WORKSPACE'
+    | 'PATH_DENIED'
+    | 'NOT_FOUND'
+    | 'FILE_TOO_LARGE'
+    | 'UNSUPPORTED_FILE_TYPE'
+    | 'INTERNAL_ERROR'
+
+/** `AI.EXECUTE_TOOL` 请求载荷 */
+export interface AiExecuteToolRequest {
+    /** 工具 id（必须是只读工具；Wave 2 起写操作需先经审批矩阵） */
+    toolId: string
+    /** 工具入参（对象；执行器按注册表 schema 严格校验） */
+    input: Record<string, unknown>
+    /** Agent 上下文（get_current_document 使用；其他工具忽略） */
+    context?: AiAgentContext
+}
+
+/** `AI.EXECUTE_TOOL` 成功结构 */
+export interface AiExecuteToolSuccess {
+    ok: true
+    toolId: string
+    /** 工具结果文本（JSON 字符串；已按 8 KiB 截断） */
+    result: string
+    /** 结果是否被 8 KiB 上限截断（截断时文本尾部有提示） */
+    truncated?: boolean
+    /** 执行耗时（毫秒，供轨迹 UI 展示） */
+    durationMs?: number
+}
+
+/** `AI.EXECUTE_TOOL` 失败结构（含失败 toolId，便于轨迹 UI 定位） */
+export interface AiExecuteToolFailure {
+    ok: false
+    toolId?: string
+    code?: AiToolErrorCode
+    /** 可读失败原因（已清洗，不含堆栈/绝对路径） */
+    error: string
+}
+
+/** `AI.EXECUTE_TOOL` 返回（不向渲染层抛异常/堆栈） */
+export type AiExecuteToolResult = AiExecuteToolSuccess | AiExecuteToolFailure

@@ -13,21 +13,26 @@
  * - 安全：`redirect: 'error'` 禁止跟随重定向（防 Bearer 头被转发到第三方）；
  *   错误消息只含服务名 + 状态码，不含密钥/URL 查询串。
  */
-import type { AiChatMessage } from '../../../shared/types/ai'
+import type { AiChatMessage, AiToolCall } from '../../../shared/types/ai'
 import type {
     AiFetchLike,
     AiProvider,
     AiProviderChatResult,
+    AiProviderChatWithToolsResult,
     AiProviderTestResult,
+    AiProviderToolDefinition,
     AiRequestOptions
 } from './types'
 import {
     AI_CONNECTION_TEST_TIMEOUT_MS,
     defaultAiFetch,
+    isAiToolsUnsupportedError,
     joinAiEndpoint,
     mapAiHttpError,
+    normalizeAiToolCalls,
     readAiJsonBody,
     readAiResponseText,
+    readAiToolChatContent,
     runAiRequestGuarded
 } from './types'
 import { AiProviderError } from '../errors'
@@ -118,6 +123,97 @@ function readModelIds(payload: unknown): string[] {
     return ids
 }
 
+/* ============================ 1.5.8 Wave 1：tool-calling ============================ */
+
+/**
+ * 把统一消息结构转换为 OpenAI 兼容 `/chat/completions` 线上格式。
+ *
+ * - assistant + tool_calls：回填 `{ id, type:'function', function:{ name, arguments(JSON 字符串) } }`；
+ * - tool 结果：`{ role: 'tool', tool_call_id, content }`（OpenAI 协议要求 id 对应）；
+ * - 其余角色原样透传。
+ */
+function toOpenAiWireMessages(messages: AiChatMessage[]): Array<Record<string, unknown>> {
+    return messages.map((message) => {
+        if (
+            message.role === 'assistant' &&
+            Array.isArray(message.toolCalls) &&
+            message.toolCalls.length > 0
+        ) {
+            return {
+                role: 'assistant',
+                content: message.content.length > 0 ? message.content : null,
+                tool_calls: message.toolCalls.map((call) => ({
+                    id: call.id,
+                    type: 'function',
+                    function: { name: call.name, arguments: call.arguments }
+                }))
+            }
+        }
+        if (message.role === 'tool') {
+            return {
+                role: 'tool',
+                tool_call_id: message.toolCallId ?? '',
+                content: message.content
+            }
+        }
+        return { role: message.role, content: message.content }
+    })
+}
+
+/**
+ * 解析 OpenAI 兼容 chat/completions 的 tool-calling 响应：
+ * `choices[0].message.content`（可为 null）+ `choices[0].message.tool_calls`。
+ */
+function readOpenAiToolChatResult(
+    payload: unknown,
+    serviceName: string
+): {
+    content: string
+    toolCalls: AiToolCall[]
+} {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new AiProviderError(
+            'AI_INVALID_RESPONSE',
+            `${serviceName} 响应结构非法（期望 JSON 对象）`
+        )
+    }
+    const record = payload as Record<string, unknown>
+    if (record.error !== undefined) {
+        const errorRecord =
+            record.error && typeof record.error === 'object' && !Array.isArray(record.error)
+                ? (record.error as Record<string, unknown>)
+                : null
+        const message =
+            errorRecord && typeof errorRecord.message === 'string'
+                ? errorRecord.message
+                : String(record.error)
+        throw new AiProviderError(
+            'AI_HTTP_ERROR',
+            `${serviceName} 返回错误：${message.slice(0, 200)}`
+        )
+    }
+    const choices = record.choices
+    if (!Array.isArray(choices) || choices.length === 0) {
+        throw new AiProviderError('AI_INVALID_RESPONSE', `${serviceName} 响应缺少 choices`)
+    }
+    const first = choices[0]
+    if (!first || typeof first !== 'object' || Array.isArray(first)) {
+        throw new AiProviderError('AI_INVALID_RESPONSE', `${serviceName} 响应 choices 结构非法`)
+    }
+    const choice = first as Record<string, unknown>
+    const message = choice.message
+    const messageRecord =
+        message && typeof message === 'object' && !Array.isArray(message)
+            ? (message as Record<string, unknown>)
+            : {}
+    const content = readAiToolChatContent(messageRecord.content)
+    const toolCalls = normalizeAiToolCalls(messageRecord.tool_calls)
+    if (toolCalls.length === 0 && content.length === 0) {
+        throw new AiProviderError('AI_EMPTY_RESPONSE', `${serviceName} 返回了空内容，请稍后重试`)
+    }
+    return { content, toolCalls }
+}
+
 /**
  * 创建 OpenAI 兼容 Provider（远程 BYOK / 本地 LM Studio）。
  *
@@ -171,6 +267,62 @@ export function createOpenAiCompatibleProvider(
                 content: readOpenAiChatContent(payload, options.serviceName),
                 model: options.model
             }
+        },
+
+        /**
+         * 带工具的非流式对话（1.5.8 Wave 1）。
+         *
+         * 请求体：`{ model, messages, stream: false, tools, tool_choice: 'auto' }`；
+         * 响应：`choices[0].message.content`（可为 null）+ `choices[0].message.tool_calls`。
+         * 服务不支持 tools（HTTP 400 且响应提示 tool/function 相关错误）→
+         * `AiProviderError('AI_TOOLS_UNSUPPORTED')`，IPC 层返回 supportsTools=false 供降级。
+         */
+        async chatWithTools(
+            messages: AiChatMessage[],
+            tools: readonly AiProviderToolDefinition[],
+            requestOptions: AiRequestOptions = {}
+        ): Promise<AiProviderChatWithToolsResult> {
+            const body = JSON.stringify({
+                model: options.model,
+                messages: toOpenAiWireMessages(messages),
+                stream: false,
+                tools: tools.map((tool) => ({
+                    type: 'function',
+                    function: {
+                        name: tool.name,
+                        description: tool.description,
+                        parameters: tool.parameters
+                    }
+                })),
+                tool_choice: 'auto'
+            })
+            const response = await runAiRequestGuarded(
+                options.serviceName,
+                requestOptions,
+                (signal) =>
+                    fetchImpl(chatUrl, {
+                        method: 'POST',
+                        headers: buildHeaders(true),
+                        body,
+                        signal,
+                        redirect: 'error'
+                    })
+            )
+            if (!response.ok) {
+                const bodyText = await readAiResponseText(response).catch(() => '')
+                if (isAiToolsUnsupportedError(response.status, bodyText)) {
+                    throw new AiProviderError(
+                        'AI_TOOLS_UNSUPPORTED',
+                        `${options.serviceName} 当前模型不支持工具调用（tool calling）：请在「设置 → AI 助手」改用支持 tools 的模型，或继续使用普通对话`
+                    )
+                }
+                throw mapAiHttpError(options.serviceName, response, bodyText)
+            }
+            const parsed = readOpenAiToolChatResult(
+                await readAiJsonBody(response),
+                options.serviceName
+            )
+            return { content: parsed.content, toolCalls: parsed.toolCalls, model: options.model }
         },
 
         async testConnection(requestOptions: AiRequestOptions = {}): Promise<AiProviderTestResult> {

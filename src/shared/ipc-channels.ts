@@ -328,8 +328,16 @@ export const IPC = {
     // - DETECT_LOCAL_AGENTS（1.5.7 新功能）：AI 助手配置「MCP」页「本地代理」区的一键检测。
     //   无参 invoke：主进程只执行**固定命令表**（where/which + `<cmd> --version`，不接受渲染层
     //   输入），逐项容错返回 8 个本地代理的 installed/version/path/error，供卡片回填状态。
+    // - CHAT_WITH_TOOLS / EXECUTE_TOOL（1.5.8 Wave 1：AI 助手 Agent 化）：
+    //   * CHAT_WITH_TOOLS：带工具描述的多步对话（模型返回原生 tool_calls；Ollama 原生
+    //     /api/chat tools 与 OpenAI 兼容 /chat/completions tools 双协议归一化；服务不支持
+    //     tools 时返回 supportsTools=false 供渲染层降级）；
+    //   * EXECUTE_TOOL：按工具注册表白名单执行**只读**工具（工作区根限定 + Path Guard +
+    //     入参 schema 校验 + 结果 8 KiB 截断），每次执行（含失败）写脱敏审计日志。
     AI: {
         CHAT: 'baize:ai:chat',
+        CHAT_WITH_TOOLS: 'baize:ai:chat-with-tools',
+        EXECUTE_TOOL: 'baize:ai:execute-tool',
         INGEST: 'baize:ai:ingest',
         APPLY_INGEST: 'baize:ai:apply-ingest',
         GET_CONFIG: 'baize:ai:get-config',

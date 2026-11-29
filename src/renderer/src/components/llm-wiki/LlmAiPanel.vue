@@ -112,6 +112,20 @@
                 @copy="handleCopy"
             />
 
+            <!-- 1.5.8 Wave 1：Agent 工具调用轨迹（每次调用一行卡片：名称/状态/耗时/可折叠详情） -->
+            <LlmAiToolTrace :entries="toolTrace" />
+
+            <!-- Agent 循环提示（步数上限/超时/取消/重复调用/降级为普通对话）；可读、非模态 -->
+            <p
+                v-if="agentNotice"
+                class="llm-ai-panel-agent-note"
+                data-testid="llm-ai-agent-note"
+                role="status"
+                aria-live="polite"
+            >
+                {{ agentNotice }}
+            </p>
+
             <div class="llm-ai-panel-composer">
                 <textarea
                     v-model="inputValue"
@@ -162,7 +176,16 @@
  *   经 `LlmAiSendPayload.modelId` 传给 transport（→ `AiChatRequest.modelId`）；
  *   AI 未启用/无模型时展示「未配置模型」占位并禁用发送；配置读取失败时降级为
  *   「默认模型」（不传 modelId，由主进程回退 defaultModelId），不阻断对话；
- * - 请求经可注入 transport 发出（`llm-ai-ipc-transport.ts` 默认走 `AI.CHAT`）。
+ * - 请求经可注入 transport 发出（`llm-ai-ipc-transport.ts`）：
+ *   * 1.5.8 Wave 1 起默认携带 `onAgentEvent` + `agentContext`，transport 走 Agent Loop
+ *     （`llm-ai-agent.ts`：`AI.CHAT_WITH_TOOLS` + `AI.EXECUTE_TOOL` 多步循环）；
+ *   * 未携带事件回调时保持 1.5.7 单次 `AI.CHAT` 行为（向后兼容）。
+ *
+ * ## 1.5.8 Wave 1：工具调用轨迹与循环提示
+ * - `LlmAiToolTrace` 展示每次工具调用（工具名/步数/状态/耗时/可折叠详情，纯文本渲染）；
+ * - Agent 循环提示（步数上限/超时/取消/重复调用/降级普通对话）以非模态提示行展示；
+ * - 停止按钮同时中止本地循环（AbortSignal）并把运行中轨迹标记为「已停止」；
+ *   停止/清空后迟到的 Agent 事件与回复按请求序号丢弃。
  *
  * ## 交互与状态
  * - 消息为纯文本渲染（不做 HTML 解析）；发送请求带递增序号，停止/清空后迟到的响应被丢弃；
@@ -187,13 +210,19 @@ import { t } from '../../common/i18n'
 import { logger } from '../../common/logger'
 import { getConfigStore } from '../../common/useConfigStore'
 import { IPC } from '../../../../shared/ipc-channels'
+import { AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS } from '../../../../shared/constants/ai-tools'
 import LlmAiMessageList from './LlmAiMessageList.vue'
+import LlmAiToolTrace from './LlmAiToolTrace.vue'
 import {
     LLM_AI_TRANSPORT_INJECTION_KEY,
     placeholderLlmAiTransport,
+    type LlmAiAgentRequestContext,
     type LlmAiMessage,
     type LlmAiTransport
 } from './llm-ai-transport'
+import type { LlmAiAgentEvent, LlmAiToolTraceEntry } from './llm-ai-agent'
+import { llmWikiEditorContext } from './llm-wiki-context'
+import { readActiveMarkdownContent } from '../../composables/useDocumentHistory'
 import {
     readLlmAiModelCatalog,
     type LlmAiModelCatalog,
@@ -243,6 +272,10 @@ const injectedTransport = inject<LlmAiTransport | null>(LLM_AI_TRANSPORT_INJECTI
 const inputValue = ref('')
 const messages = ref<LlmAiMessage[]>([])
 const isStreaming = ref(false)
+/** 1.5.8 Wave 1：工具调用轨迹（当前/最近一轮对话；发送时重置） */
+const toolTrace = ref<LlmAiToolTraceEntry[]>([])
+/** Agent 循环提示（步数上限/超时/取消/重复调用/降级）；空 = 不展示 */
+const agentNotice = ref('')
 /** 当前选中的真实模型 id（空 = 未选择/降级为默认模型，发送时不传 modelId） */
 const selectedModelId = ref<string>('')
 
@@ -451,6 +484,103 @@ function createMessage(role: LlmAiMessage['role'], content: string): LlmAiMessag
     return { id: `llm-ai-message-${messageSeq}`, role, content }
 }
 
+/* ================================ Agent（1.5.8 Wave 1） ================================ */
+
+/**
+ * 收集 Agent 上下文：当前文档路径 + 实时正文（截断）+ 工作区模式。
+ *
+ * - 文档路径来自 `llmWikiEditorContext`（编辑器侧维护，只读消费）；
+ * - 正文经既有内容桥 `readActiveMarkdownContent()` 读取（Monaco 实时内容优先）；
+ * - 读取失败/编辑器不可用时降级为「仅路径」上下文，**不阻断发送**。
+ */
+async function collectAgentContext(): Promise<LlmAiAgentRequestContext> {
+    const context: LlmAiAgentRequestContext = { workspaceMode: 'llm-wiki' }
+    const documentPath = llmWikiEditorContext.documentPath
+    if (documentPath.length === 0) {
+        return context
+    }
+    context.documentPath = documentPath
+    try {
+        const snapshot = await readActiveMarkdownContent()
+        if (snapshot.content.length > 0) {
+            context.documentContent = snapshot.content.slice(0, AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS)
+        }
+    } catch (error) {
+        logger.warn('[LLM AI] 读取当前文档内容失败，Agent 上下文降级为仅路径：', error)
+    }
+    return context
+}
+
+/** 把「运行中」轨迹条目标记为已停止（取消/超时/上限/卸载时） */
+function markRunningTraceStopped(): void {
+    toolTrace.value = toolTrace.value.map((entry) =>
+        entry.status === 'running' ? { ...entry, status: 'stopped' } : entry
+    )
+}
+
+/**
+ * 消费 Agent Loop 事件 → 更新工具轨迹与提示。
+ *
+ * 所有事件先按请求序号过滤：停止/清空后迟到的 Agent 事件一律丢弃（与回复丢弃同口径）。
+ */
+function applyAgentEvent(event: LlmAiAgentEvent, seq: number): void {
+    if (seq !== requestSeq) {
+        return
+    }
+    switch (event.type) {
+        case 'step':
+            return
+        case 'tool-call-start':
+            toolTrace.value = [
+                ...toolTrace.value,
+                {
+                    id: event.toolCallId,
+                    step: event.step,
+                    toolId: event.toolId,
+                    toolName: event.toolName,
+                    status: 'running',
+                    argumentSummary: event.argumentSummary,
+                    argumentsText: event.argumentsText,
+                    resultSummary: '',
+                    resultDetail: ''
+                }
+            ]
+            return
+        case 'tool-call-result':
+            toolTrace.value = toolTrace.value.map((entry) =>
+                entry.id === event.toolCallId
+                    ? {
+                          ...entry,
+                          toolId: event.toolId,
+                          toolName: event.toolName,
+                          status: event.ok ? 'done' : 'failed',
+                          resultSummary: event.resultSummary,
+                          resultDetail: event.resultDetail,
+                          durationMs: event.durationMs,
+                          ...(event.error ? { error: event.error } : {}),
+                          ...(event.code ? { code: event.code } : {})
+                      }
+                    : entry
+            )
+            return
+        case 'notice':
+            agentNotice.value = event.message
+            return
+        case 'error':
+            logger.warn('[LLM AI] Agent 循环错误：', event.message)
+            agentNotice.value = event.message
+            return
+        case 'done':
+            // 非正常结束（步数上限/超时/重复/取消）时把仍在运行的条目标记为已停止
+            if (event.stoppedReason !== 'done' && event.stoppedReason !== 'fallback') {
+                markRunningTraceStopped()
+            }
+            return
+        default:
+            return
+    }
+}
+
 // ================================ 发送 / 停止 ================================
 
 /** 发送当前输入（Enter 或发送按钮触发） */
@@ -476,12 +606,17 @@ async function handleSend(): Promise<void> {
         inputValue.value = ''
         isStreaming.value = true
         copyStatus.value = 'idle'
+        // 1.5.8 Wave 1：新一轮对话重置工具轨迹与循环提示
+        toolTrace.value = []
+        agentNotice.value = ''
         requestSeq += 1
         const seq = requestSeq
         activeController = typeof AbortController === 'function' ? new AbortController() : null
         const controller = activeController
         try {
             const transport = resolveTransport()
+            // Agent 上下文（当前文档路径/正文快照）：读取失败降级为仅路径，不阻断发送
+            const agentContext = await collectAgentContext()
             const reply = await transport({
                 message,
                 // 仅在拿到真实模型 id 时下发；配置读取失败降级时省略（主进程用 defaultModelId）
@@ -491,17 +626,29 @@ async function handleSend(): Promise<void> {
                     documentName: documentNameText.value,
                     selectionText: selectionText.value
                 },
-                ...(controller ? { signal: controller.signal } : {})
+                ...(controller ? { signal: controller.signal } : {}),
+                // 1.5.8 Wave 1：携带事件回调 → transport 走 Agent Loop（AI.CHAT_WITH_TOOLS +
+                // AI.EXECUTE_TOOL），工具调用/进度事件实时更新轨迹 UI
+                onAgentEvent: (event) => applyAgentEvent(event, seq),
+                agentContext
             })
             // 已被「停止/清空」作废：丢弃迟到响应
             if (seq !== requestSeq) {
                 return
             }
-            const content =
-                typeof reply === 'string' && reply.trim().length > 0
-                    ? reply
-                    : t('editorUi.llmWikiPanel.emptyReply')
-            messages.value = [...messages.value, createMessage('assistant', content)]
+            const replyText = typeof reply === 'string' ? reply.trim() : ''
+            if (replyText.length === 0) {
+                // Agent 循环以提示结束（步数上限/超时/重复调用/取消）时，提示区已给出可读原因，
+                // 不再追加「AI 未返回内容」气泡；普通空回复仍给出空回复提示。
+                if (agentNotice.value.length === 0) {
+                    messages.value = [
+                        ...messages.value,
+                        createMessage('assistant', t('editorUi.llmWikiPanel.emptyReply'))
+                    ]
+                }
+            } else {
+                messages.value = [...messages.value, createMessage('assistant', replyText)]
+            }
         } catch (error) {
             if (seq !== requestSeq) {
                 return
@@ -531,12 +678,19 @@ function handleStop(): void {
     isStreaming.value = false
     activeController?.abort()
     activeController = null
+    // 1.5.8 Wave 1：把仍在运行的工具调用标记为已停止，并给出可读提示
+    markRunningTraceStopped()
+    if (agentNotice.value.length === 0) {
+        agentNotice.value = t('editorUi.aiAgent.notice.canceled')
+    }
 }
 
-/** 清空对话（进行中请求一并作废） */
+/** 清空对话（进行中请求一并作废；工具轨迹与循环提示同步清空） */
 function handleClear(): void {
     handleStop()
     messages.value = []
+    toolTrace.value = []
+    agentNotice.value = ''
     copyStatus.value = 'idle'
     clearCopyStatusTimer()
 }
@@ -705,6 +859,18 @@ onBeforeUnmount(() => {
     color: var(--ui-text-secondary, var(--theme-secondary-text-color));
     background: var(--ui-accent-soft, var(--theme-hover-background));
     border-bottom: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
+}
+
+/* 1.5.8 Wave 1：Agent 循环提示行（步数上限/超时/取消/重复调用/降级），非模态可读提示 */
+.llm-ai-panel-agent-note {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 6px var(--ui-pad, 12px);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+    background: var(--ui-accent-soft, var(--theme-hover-background));
+    border-top: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
 }
 
 /* 窄面板（拖动分隔条把面板拖窄，1.5.7 体验微调后可一直拖到 0）时收起「模型」文字标签，

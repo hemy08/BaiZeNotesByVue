@@ -10,22 +10,27 @@
  * - 默认基址 `http://127.0.0.1:11434`（shared/constants/ai.ts 单一真源），仅本地回环；
  * - 超时/取消/错误归一化全部复用 providers/types.ts 的守卫与映射。
  */
-import type { AiChatMessage } from '../../../shared/types/ai'
+import type { AiChatMessage, AiToolCall } from '../../../shared/types/ai'
 import type {
     AiFetchLike,
     AiHttpResponseLike,
     AiProvider,
     AiProviderChatResult,
+    AiProviderChatWithToolsResult,
     AiProviderTestResult,
+    AiProviderToolDefinition,
     AiRequestOptions
 } from './types'
 import {
     AI_CONNECTION_TEST_TIMEOUT_MS,
     defaultAiFetch,
+    isAiToolsUnsupportedError,
     joinAiEndpoint,
     mapAiHttpError,
+    normalizeAiToolCalls,
     readAiJsonBody,
     readAiResponseText,
+    readAiToolChatContent,
     runAiRequestGuarded
 } from './types'
 import { AiProviderError } from '../errors'
@@ -101,6 +106,95 @@ function modelMatches(configured: string, candidate: string): boolean {
     return normalizedConfigured === candidate
 }
 
+/* ============================ 1.5.8 Wave 1：tool-calling ============================ */
+
+/**
+ * 工具调用 arguments（JSON 字符串）→ Ollama 期望的对象。
+ * 非法 JSON / 非对象回退空对象：让服务端按 schema 报参数错误，而不是让本地请求构造失败。
+ */
+function parseToolArgumentsForOllama(argumentsText: string): Record<string, unknown> {
+    const trimmed = typeof argumentsText === 'string' ? argumentsText.trim() : ''
+    if (trimmed.length === 0) {
+        return {}
+    }
+    try {
+        const parsed: unknown = JSON.parse(trimmed)
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return parsed as Record<string, unknown>
+        }
+        return {}
+    } catch {
+        return {}
+    }
+}
+
+/**
+ * 把统一消息结构转换为 Ollama `/api/chat` 线上格式。
+ *
+ * - assistant + tool_calls：回填 `tool_calls`（arguments 用对象，Ollama 协议要求）；
+ * - tool 结果：`{ role: 'tool', content, tool_name? }`；
+ * - 其余角色原样透传。
+ */
+function toOllamaWireMessages(messages: AiChatMessage[]): Array<Record<string, unknown>> {
+    return messages.map((message) => {
+        if (
+            message.role === 'assistant' &&
+            Array.isArray(message.toolCalls) &&
+            message.toolCalls.length > 0
+        ) {
+            return {
+                role: 'assistant',
+                content: message.content,
+                tool_calls: message.toolCalls.map((call) => ({
+                    function: {
+                        name: call.name,
+                        arguments: parseToolArgumentsForOllama(call.arguments)
+                    }
+                }))
+            }
+        }
+        if (message.role === 'tool') {
+            const wire: Record<string, unknown> = { role: 'tool', content: message.content }
+            if (typeof message.toolName === 'string' && message.toolName.length > 0) {
+                wire.tool_name = message.toolName
+            }
+            return wire
+        }
+        return { role: message.role, content: message.content }
+    })
+}
+
+/**
+ * 解析 Ollama `/api/chat` 的 tool-calling 响应：
+ * 返回文本 + 归一化 tool_calls（`message.tool_calls[].function.{name,arguments}`）。
+ */
+function readOllamaToolChatResult(payload: unknown): {
+    content: string
+    toolCalls: AiToolCall[]
+} {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new AiProviderError('AI_INVALID_RESPONSE', 'Ollama 响应结构非法（期望 JSON 对象）')
+    }
+    const record = payload as Record<string, unknown>
+    if (record.error !== undefined) {
+        throw new AiProviderError(
+            'AI_HTTP_ERROR',
+            `${SERVICE_NAME} 返回错误：${String(record.error).slice(0, 200)}`
+        )
+    }
+    const message = record.message
+    if (!message || typeof message !== 'object' || Array.isArray(message)) {
+        throw new AiProviderError('AI_INVALID_RESPONSE', 'Ollama 响应缺少 message 字段')
+    }
+    const messageRecord = message as Record<string, unknown>
+    const content = readAiToolChatContent(messageRecord.content)
+    const toolCalls = normalizeAiToolCalls(messageRecord.tool_calls)
+    if (toolCalls.length === 0 && content.length === 0) {
+        throw new AiProviderError('AI_EMPTY_RESPONSE', 'Ollama 返回了空内容，请稍后重试')
+    }
+    return { content, toolCalls }
+}
+
 /**
  * 创建本地 Ollama Provider。
  *
@@ -138,6 +232,55 @@ export function createOllamaProvider(options: OllamaProviderOptions): AiProvider
             }
             const body = await readAiJsonBody(response)
             return { content: readOllamaChatContent(body), model: options.model }
+        },
+
+        /**
+         * 带工具的非流式对话（1.5.8 Wave 1）。
+         *
+         * 请求体：`{ model, messages, stream: false, tools: [{ type:'function', function:{ name, description, parameters } }] }`；
+         * 响应：`message.content`（可能为空）+ `message.tool_calls`（归一化为统一结构）。
+         * 服务不支持 tools（HTTP 400 且响应提示 tool/function 相关错误）→
+         * `AiProviderError('AI_TOOLS_UNSUPPORTED')`，IPC 层返回 supportsTools=false 供降级。
+         */
+        async chatWithTools(
+            messages: AiChatMessage[],
+            tools: readonly AiProviderToolDefinition[],
+            requestOptions: AiRequestOptions = {}
+        ): Promise<AiProviderChatWithToolsResult> {
+            const payload = JSON.stringify({
+                model: options.model,
+                messages: toOllamaWireMessages(messages),
+                stream: false,
+                tools: tools.map((tool) => ({
+                    type: 'function',
+                    function: {
+                        name: tool.name,
+                        description: tool.description,
+                        parameters: tool.parameters
+                    }
+                }))
+            })
+            const response = await runAiRequestGuarded(SERVICE_NAME, requestOptions, (signal) =>
+                fetchImpl(chatUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: payload,
+                    signal,
+                    redirect: 'error'
+                })
+            )
+            if (!response.ok) {
+                const bodyText = await readAiResponseText(response).catch(() => '')
+                if (isAiToolsUnsupportedError(response.status, bodyText)) {
+                    throw new AiProviderError(
+                        'AI_TOOLS_UNSUPPORTED',
+                        `${SERVICE_NAME} 当前模型不支持工具调用（tool calling）：请在「设置 → AI 助手」改用支持 tools 的模型，或继续使用普通对话`
+                    )
+                }
+                throw mapAiHttpError(SERVICE_NAME, response, bodyText)
+            }
+            const parsed = readOllamaToolChatResult(await readAiJsonBody(response))
+            return { content: parsed.content, toolCalls: parsed.toolCalls, model: options.model }
         },
 
         async testConnection(requestOptions: AiRequestOptions = {}): Promise<AiProviderTestResult> {

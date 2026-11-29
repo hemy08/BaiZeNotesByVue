@@ -9,7 +9,7 @@
  * `src/preload/allowed-channels.generated.ts` 与 `src/preload/index.ts` 的生成标记块）。
  *
  * ## 本测试的双向核对
- * 1. 生成产物 ↔ shared 契约：`IpcRequests` 99 / `IpcEvents` 30 / `IpcPreloadApiRequests` 6；
+ * 1. 生成产物 ↔ shared 契约：`IpcRequests` 101 / `IpcEvents` 30 / `IpcPreloadApiRequests` 6；
  * 2. 入口镜像 ↔ 生成模块：`index.ts` 两个生成块必须与生成模块完全一致（防两处产物漂移）；
  * 3. 生成器 `--check`：契约已改但产物未重新生成 → 失败（杜绝「漏登记即静默丢弃」）；
  * 4. 对话框白名单 ↔ `src/main/dialogs` 实际调用点（结构优化第 2 批 2.1 后为 0 + 0，双向）；
@@ -248,10 +248,10 @@ const DIALOG_USAGE = collectDialogUsage()
 const PRELOAD_API_USAGE = collectPreloadApiUsage()
 
 describe('preload 白名单：生成产物 ↔ shared 契约', () => {
-    it('主窗口 send/invoke 白名单应与 IpcRequests 契约完全一致（99，双向）', () => {
+    it('主窗口 send/invoke 白名单应与 IpcRequests 契约完全一致（101，双向）', () => {
         const generated = new Set(RENDERER_SEND_CHANNELS)
-        expect(generated.size).toBe(99)
-        expect(CONTRACT_REQUEST_KEYS.size).toBe(99)
+        expect(generated.size).toBe(101)
+        expect(CONTRACT_REQUEST_KEYS.size).toBe(101)
         expect(diff(generated, CONTRACT_REQUEST_KEYS)).toEqual([])
     })
 
@@ -294,8 +294,8 @@ describe('preload 白名单：生成产物 ↔ shared 契约', () => {
 })
 
 describe('preload 白名单：入口镜像 ↔ 生成产物（防两处产物漂移）', () => {
-    it('index.ts 两个生成块应可解析且与生成模块双向一致（99 / 30）', () => {
-        expect(INDEX_SEND_WHITELIST.size).toBe(99)
+    it('index.ts 两个生成块应可解析且与生成模块双向一致（101 / 30）', () => {
+        expect(INDEX_SEND_WHITELIST.size).toBe(101)
         expect(INDEX_RECEIVE_WHITELIST.size).toBe(30)
         expect(diff(INDEX_SEND_WHITELIST, new Set(RENDERER_SEND_CHANNELS))).toEqual([])
         expect(diff(INDEX_RECEIVE_WHITELIST, new Set(RENDERER_RECEIVE_CHANNELS))).toEqual([])

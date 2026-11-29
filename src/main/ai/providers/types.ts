@@ -19,8 +19,9 @@
  * - 网络层异常（连接被拒/DNS/证书）→ AI_NETWORK_ERROR；
  * - 错误消息只包含「服务名 + 状态码」，不含请求 URL 查询串/Authorization/消息正文。
  */
-import type { AiChatMessage } from '../../../shared/types/ai'
+import type { AiChatMessage, AiToolCall } from '../../../shared/types/ai'
 import { AI_REQUEST_TIMEOUT_MS, AI_TEST_TIMEOUT_MS } from '../../../shared/constants/ai'
+import { AI_AGENT_MAX_TOOL_CALLS_PER_STEP } from '../../../shared/constants/ai-tools'
 import { AiProviderError, sanitizeErrorMessage } from '../errors'
 
 /** 单次响应体最大字节数（防止异常服务返回超大内容占满内存） */
@@ -78,12 +79,57 @@ export interface AiProviderTestResult {
     modelChecked?: boolean
 }
 
+/* ============================================================================
+ * 1.5.8 Wave 1：tool-calling（AI.CHAT_WITH_TOOLS）
+ * ========================================================================== */
+
+/**
+ * 模型工具描述（Provider 层最小结构）。
+ *
+ * 由 IPC 层按共享注册表 `AI_READ_TOOLS` 构造（name/description JSON Schema），
+ * Provider 只负责转换成各服务协议格式（Ollama / OpenAI 兼容均为 `{ type, function }`）。
+ */
+export interface AiProviderToolDefinition {
+    /** function name（= 共享注册表工具 id） */
+    name: string
+    /** 模型可读描述 */
+    description: string
+    /** JSON Schema object（属性类型/required/maxLength） */
+    parameters: {
+        type: 'object'
+        properties: Record<string, { type: string; description?: string; maxLength?: number }>
+        required: string[]
+    }
+}
+
+/** Provider 工具调用返回（归一化后；arguments 恒为 JSON 字符串） */
+export interface AiProviderChatWithToolsResult {
+    /** 助手文本回复（模型返回工具调用时可能为空串） */
+    content: string
+    /** 本次实际使用的模型名 */
+    model: string
+    /** 模型请求的工具调用（已归一化；空数组 = 本轮无工具调用） */
+    toolCalls: AiToolCall[]
+}
+
 /** AI Provider 统一接口（本地 Ollama / LM Studio，远程 OpenAI 兼容） */
 export interface AiProvider {
     /** Provider 标识（诊断/日志用，如 `ollama` / `openai-compatible`） */
     readonly id: string
     /** 非流式对话：返回助手回复正文 */
     chat: (messages: AiChatMessage[], options?: AiRequestOptions) => Promise<AiProviderChatResult>
+    /**
+     * 带工具的非流式对话（1.5.8 Wave 1）：返回文本 + 归一化 tool_calls。
+     *
+     * 可选方法：保留为可选以兼容既有单测替身（接口实现方应提供；IPC 层在缺失时返回
+     * `supportsTools=false` 结构化失败，渲染层降级普通对话）。
+     * 服务不支持 tools 时抛 `AiProviderError('AI_TOOLS_UNSUPPORTED')`。
+     */
+    chatWithTools?: (
+        messages: AiChatMessage[],
+        tools: readonly AiProviderToolDefinition[],
+        options?: AiRequestOptions
+    ) => Promise<AiProviderChatWithToolsResult>
     /**
      * 连接测试：验证基址可达 + 模型已安装/已加载（失败抛 AiProviderError）。
      *
@@ -267,3 +313,114 @@ export async function runAiRequestGuarded<T>(
 
 /** 连接测试默认超时 */
 export const AI_CONNECTION_TEST_TIMEOUT_MS = AI_TEST_TIMEOUT_MS
+
+/* ============================================================================
+ * 1.5.8 Wave 1：tool-calling 归一化工具（Ollama / OpenAI 兼容共用）
+ * ========================================================================== */
+
+/**
+ * 判断「服务不支持 tool-calling」的错误响应。
+ *
+ * 判定口径（保守，避免把无关 400 误判为不支持导致降级）：
+ * - 响应体同时出现 tools/function 与「不支持/未知/非法」类关键词；或
+ * - HTTP 400 且响应体提到 tools/function calling（模型未声明 tools 能力时多数服务如此返回）。
+ *
+ * @param status HTTP 状态码
+ * @param bodyText 响应体文本（已读取，最多用于关键词判断）
+ */
+export function isAiToolsUnsupportedError(status: number, bodyText: string): boolean {
+    const text = typeof bodyText === 'string' ? bodyText.toLowerCase() : ''
+    if (text.length === 0) {
+        return false
+    }
+    const mentionsTools =
+        text.includes('tool') || text.includes('function call') || text.includes('function_call')
+    if (!mentionsTools) {
+        return false
+    }
+    const mentionsUnsupported =
+        text.includes('not support') ||
+        text.includes('unsupported') ||
+        text.includes('does not support') ||
+        text.includes('unknown') ||
+        text.includes('invalid') ||
+        text.includes('not recognized') ||
+        text.includes('unrecognized')
+    if (mentionsUnsupported) {
+        return true
+    }
+    return status === 400
+}
+
+/**
+ * 解析工具调用 arguments（模型原生可能是对象或 JSON 字符串）。
+ *
+ * 归一化口径：字符串去空白后原样保留（非法 JSON 由渲染层 Agent Loop 兜底为 {}）；
+ * 对象/数组 `JSON.stringify`；其他类型转 `{}`。结果参与后续 `JSON.parse` 的健壮性由调用方处理。
+ */
+export function normalizeToolCallArguments(raw: unknown): string {
+    if (typeof raw === 'string') {
+        return raw.trim()
+    }
+    if (raw === undefined || raw === null) {
+        return ''
+    }
+    try {
+        return JSON.stringify(raw)
+    } catch {
+        return ''
+    }
+}
+
+/**
+ * 归一化模型返回的 tool_calls 数组（双协议共用）。
+ *
+ * 兼容三种形态：
+ * 1. Ollama：`{ function: { name, arguments } }`（arguments 对象或字符串，无 id）；
+ * 2. OpenAI 兼容：`{ id, type: 'function', function: { name, arguments } }`（arguments 字符串）；
+ * 3. 混入非法项（缺 name/非对象）→ 跳过（不让畸形响应崩主进程）。
+ *
+ * @param raw 原始 tool_calls 字段
+ * @param maxCalls 最大保留条数（默认 `AI_AGENT_MAX_TOOL_CALLS_PER_STEP`；超出丢弃并截断）
+ */
+export function normalizeAiToolCalls(
+    raw: unknown,
+    maxCalls: number = AI_AGENT_MAX_TOOL_CALLS_PER_STEP
+): AiToolCall[] {
+    if (!Array.isArray(raw)) {
+        return []
+    }
+    const calls: AiToolCall[] = []
+    const limit = Math.max(1, Math.min(maxCalls, AI_AGENT_MAX_TOOL_CALLS_PER_STEP))
+    for (let index = 0; index < raw.length && calls.length < limit; index += 1) {
+        const item = raw[index]
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            continue
+        }
+        const record = item as Record<string, unknown>
+        const fn = record.function
+        if (!fn || typeof fn !== 'object' || Array.isArray(fn)) {
+            continue
+        }
+        const fnRecord = fn as Record<string, unknown>
+        const name = typeof fnRecord.name === 'string' ? fnRecord.name.trim() : ''
+        if (name.length === 0) {
+            continue
+        }
+        const rawId = typeof record.id === 'string' ? record.id.trim() : ''
+        calls.push({
+            // Ollama 不返回 id：生成稳定占位（同会话内不重复，渲染层回填时原样带回）
+            id: rawId.length > 0 ? rawId : `tool-call-${index + 1}`,
+            name,
+            arguments: normalizeToolCallArguments(fnRecord.arguments)
+        })
+    }
+    return calls
+}
+
+/**
+ * 从响应体字段中读取助手文本内容（允许为空串——工具调用轮次模型通常不返回文本）。
+ */
+export function readAiToolChatContent(raw: unknown): string {
+    return typeof raw === 'string' ? raw.trim() : ''
+}

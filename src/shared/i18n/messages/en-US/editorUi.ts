@@ -706,6 +706,100 @@ export default {
             'Failed to save the workspace mode configuration, so the workspace mode was not switched'
     },
     /**
+     * 1.5.8 Wave 1: AI assistant agent (tool registry names/descriptions, tool-call trace,
+     * loop notices). Tool metadata single source of truth:
+     * `src/shared/constants/ai-tools.ts` (tool id → `tools.<id>.name` / `.description`).
+     */
+    aiAgent: {
+        tools: {
+            common: {
+                pathDescription:
+                    'Workspace-relative path (e.g. wiki/topics/topic.md); absolute paths and .. are rejected',
+                queryDescription: 'Search keyword (1-512 characters)',
+                limitDescription: 'Maximum number of results (default 20, max 50)'
+            },
+            search_workspace: {
+                name: 'Search workspace',
+                description:
+                    'Full-text search over notes in the current workspace; returns matching files, line numbers and line previews. Read-only.'
+            },
+            read_file: {
+                name: 'Read file',
+                description:
+                    'Read a text file inside the workspace (read-only; text file extensions only).',
+                maxBytesDescription: 'Maximum bytes to read (default 65536, max 2097152)'
+            },
+            list_dir: {
+                name: 'List directory',
+                description:
+                    'List files and subdirectories under a workspace directory (defaults to the workspace root). Read-only.',
+                pathDescription: 'Workspace-relative directory (defaults to the workspace root)'
+            },
+            search_wiki: {
+                name: 'Search wiki',
+                description:
+                    'Full-text search over pages inside wiki/; returns paginated matches. Read-only.'
+            },
+            read_wiki_page: {
+                name: 'Read wiki page',
+                description:
+                    'Read one page inside wiki/ (raw Markdown plus front matter). Read-only.'
+            },
+            read_schema: {
+                name: 'Read wiki schema',
+                description:
+                    'Read schema.md at the workspace root (LLM Wiki authoring conventions). Read-only.'
+            },
+            list_tags: {
+                name: 'List tags',
+                description: 'List tags used by pages inside wiki/ with their counts. Read-only.'
+            },
+            get_backlinks: {
+                name: 'Get backlinks',
+                description:
+                    'Get incoming backlinks and outgoing links of one wiki page. Read-only.'
+            },
+            read_raw: {
+                name: 'Read raw source',
+                description:
+                    'Read a source file under raw/ (the read-only evidence layer; never writes).'
+            },
+            get_current_document: {
+                name: 'Read current document',
+                description:
+                    'Read the document currently open in the editor and the selected text (provided by this session context). Read-only.'
+            }
+        },
+        trace: {
+            title: 'Tool call trace',
+            running: 'Running…',
+            done: 'Done',
+            failed: 'Failed',
+            stopped: 'Stopped',
+            step: 'Step {step}',
+            arguments: 'Arguments',
+            result: 'Result',
+            duration: '{ms} ms',
+            empty: 'No tool calls in this conversation yet',
+            expand: 'Show details',
+            collapse: 'Hide details'
+        },
+        notice: {
+            stepLimit: 'Reached the maximum of {max} steps for one task; the task was stopped',
+            timeout: 'Task timed out ({seconds} seconds); stopped',
+            canceled: 'The task was stopped',
+            duplicate:
+                'Detected repeated calls of the same tool with identical arguments (more than {max} times); stopped',
+            fallback:
+                'The current model does not support tool calling; fell back to a normal conversation'
+        },
+        error: {
+            requestFailed: 'AI request failed. Try again later.',
+            executeFailed: 'Tool execution failed: {error}',
+            noContent: 'AI returned no content. Try again later.'
+        }
+    },
+    /**
      * 1.5.7 Terminal tool (phase B): terminal panel on the right side of the workspace, laid out
      * like the AI assistant panel. The entry lives in the workspace right sidebar (available in
      * both traditional and LLM Wiki modes); the panel width can be dragged / nudged with the
