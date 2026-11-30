@@ -27,7 +27,7 @@
  *   18 个语义颜色令牌（`--ui-*`，shared/theme-tokens 派生）；`applyUiAppearance` 把
  *   界面风格（paper/glass/workbench/hybrid）与界面密度（compact/default/spacious）写到
  *   根元素 `data-style` / `data-density` 等属性，并按主题类别解析 glass 降级材质；二者与
- *   28 套主题正交，默认 workbench + default 密度与视觉升级前观感完全一致。
+ *   31 套主题正交，默认 workbench + default 密度与视觉升级前观感完全一致。
  *
  * ## 行为保持（与收敛前逐项等价）
  * - 初始主题：欢迎页不应用主题（与收敛前一致，主界面挂载后才初始化）；

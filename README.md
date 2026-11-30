@@ -25,7 +25,7 @@
 
 ### 🎯 设计理念
 
-- **简洁优雅**：现代化的 UI 设计，28种精美主题任你选择
+- **简洁优雅**：现代化的 UI 设计，31种精美主题任你选择
 - **功能强大**：Monaco Editor + 实时预览 + 多格式支持
 - **性能优异**：大文件加载速度提升50%+，内存使用减少40%
 - **跨平台**：支持 Windows 平台
@@ -34,7 +34,7 @@
 ### ✨ 核心亮点
 
 - 🚀 **Monaco Editor**：VS Code 同款编辑器，智能补全、多光标编辑
-- 🎨 **28种主题**：精心设计的应用主题，支持实时切换
+- 🎨 **31种主题**：精心设计的应用主题，支持实时切换
 - 📝 **实时预览**：Markdown 实时渲染，支持数学公式、流程图；预览在渲染进程本地单跳完成（零主进程渲染 IPC）
 - 🌐 **国际化（i18n）**：内置简体中文 / English 双语，系统设置中实时切换，主进程与渲染层共用一套词典
 - 🔒 **安全加固**：导航边界拦截、shell 协议白名单、preload 通道白名单、CSP、DOMPurify 消毒、iframe sandbox 收窄
@@ -91,14 +91,15 @@
 
 ### 🎨 主题系统
 
-#### 应用主题（28种）
+#### 应用主题（31种）
 
-- **经典主题**：白泽紫韵、暖白温馨、清新简约
+- **经典主题**：白泽紫韵、暖白温馨、清新简约、暖沙纸感（新增）
 - **护眼主题**：护眼绿洲、护眼米黄、护眼淡蓝、护眼樱粉、护眼琥珀、护眼青瓷、护眼丁香
 - **特色主题**：薰衣草梦、珊瑚暖阳、薄荷清风、日落余晖、玫瑰花园
 - **深色主题**：深邃夜空、极简深黑
 - **自然主题**：深海蔚蓝、森林秘境
-- **白泽专属**：白泽图标、白泽文字、白泽星空、白泽神兽、白泽数据、白泽镜像（浅色/深色）
+- **白泽专属**：白泽图标、白泽文字、白泽星空、白泽神兽、白泽清晰、白泽数据（浅色/深色）、白泽镜像（浅色/深色）
+- **澄纸主题**：澄纸·浅色、澄纸·深色
 
 #### 编辑器主题（57种）
 
@@ -325,7 +326,7 @@ BaiZeNotesByVue/
 │   │   ├── index.ts                      # 主进程入口（窗口、生命周期、导航边界）
 │   │   ├── config/                       # 配置管理（11 个模块）
 │   │   │   ├── config-manager.ts         # 配置读写单真源（STORE_BACKED_CONFIGS）
-│   │   │   ├── theme-config.ts           # 应用主题配置（28 种）
+│   │   │   ├── theme-config.ts           # 应用主题配置（31 种）
 │   │   │   ├── theme-registry.ts         # Monaco 主题注册表
 │   │   │   ├── editor-setting.ts         # 编辑器设置
 │   │   │   ├── system-setting.ts         # 系统设置（含语言）
@@ -495,7 +496,7 @@ BaiZeNotesByVue/
 |   Vue 组件数   |                          96 个                           | `src/` 下 .vue 文件（components 目录 95 个 + 根组件 App.vue）                                                                                                                                                                                                |
 |  渲染层对话框  |                25 个懒加载 + 1 个关闭确认                | src/renderer/src/components/dialogs（懒加载对话框：complex 10 / help 7 / medium 3 / simple 5，另 UnsavedChangesDialog、BaseDialog 基座与面板子组件）                                                                                                         |
 |  主进程对话框  |                         2 个文件                         | src/main/dialogs（JSDOM HTML 对话框已下线，仅剩 Vue 对话框转发与在线网页窗口）                                                                                                                                                                               |
-|    应用主题    |                          28 种                           | src/main/config/theme-config.ts（编译进主进程，无资源 JSON；旧 app_themes 已删除）                                                                                                                                                                           |
+|    应用主题    |                          31 种                           | src/main/config/theme-config.ts（编译进主进程，无资源 JSON；旧 app_themes 已删除）                                                                                                                                                                           |
 |   编辑器主题   |                          57 种                           | Monaco 主题（内置 3 + 磁盘 54；themes 目录含 54 个主题 json + themelist 索引）                                                                                                                                                                               |
 |    IPC 通道    |                          116 个                          | `baize:<domain>:<name>`（149 个 / 23 组常量），唯一真源 `src/shared/ipc-channels.ts`                                                                                                                                                                         |
 | preload 白名单 |              send 113 / receive 30 / api 6               | `src/preload/allowed-channels.generated.ts`（send/invoke 113、on/once 30 通道；`window.api` 6 方法 / 3 组）                                                                                                                                                  |
@@ -533,7 +534,7 @@ BaiZeNotesByVue/
 |       preview-md-media.ts       |  768   | 预览媒体插件                     |
 |    plantuml.ts（templates）     |  737   | PlantUML 代码模板                |
 |         menu-config.ts          |  724   | 菜单树配置（12 顶层 / 319 项）   |
-|         theme-config.ts         |  707   | 应用主题配置（28 种）            |
+|         theme-config.ts         |  707   | 应用主题配置（31 种）            |
 |           security.ts           |  663   | 导航边界 / 协议白名单 / 路径守卫 |
 |         ipc-channels.ts         |  170   | IPC 通道常量唯一真源（91 / 17）  |
 

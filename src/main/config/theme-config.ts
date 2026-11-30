@@ -29,7 +29,7 @@ import type { MonacoThemeConfig } from './theme-registry'
 export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
 
 /**
- * 30 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
+ * 31 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
  *
  * 2026-11-28 对比度修复（依据 out/tmp/fix-dark-theme/theme-consistency-scan.json 实测）：
  * - 14 套浅色主题的「按钮文字（白）/按钮底（原强调色）」对比度仅 2.30~4.23:1，不足 WCAG AA。
@@ -58,6 +58,12 @@ export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
  * - 对比度门禁结果不变：30 主题 × 6 组对比度 + 30 项分组一致性仍全部通过（非阻断观察项数量不增）；
  *   防回退由 tests/unit/theme/theme-config.test.ts 新增的「30 套卡片面唯一 / 浅色组 RGB 距离 /
  *   coral 与 lavender 差异化 / baize-text 与 icon 差异化」断言守护。
+ *
+ * 2026-11-30 第 31 套主题（warm-sand / 暖沙纸感）：
+ * - 取色自 2.0 UI 高保真原型 v2 的浅色令牌（页面底 #F4F1EA、卡片面 #FFFDF8、正文 #211F1B、
+ *   次要文字 #5B564C、边框 #E5DFD2、强调 #6D5AE0、悬停 #F0ECE2、顶栏渐变 #6D5AE0→#5B48C9）；
+ * - 归入浅色组（LIGHT_THEME_TYPES 末尾）：浅色 14→15、深色 9、护眼 7，合计 31 套；
+ * - 对比度门禁同步扩展为 31 主题 × 6 组 = 186 项对比度 + 31 项分组一致性。
  */
 export const themes: Record<ThemeType, ThemeStyles> = {
     baize: {
@@ -547,6 +553,24 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonBackground: '#9B8BFF',
         buttonTextColor: '#15171C',
         hoverBackground: '#2A2545'
+    },
+    // 2026-11-30 第 31 套主题（warm-sand / 暖沙纸感）：暖沙纸感、低对比的浅色主题，
+    // 取色自 2.0 UI 高保真原型 v2 的浅色令牌；归入浅色组（浅色 15 / 深色 9 / 护眼 7）。
+    'warm-sand': {
+        name: '暖沙纸感',
+        nameKey: 'themeNames.app.warm-sand.name',
+        description: '暖沙纸感、低对比的浅色主题',
+        descKey: 'themeNames.app.warm-sand.description',
+        titleBarGradient: 'linear-gradient(135deg, #6D5AE0 0%, #5B48C9 100%)',
+        backgroundColor: '#F4F1EA',
+        cardBackground: '#FFFDF8',
+        textColor: '#211F1B',
+        secondaryTextColor: '#5B564C',
+        borderColor: '#E5DFD2',
+        accentColor: '#6D5AE0',
+        buttonBackground: '#6D5AE0',
+        buttonTextColor: '#FFFFFF',
+        hoverBackground: '#F0ECE2'
     }
 }
 
@@ -678,7 +702,7 @@ function getStore(): Store<ThemeStoreShape> {
 }
 
 /**
- * 全部应用主题（28 项，顺序即 `themes` 注册表定义顺序）。
+ * 全部应用主题（31 项，顺序即 `themes` 注册表定义顺序）。
  * 第 2 批：返回类型改用 shared 的 `ThemeListResult`（= ThemeListItem[]），
  * 与 IPC.THEME.GET_ALL_THEMES 的响应契约同一真源。
  */

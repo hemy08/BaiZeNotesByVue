@@ -1,6 +1,6 @@
 /**
  * Theme names and descriptions (en)
- * CMP-30 wrap-up: app themes (28) and Monaco editor themes share these keys;
+ * CMP-30 wrap-up: app themes (31) and Monaco editor themes share these keys;
  * the original Chinese fields remain in theme data as a fallback only.
  * Key layout:
  * - themeNames.app.<themeId>.name / themeNames.app.<themeId>.description
@@ -128,6 +128,10 @@ export default {
         'chengzhi-dark': {
             name: 'Chengzhi Dark',
             description: 'Low-contrast, hairline, three-layer Chengzhi dark'
+        },
+        'warm-sand': {
+            name: 'Warm Sand Paper',
+            description: 'Warm sand paper-like light theme'
         }
     },
     monaco: {

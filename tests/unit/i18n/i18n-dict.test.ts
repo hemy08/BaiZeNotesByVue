@@ -138,9 +138,9 @@ describe('CMP-30 词典质量门禁', () => {
         }
         expect(diffs).toEqual([])
 
-        // P1 收尾：应用主题 30 个 × name/description + Monaco 3 个 × 2 + 动态描述模板 = 67 个叶子键
+        // P1 收尾：应用主题 31 个 × name/description + Monaco 3 个 × 2 + 动态描述模板 = 69 个叶子键
         const themeNameKeys = [...zhMap.keys()].filter((key) => key.startsWith('themeNames.'))
-        expect(themeNameKeys).toHaveLength(67)
+        expect(themeNameKeys).toHaveLength(69)
         expect(enMap.size).toBe(zhMap.size)
     })
 
@@ -275,15 +275,15 @@ describe('CMP-30 词典质量门禁', () => {
         const configSource = readFileSync(THEME_CONFIG_FILE, 'utf-8')
         const registrySource = readFileSync(THEME_REGISTRY_FILE, 'utf-8')
 
-        // 应用主题：28 个 nameKey + 28 个 descKey，且名称/描述成对
+        // 应用主题：31 个 nameKey + 31 个 descKey，且名称/描述成对
         const appNameKeys = [
             ...configSource.matchAll(/nameKey: '(themeNames\.app\.[A-Za-z0-9_-]+\.name)'/g)
         ].map((match) => match[1])
         const appDescKeys = [
             ...configSource.matchAll(/descKey: '(themeNames\.app\.[A-Za-z0-9_-]+\.description)'/g)
         ].map((match) => match[1])
-        expect(appNameKeys).toHaveLength(30)
-        expect(appDescKeys).toHaveLength(30)
+        expect(appNameKeys).toHaveLength(31)
+        expect(appDescKeys).toHaveLength(31)
         expect(appDescKeys.map((key) => key.replace(/\.description$/, '.name'))).toEqual(
             appNameKeys
         )
@@ -300,7 +300,7 @@ describe('CMP-30 词典质量门禁', () => {
         expect(monacoKeys).toContain('themeNames.monaco.dynamicDescription')
 
         const dataKeys = [...appNameKeys, ...appDescKeys, ...monacoKeys]
-        expect(new Set(dataKeys).size).toBe(67)
+        expect(new Set(dataKeys).size).toBe(69)
         expect(dataKeys.filter((key) => !zhMap.has(key))).toEqual([])
         expect(dataKeys.filter((key) => !enMap.has(key))).toEqual([])
 
@@ -310,7 +310,7 @@ describe('CMP-30 词典质量门禁', () => {
                 /^ {4}(?:'([\w-]+)'|([\w-]+)): \{\r?\n {8}name: '([^']*)',\r?\n {8}nameKey: 'themeNames\.app\.([\w-]+)\.name',\r?\n {8}description: '([^']*)',\r?\n {8}descKey: 'themeNames\.app\.([\w-]+)\.description',/gm
             )
         ]
-        expect(configBlocks).toHaveLength(30)
+        expect(configBlocks).toHaveLength(31)
         const zhValueDiffs: string[] = []
         for (const block of configBlocks) {
             const id = block[1] ?? block[2]
