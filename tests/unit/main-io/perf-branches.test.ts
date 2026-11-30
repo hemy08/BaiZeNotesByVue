@@ -31,13 +31,13 @@ import {
     setPerfDiagnosticsEnabled,
     setupPerfDiagnostics,
     withPerfQueryParam
-} from '../../../src/main/utils/perf'
+} from '../../../src/main/utils/app/perf'
 import {
     PERF_CONSOLE_PREFIX,
     PERF_MARK,
     PERF_SEGMENT_MEASURE
-} from '../../../src/shared/constants/perf'
-import type { PerfProcessReport } from '../../../src/main/utils/perf'
+} from '../../../src/shared/constants/app/perf'
+import type { PerfProcessReport } from '../../../src/main/utils/app/perf'
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'baize-perf5-test-'))
 

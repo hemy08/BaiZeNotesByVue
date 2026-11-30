@@ -77,17 +77,17 @@ vi.mock('../../../src/main/utils/error-report', () => ({
     notifyIpcAsyncError: vi.fn()
 }))
 
-vi.mock('../../../src/main/utils/status-notify', () => ({
+vi.mock('../../../src/main/utils/ipc/status-notify', () => ({
     notifyStatus: vi.fn(),
     toUserError: (error: unknown) => String(error)
 }))
 
-vi.mock('../../../src/main/utils/security', () => ({
+vi.mock('../../../src/main/utils/security/security', () => ({
     isPathAllowed: vi.fn(() => true),
     isAllowedReadHtmlExtension: vi.fn(() => true)
 }))
 
-vi.mock('../../../src/main/utils/app-paths', () => ({
+vi.mock('../../../src/main/utils/app/app-paths', () => ({
     getAppResourcesPath: () => appPaths.resources
 }))
 
@@ -134,19 +134,19 @@ vi.mock('../../../src/main/ipc/ipc-listener-manager', () => ({
 }))
 
 // ============ 被测模块与断言目标 ============
-import { registerFileManagerIpc } from '../../../src/main/ipc/file-manager-ipc'
-import { registerFileEditorIpc } from '../../../src/main/ipc/file-editor-ipc'
-import { registerCryptoIpc } from '../../../src/main/ipc/crypto-ipc'
-import { registerSystemIpc } from '../../../src/main/ipc/system-ipc'
+import { registerFileManagerIpc } from '../../../src/main/ipc/file/file-manager-ipc'
+import { registerFileEditorIpc } from '../../../src/main/ipc/file/file-editor-ipc'
+import { registerCryptoIpc } from '../../../src/main/ipc/system/crypto-ipc'
+import { registerSystemIpc } from '../../../src/main/ipc/system/system-ipc'
 import {
     resetTrustedSenderRegistry,
     setTrustedMainWindow
-} from '../../../src/main/utils/ipc-security'
-import { appState } from '../../../src/main/utils/app-state'
+} from '../../../src/main/utils/ipc/ipc-security'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { notifyIpcAsyncError } from '../../../src/main/utils/error-report'
-import { notifyStatus } from '../../../src/main/utils/status-notify'
+import { notifyStatus } from '../../../src/main/utils/ipc/status-notify'
 import { logger } from '../../../src/main/utils/logger'
-import { isAllowedReadHtmlExtension, isPathAllowed } from '../../../src/main/utils/security'
+import { isAllowedReadHtmlExtension, isPathAllowed } from '../../../src/main/utils/security/security'
 import {
     CreateHash,
     CreateHmac,

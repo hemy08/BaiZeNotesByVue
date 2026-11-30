@@ -98,18 +98,20 @@
                     >
                         <div class="ai-api-model-head">
                             <span class="ai-api-model-name">{{ model.name }}</span>
-                            <span
+                            <UiBadge
                                 v-if="model.id === defaultModelId"
                                 class="ai-badge ai-default-badge"
+                                variant="ok"
                                 data-testid="ai-api-default-badge"
                             >
                                 {{ t('dialogRenderer.aiAssistant.defaultBadge') }}
-                            </span>
-                            <span
+                            </UiBadge>
+                            <UiBadge
                                 class="ai-badge"
                                 :class="
                                     model.apiKeyConfigured ? 'ai-key-badge' : 'ai-key-missing-badge'
                                 "
+                                :variant="model.apiKeyConfigured ? 'info' : 'warn'"
                                 data-testid="ai-api-key-badge"
                             >
                                 {{
@@ -117,7 +119,7 @@
                                         ? t('dialogRenderer.aiAssistant.keyConfiguredBadge')
                                         : t('dialogRenderer.aiAssistant.apiKeyMissingStatus')
                                 }}
-                            </span>
+                            </UiBadge>
                         </div>
 
                         <dl class="ai-api-model-meta">
@@ -244,6 +246,7 @@
 import { computed } from 'vue'
 import type { AiConfigSnapshot, AiModelConfig } from '../../../../../../shared/types/ai'
 import { t } from '../../../../common/i18n'
+import UiBadge from '../../../common/ui/display/UiBadge.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 
 interface Props {

@@ -10,7 +10,7 @@
         :visible="true"
         :title="t('dialogRenderer.untitledDraft.title')"
         :aria-describedby="messageId"
-        width="480px"
+        width-size="form"
         reset-position-on-open
         :close-on-overlay="false"
         container-class="untitled-draft-dialog"

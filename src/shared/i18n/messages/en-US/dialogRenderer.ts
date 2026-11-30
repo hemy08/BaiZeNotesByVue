@@ -246,6 +246,18 @@ const dialogRenderer = {
         preview: 'Preview:',
         previewText: 'This is a preview text.'
     },
+    plantumlEdit: {
+        title: 'Insert PlantUML Diagram',
+        type: 'Diagram type',
+        code: 'Diagram source',
+        placeholder: 'Pick a diagram type, then edit the PlantUML source here',
+        preview: 'Preview',
+        rendering: 'Rendering…',
+        previewEmpty: 'Pick a template or type code to see the preview',
+        previewUnavailable:
+            'Local PlantUML rendering is unavailable; you can still edit and insert the source',
+        previewFailed: 'PlantUML rendering failed. Check the syntax'
+    },
     mermaidEdit: {
         title: 'Mermaid diagram editor',
         definition: 'Diagram definition',
@@ -897,6 +909,8 @@ const dialogRenderer = {
     // Keep the leaf key set in sync with zh-CN/dialogRenderer.ts materialSyntax.
     materialSyntax: {
         title: 'Insert Material syntax',
+        markdownSource: 'Markdown source',
+        renderedResult: 'Rendered result',
         previewEmptyHint: 'Fill in the form above to preview the Markdown that will be inserted',
         iconNameRequired: 'Enter an icon name first (e.g. pencil, github)',
         features: {
@@ -1076,6 +1090,9 @@ const dialogRenderer = {
         title: 'Switch to LLM Wiki',
         subtitle:
             'Choose how and what to migrate. Migration writes an operation log and can be rolled back at any time.',
+        stepSettings: 'Settings',
+        stepRunning: 'Running',
+        stepDone: 'Done',
         loading: 'Scanning migratable files...',
         scanFailed: 'Failed to scan migratable files: {error}',
         noFiles: 'No migratable files were detected. You can finish the initialization directly.',

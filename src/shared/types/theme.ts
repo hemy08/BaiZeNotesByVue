@@ -21,8 +21,8 @@
  *
  * ## 28 主题与明暗分组
  * 28 项 `ThemeType` 的权威顺序/取值与 `src/main/config/theme-config.ts` 的 `themes`
- * 注册表逐项一致（`tests/unit/theme-contract.test.ts` 静态双向核对）。
- * 明暗/护眼分组清单见 `src/shared/constants/theme.ts` 的 `THEME_GROUPS`
+ * 注册表逐项一致（`tests/unit/contract/theme-contract.test.ts` 静态双向核对）。
+ * 明暗/护眼分组清单见 `src/shared/constants/ui/theme.ts` 的 `THEME_GROUPS`
  * （唯一真源：主进程主题定义不含 isDark 标志字段，分组口径以主题设置对话框 UI 分组为准）。
  */
 export interface ThemeStyles {
@@ -45,10 +45,10 @@ export interface ThemeStyles {
 }
 
 /**
- * 应用主题标识：28 套内置主题的唯一合法取值。
+ * 应用主题标识：30 套内置主题的唯一合法取值。
  *
  * 真源：`src/main/config/theme-config.ts` 的 `themes: Record<ThemeType, ThemeStyles>`
- * （28 个键，测试静态核对两集合相等）。历史配置中的非法值由主进程
+ * （30 个键，测试静态核对两集合相等）。历史配置中的非法值由主进程
  * `normalizeThemeType` 兜底回退 `DEFAULT_THEME_TYPE`（'baize'），本类型只描述合法取值。
  */
 export type ThemeType =
@@ -80,6 +80,8 @@ export type ThemeType =
     | 'baize-mirror-light'
     | 'baize-data-dark'
     | 'baize-mirror-dark'
+    | 'chengzhi'
+    | 'chengzhi-dark'
 
 /**
  * Monaco 编辑器主题标识。

@@ -60,7 +60,7 @@ import {
     resetDirectoryWatchState,
     stopDirectoryWatcher
 } from '../../../src/main/utils/file-utils/directory-tree-watch'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { logger } from '../../../src/main/utils/logger'
 import type { DirectoryWatchBatchHandler } from '../../../src/main/utils/file-utils/directory-tree-watch'
 

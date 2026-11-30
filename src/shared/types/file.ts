@@ -70,7 +70,7 @@ export interface FileProperties {
 // 「文件 → 最近文件 / 最近文件夹」菜单（RECENT_LIST / OPEN_RECENT 通道负载）
 //
 // 真源说明：最近文件存于 file-state-store（recentFiles），最近文件夹存于
-// recent-folders 裸 JSON 配置；两个列表各自最多 20 项（与 shared/constants/recent-files
+// recent-folders 裸 JSON 配置；两个列表各自最多 20 项（与 shared/constants/files/recent-files
 // 的钳制上限一致，菜单侧再兜底 slice(0, 20)）。渲染层只拿路径字符串，点击后经
 // OPEN_RECENT 由主进程重新做白名单校验（不在当前最近列表中的路径一律拒绝）。
 // ---------------------------------------------------------------------------------------------

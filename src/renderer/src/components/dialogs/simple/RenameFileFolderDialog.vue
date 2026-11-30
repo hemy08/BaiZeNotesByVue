@@ -12,7 +12,7 @@
     <BaseDialog
         :visible="visible"
         :title="t('dialogMain.rename.title')"
-        width="500px"
+        width-size="form"
         reset-position-on-open
         @close="handleCancel"
     >

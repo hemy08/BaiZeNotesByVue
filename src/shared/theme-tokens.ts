@@ -30,12 +30,12 @@
  * ## 分组判定
  * `buildSemanticTokens(theme, group)` 的 group 由调用方给出；真源工具函数
  * `resolveSemanticThemeGroup(themeType, theme)` 以「护眼组优先、其次按背景亮度、最后按
- * `isDarkThemeType` 兜底」的顺序判定，用于修正 `shared/constants/theme.ts` 已记录的三处
+ * `isDarkThemeType` 兜底」的顺序判定，用于修正 `shared/constants/ui/theme.ts` 已记录的三处
  * 历史归属偏差（`baize-text` / `baize-starry` 实为深色底、`forest` 实为浅色底）。
  */
 import type { ThemeStyles } from './types/theme'
-import { isDarkThemeType, isEyecareThemeType } from './constants/theme'
-import type { ThemeGroupId } from './constants/theme'
+import { isDarkThemeType, isEyecareThemeType } from './constants/ui/theme'
+import type { ThemeGroupId } from './constants/ui/theme'
 
 /** 语义令牌的 CSS 变量前缀（渲染层写入根元素；与既有 `--theme-*` 20 变量并存，不改旧机制） */
 export const SEMANTIC_TOKEN_CSS_PREFIX = '--ui-'
@@ -444,7 +444,7 @@ export function isDarkColor(value: unknown): boolean {
     return luminance !== null && luminance < 0.4
 }
 
-/** 语义令牌分组（浅色 / 深色 / 护眼，真源是 shared/constants/theme.ts 的三组清单） */
+/** 语义令牌分组（浅色 / 深色 / 护眼，真源是 shared/constants/ui/theme.ts 的三组清单） */
 export type SemanticThemeGroup = ThemeGroupId
 
 /**
@@ -455,7 +455,7 @@ export type SemanticThemeGroup = ThemeGroupId
  *
  * 为什么按「表面」而不是页面底色：18 个语义令牌里状态色/文字色主要绘制在卡片/工具窗面上
  * （`surface` = cardBackground），按表面亮度选语义色才能保证实际对比度；且
- * `shared/constants/theme.ts` 已记录三处历史归属与真实配色相反（`baize-text` /
+ * `shared/constants/ui/theme.ts` 已记录三处历史归属与真实配色相反（`baize-text` /
  * `baize-starry` 实为深色底、`forest` 实为浅色底），亮度判定可自动修正。
  * 主题分组口径本身不变（THEME_GROUPS 仍用于主题设置对话框与标题栏 logo）。
  */

@@ -27,13 +27,13 @@ import {
     OpenSelectFile,
     ReloadDirFromDisk
 } from './file-operations'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 import { logger } from '../logger'
 import { IPC } from '../../../shared/ipc-channels'
 import { tMain } from '../i18n'
 // P1-AS-1：导入/另存导入文件均涉及文件读写，路径必须位于受信范围；
 // 系统对话框返回的路径在返回后登记为受信来源
-import { isPathAllowed, registerTrustedPath } from '../security'
+import { isPathAllowed, registerTrustedPath } from '../security/security'
 // 1.5.7 LLM Wiki L1（T1.3）：导入写盘同样受 raw/ 只读守卫约束
 import { ensureWorkspaceWritable } from './shared'
 // P2-2：Word 重计算改由 worker 线程执行；基础设施不可用时降级为进程内转换

@@ -8,7 +8,7 @@ import * as fs from 'node:fs'
 // 第 4 批 P3 清理：资源目录解析统一收敛到 app-paths.getAppResourcesPath()
 //（判据由 electron-toolkit 的 is.dev 改为 app.isPackaged，二者在 Electron 运行时等价：
 //  is.dev 的定义就是 !app.isPackaged；开发环境=项目根目录 resources，打包后=process.resourcesPath）
-import { getAppResourcesPath } from '../utils/app-paths'
+import { getAppResourcesPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
 // 第 2 批契约重构：Monaco 主题领域类型已收敛到 src/shared/types/theme.ts（唯一真源），
 // 此处 import type 并 re-export，保持既有 `import type { MonacoThemeConfig, MonacoThemeData }

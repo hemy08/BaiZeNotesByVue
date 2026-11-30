@@ -62,7 +62,7 @@ import { t } from '../../../common/i18n'
 import { copyTextToClipboard } from '../../../common/clipboard'
 // alert 应用内化：超限/空输入 → warning，读取/解码失败 → error（统一走 MessageDialog）
 import { showAppError, showAppWarning } from '../../../common/app-message'
-import { MAX_IMAGE_BASE64_SIZE } from '../../../../../shared/constants/limits'
+import { MAX_IMAGE_BASE64_SIZE } from '../../../../../shared/constants/files/limits'
 import { base64ToBytes, bytesToBase64 } from './image-base64-lib'
 
 const props = defineProps({

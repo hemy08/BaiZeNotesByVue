@@ -714,7 +714,7 @@ export default {
     /**
      * 1.5.8 Wave 1: AI assistant agent (tool registry names/descriptions, tool-call trace,
      * loop notices). Tool metadata single source of truth:
-     * `src/shared/constants/ai-tools.ts` (tool id → `tools.<id>.name` / `.description`).
+     * `src/shared/constants/ai/ai-tools.ts` (tool id → `tools.<id>.name` / `.description`).
      */
     aiAgent: {
         tools: {
@@ -1197,6 +1197,10 @@ export default {
      * currentWorkspaceLayout.viewMode, kept in sync with the View menu F9/F10/F11); the title
      * shows the current view and the click target.
      */
+    workspaceModeSwitch: {
+        traditional: 'Traditional Workspace',
+        llmWiki: 'LLM Wiki'
+    },
     viewModeToggle: {
         title: '{current}. Click to {next}.',
         currentEdit: 'Current: editor only',
@@ -1240,7 +1244,7 @@ export default {
         retry: 'Retry'
     },
     /**
-     * 1.5.7 migration batch M2: batch compile dialog (components/llm-wiki/BatchCompileDialog.vue).
+     * 1.5.7 migration batch M2: batch compile dialog (components/llm-wiki/batch/BatchCompileDialog.vue).
      * Covers the pre-start summary, remote-model privacy prompt, incremental mode, progress and
      * queue controls, per-batch diff approval, manual-edit conflicts (skip / overwrite / review),
      * and the completion summary with single-item retry.
@@ -1479,7 +1483,7 @@ export default {
      * 1.5.8 Wave 4a: AI native editing (REQ-AI-EDIT-01/02/03).
      *
      * The single source of truth for the 30 action metadata entries lives in
-     * `src/shared/constants/ai-edit-actions.ts`; this dictionary only provides copy
+     * `src/shared/constants/ai/ai-edit-actions.ts`; this dictionary only provides copy
      * for `categories.*` and `actions.<id>.name/description` keys resolved from it.
      */
     aiEdit: {

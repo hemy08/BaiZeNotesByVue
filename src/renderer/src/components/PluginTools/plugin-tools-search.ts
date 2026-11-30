@@ -6,7 +6,7 @@
  * 设计约束（与开发规范对齐）：
  * - PLUGIN-08：算法/数据逻辑抽成本目录 `*-lib` 风格的纯函数模块，不依赖 Vue/DOM/localStorage，
  *   组件（PluginTools.vue）只做接线；存储通过 `PluginToolsStorageLike` 显式注入，测试用内存替身。
- * - PLUGIN-01/03：工具清单唯一真源仍是 shared/constants/plugin-tools-manifest.ts，
+ * - PLUGIN-01/03：工具清单唯一真源仍是 shared/constants/app/plugin-tools-manifest.ts，
  *   本文件只从 manifest 派生「检索元数据」（名称 i18n key / 分类路径 / 额外关键词 / 图标），
  *   不复制 38 项 id 清单；新增工具只要改 manifest 即自动进入搜索（关键词缺失时按 id 兜底）。
  * - I18N-07/08：名称与分类只存 i18n key，翻译在渲染期经 `translate` 注入解析，不缓存翻译结果。
@@ -19,8 +19,8 @@ import {
     PLUGIN_TOOL_MENU,
     getPluginToolGroupLabelKey,
     getPluginToolMenuAction
-} from '../../../../shared/constants/plugin-tools-manifest'
-import type { PluginToolMenuNode } from '../../../../shared/constants/plugin-tools-manifest'
+} from '../../../../shared/constants/app/plugin-tools-manifest'
+import type { PluginToolMenuNode } from '../../../../shared/constants/app/plugin-tools-manifest'
 import { PLUGIN_TOOL_ITEM_ICON_PATHS } from './plugin-tools-icons'
 
 // ==================== 存储契约（localStorage 键 / 容量上限） ====================

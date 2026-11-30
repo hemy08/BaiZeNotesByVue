@@ -7,7 +7,7 @@
  *   （缺失时返回 AI_MODEL_NOT_FOUND，提示先 `ollama pull <model>`）；
  *   **1.5.7 缺陷修复**：模型列表为空（服务可达但未安装任何模型）同样返回
  *   AI_MODEL_NOT_FOUND，不再把「HTTP 200 + 空列表」误报为连接成功；
- * - 默认基址 `http://127.0.0.1:11434`（shared/constants/ai.ts 单一真源），仅本地回环；
+ * - 默认基址 `http://127.0.0.1:11434`（shared/constants/ai/ai.ts 单一真源），仅本地回环；
  * - 超时/取消/错误归一化全部复用 providers/types.ts 的守卫与映射。
  */
 import type { AiChatMessage, AiToolCall } from '../../../shared/types/ai'

@@ -8,7 +8,7 @@
  * - 以 `isSameOrWithin`（主进程 Path Guard 同款比较）复核解析后的绝对路径确实在期望根内。
  */
 import * as path from 'path'
-import { isSameOrWithin, normalizeLocalPath } from '../utils/security'
+import { isSameOrWithin, normalizeLocalPath } from '../utils/security/security'
 
 /** 单个路径段最大长度（字符） */
 const MAX_SEGMENT_LENGTH = 255

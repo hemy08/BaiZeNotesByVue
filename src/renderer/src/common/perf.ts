@@ -14,12 +14,12 @@
  * 获取 JSON 的入口（开启后）：
  * - DevTools 中执行 `window.__BAIZE_PERF__.getReportJson()`；
  * - 源码内 `import { getPerfReportJson } from '@renderer/common/perf'`；
- * - 或由 `build/perf-baseline.js` 经主进程汇总输出 `out/analysis/perf-baseline.json`。
+ * - 或由 `build/perf/perf-baseline.js` 经主进程汇总输出 `out/analysis/perf-baseline.json`。
  */
-import { PERF_CONSOLE_PREFIX, PERF_QUERY_PARAM } from '../../../shared/constants/perf'
-import type { PerfMarkName } from '../../../shared/constants/perf'
+import { PERF_CONSOLE_PREFIX, PERF_QUERY_PARAM } from '../../../shared/constants/app/perf'
+import type { PerfMarkName } from '../../../shared/constants/app/perf'
 
-export { PERF_MARK } from '../../../shared/constants/perf'
+export { PERF_MARK } from '../../../shared/constants/app/perf'
 
 /** 单条 mark（at = 相对渲染层 timeOrigin 的毫秒数） */
 export interface RendererPerfMarkRecord {

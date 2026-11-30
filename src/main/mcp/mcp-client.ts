@@ -40,7 +40,7 @@ import {
     AI_TOOL_DESCRIPTION_MAX_CHARS,
     buildMcpAgentToolId,
     parseMcpAgentToolId
-} from '../../shared/constants/ai-tools'
+} from '../../shared/constants/ai/ai-tools'
 import type { AiToolErrorCode } from '../../shared/types/ai'
 import type {
     McpClientConnectionStatus,
@@ -59,7 +59,7 @@ import type {
     McpClientTransport
 } from '../../shared/types/ipc'
 import type { AiFetchLike, AiProviderToolDefinition } from '../ai/providers/types'
-import { getConfigPath } from '../utils/app-paths'
+import { getConfigPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
 
 /* ============================================================================

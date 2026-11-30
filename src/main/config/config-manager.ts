@@ -27,17 +27,17 @@ import { app } from 'electron'
 import * as fs from 'fs-extra'
 import * as path from 'path'
 // P1-1：IPC 注册能力经注入式 provider 获取（config 不再直接依赖 ipc/ipc-listener-manager）
-import { registerIpcHandleOnce } from '../utils/ipc-registration'
+import { registerIpcHandleOnce } from '../utils/ipc/ipc-registration'
 // 2026-11-19：主题广播收敛——配置写入/备份恢复后的主题广播复用主进程唯一广播实现，
 // 载荷经 buildThemeBroadcastPayload 统一组装（shared ThemeUpdateData 契约），
 // 不再在本文件自行遍历 BrowserWindow 发送 THEME_UPDATED。
 // 2026-11-20（P1-1）：广播实现从 ipc/theme-broadcast 迁到中性层 utils/theme-broadcast，
 // config 不再静态 import ipc/**。
-import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/theme-broadcast'
+import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/ipc/theme-broadcast'
 // P1/N-05：配置读写为高风险通道（可改写自动保存/主题/编辑器/快速链接等主进程配置），
 // 仅接受主窗口发送方；拒绝时 handle 返回统一错误对象（不执行读写）。
-import { withSenderCheck } from '../utils/ipc-security'
-import { CONFIG_DIR_NAME } from '../utils/app-paths'
+import { withSenderCheck } from '../utils/ipc/ipc-security'
+import { CONFIG_DIR_NAME } from '../utils/app/app-paths'
 import { IPC } from '../../shared/ipc-channels'
 import { saveSystemSetting, getSystemSetting, buildFontCss } from './system-setting'
 // CMP-30：语言变更后刷新主进程 i18n 缓存
@@ -59,7 +59,7 @@ import {
 // 批次 B #7：跟随系统主题——useSystemTheme 开启时立即按当前系统深浅色应用一次主题
 import { applySystemThemeNow } from './system-theme'
 // 批次 B #4：关闭时最小化到托盘——minimizeToTray 开启时确保托盘已创建（单例防护在 tray.ts）
-import { ensureTrayCreated } from '../utils/tray'
+import { ensureTrayCreated } from '../utils/app/tray'
 import { getRendererQuickLinks, saveRendererQuickLinks } from './quick-link-config'
 // AS-4：配置写入白名单 + 字段级 schema 校验（fontFamily CSS 注入 / 非法主题 / 未知配置名）
 import {
@@ -71,24 +71,24 @@ import {
 import { getBackupState, handleConfigBackupCommand } from './config-backup'
 // 批次 C #8/#9：自动备份——enableAutoBackup/backupInterval 保存后同步定时器
 // （仅重启调度，不立即执行备份：首次备份发生在下一个间隔到点）
-import { syncAutoBackupTimer } from '../utils/auto-backup'
+import { syncAutoBackupTimer } from '../utils/storage/auto-backup'
 import { StartAutoSaveFileTime, StopAutoSaveFileTime } from '../utils/file-utils/auto-save'
-import { appState } from '../utils/app-state'
+import { appState } from '../utils/app/app-state'
 // CQ-10：主进程统一日志出口（本文件旧配置迁移曾用 console.log，改为 logger 才落盘/可见）
 import { logger } from '../utils/logger'
 // ARC-13：SystemSetting 已收敛到 src/shared/types/system.ts（唯一真源）
 import type { SystemSetting } from '../../shared/types'
 // 「最近文件列表数量」：存量裁剪（file-state 最近文件）与 recent-folders 写入侧截断
-import { getLastOpenedDirectory, trimRecentFiles } from '../utils/file-state-store'
-import { clampRecentFilesLimit } from '../../shared/constants/recent-files'
+import { getLastOpenedDirectory, trimRecentFiles } from '../utils/storage/file-state-store'
+import { clampRecentFilesLimit } from '../../shared/constants/files/recent-files'
 // 公共接口归位第 2 批：纯对象判定统一引用 shared/utils/validate 真源
 import { isPlainObject } from '../../shared/utils/validate'
 // 公共接口归位第 2 批：路径比较前归一化（分隔符/大小写）统一引用 shared/utils/path 真源
 import { normalizePathForCompare } from '../../shared/utils/path'
 // P1-1（工作区受信根来源收敛）：启动时由主进程持久化历史播种受信根；
 // config 层可 import utils（单向），utils 侧不反向依赖 config（架构门禁）
-import { seedApprovedWorkspaceRoots } from '../utils/workspace-approval'
-import { detectDangerousWorkspaceRoot } from '../utils/workspace-root'
+import { seedApprovedWorkspaceRoots } from '../utils/security/workspace-approval'
+import { detectDangerousWorkspaceRoot } from '../utils/security/workspace-root'
 
 // MEM-10：本模块所有注册均归属的组件 ID（进程级全局注册）
 const GLOBAL_CONFIG_IPC_COMPONENT_ID = 'global-config-ipc'

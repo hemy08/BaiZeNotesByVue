@@ -13,7 +13,7 @@
  * - `components/MenuBar/menu-actions.ts`（工具菜单 2 项，执行前检查 `featureDailyNotes`）。
  */
 import { IPC } from '../../../shared/ipc-channels'
-import type { DailyEntryKind } from '../../../shared/constants/daily-entries'
+import type { DailyEntryKind } from '../../../shared/constants/app/daily-entries'
 import type { OpenOrCreateEntryResult } from '../../../shared/types/ipc'
 import { describeActionError } from './action-feedback'
 import { t } from './i18n'

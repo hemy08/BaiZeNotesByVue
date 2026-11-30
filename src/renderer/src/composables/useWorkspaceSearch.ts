@@ -20,7 +20,7 @@ import type {
 import { EVENT_BUS } from '../common/event-bus/event-bus-events'
 import EventBus from '../common/event-bus/event-bus'
 import { logger } from '../common/logger'
-import { requestOpenFile } from '../components/Markdown/request-open-file'
+import { requestOpenFile } from '../components/Markdown/wiki/request-open-file'
 import {
     buildReplaceAllOptions,
     buildReplaceOneOptions,

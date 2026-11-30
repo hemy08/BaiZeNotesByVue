@@ -11,7 +11,7 @@ import { showErrorMessageBox } from './dialog-helpers'
 // 文案/类型，原独立实现 notifyImagePathDenied 已删除，统一复用共享 helper
 // （name 参数非法时复用 notifyInvalidFileName，状态栏文案与原实现逐字一致、日志更准确）。
 import { notifyInvalidFileName, notifyPathAccessDenied, notifyWorkspaceRawReadOnly } from './shared'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 import { tMain } from '../i18n'
 // P1-AS-1：图片落盘同样受文件路径守卫约束（活动文件目录之外一律拒绝）
 // 1.5.7 LLM Wiki L1：llm-wiki 模式下 raw/ 只读，图片写入同样受 T1.3 写入守卫约束
@@ -20,7 +20,7 @@ import {
     isPathAllowed,
     isSafeFileName,
     PathAccessDeniedError
-} from '../security'
+} from '../security/security'
 // 公共接口归位第 2 批：纯数字随机串迁移到 shared/utils/random（字符集与循环语义逐字对齐）
 import { randomDigits } from '../../../shared/utils/random'
 // 第 4 批 P3 清理：分隔符归一化复用 shared/utils/path.normalizeSlashes

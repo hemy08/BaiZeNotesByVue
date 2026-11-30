@@ -17,6 +17,7 @@
         <div class="theme-info">
             <div class="theme-name-row">
                 <div class="theme-name">
+                    <UiBadge v-if="isNew" class="theme-new-badge" variant="info">新</UiBadge>
                     {{ name }}
                 </div>
                 <!-- 1.5.6 UI 简洁化：主题描述由卡片常显改为名称旁 ⓘ（悬停/键盘聚焦/点击查看）。
@@ -56,11 +57,14 @@
 import type { CSSProperties } from 'vue'
 import { t } from '../../../../common/i18n'
 import InfoTip from '../../../common/InfoTip.vue'
+import UiBadge from '../../../common/ui/display/UiBadge.vue'
 import type { ThemeColorDot } from './model'
 
 defineProps<{
     /** 是否为当前选中主题（由父级比较主题 type 得出） */
     selected: boolean
+    /** 2.0 新增主题标记（澄纸浅/深） */
+    isNew?: boolean
     /** 卡片预览区底色 */
     previewStyle: CSSProperties
     /** 预览标题栏样式 */
@@ -198,5 +202,18 @@ const emit = defineEmits<{
 
 .color-dot:hover {
     transform: scale(1.2);
+}
+
+.theme-new-badge {
+    display: inline-block;
+    margin-right: 4px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 14px;
+    vertical-align: 1px;
 }
 </style>

@@ -53,8 +53,8 @@ const securityMocks = vi.hoisted(() => ({
 }))
 // 1.5.7 LLM Wiki L1：图片写盘新增 assertWorkspaceWritable / PathAccessDeniedError 消费，
 // mock 保留真实其余实现（traditional 模式下守卫零影响）
-vi.mock('../../../src/main/utils/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security')>()
+vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, ...securityMocks }
 })
 
@@ -68,7 +68,7 @@ import {
     InsertImagesToFile,
     SaveImageDataToFile
 } from '../../../src/main/utils/file-utils/image-operations'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 
 const PNG_BASE64 = 'data:image/png;base64,iVBORw0KGgo='
 

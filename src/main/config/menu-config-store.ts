@@ -5,7 +5,7 @@
  * - 三个**独立配置文件**（配置目录 = `getUserDataPath()/CONFIG_DIR_NAME`，即
  *   `~/.baizenotes/config`，与 quick-link-config.json 等同目录）：
  *   `online-menu-config.json` / `ai-nav-menu-config.json` / `github-menu-config.json`；
- * - 默认值真源：`src/shared/constants/default-menu-configs.ts`（与现有硬编码菜单数据
+ * - 默认值真源：`src/shared/constants/ui/default-menu-configs.ts`（与现有硬编码菜单数据
  *   逐项一致，由单测守护）。构建脚本把同一份默认值生成到安装包内
  *   `resources/config-defaults/*.json`；本模块优先读取打包默认 JSON，不可用时回退
  *   编译进主进程的 TS 常量；
@@ -45,22 +45,22 @@ import {
     DEFAULT_MENU_CONFIGS,
     DEFAULT_MENU_CONFIG_KEYS,
     MENU_CONFIG_FILE_NAMES
-} from '../../shared/constants/default-menu-configs'
+} from '../../shared/constants/ui/default-menu-configs'
 import type {
     MenuBarConfig,
     MenuBarConfigKey,
     MenuGroupConfig,
     MenuItemConfig
-} from '../../shared/constants/default-menu-configs'
+} from '../../shared/constants/ui/default-menu-configs'
 import type {
     MenuConfigGetResult,
     MenuConfigReloadResult,
     MenuConfigResetResult,
     MenuConfigSaveResult
 } from '../../shared/types/ipc'
-import { getAppResourcesPath, getConfigPath } from '../utils/app-paths'
+import { getAppResourcesPath, getConfigPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
-import { normalizeSafeExternalUrl } from '../utils/security'
+import { normalizeSafeExternalUrl } from '../utils/security/security'
 
 /* ============================================================================
  * 上限 / 校验常量（同时供批次 C 对话框即时校验与测试引用）

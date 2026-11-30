@@ -51,51 +51,63 @@
               根节点，不会移动菜单焦点或展开下拉（根处理器同时只响应 .menu-item 目标）。
         -->
         <div class="menu-bar-actions" data-menu-bar-actions @keydown.stop>
-            <!-- 编辑视图三态切换（编辑 → 预览 → 编辑+预览 → 编辑）：状态真源为
-                 workspace-layout 的 viewMode（与「视图」菜单 F9/F10/F11 共用）。 -->
-            <button
+            <!-- 编辑 / 预览 / 分屏：三个独立按钮，状态真源为 workspace-layout 的 viewMode
+                 （与「视图」菜单 F9/F10/F11 共用）。#workspace-view-mode-toggle 作为分组容器保留，
+                 兼容旧测试/自动化对 id 与 data-* 的定位。 -->
+            <div
                 id="workspace-view-mode-toggle"
-                type="button"
-                class="menu-bar-action"
+                class="menu-bar-view-modes"
+                role="group"
                 data-workspace-view-mode-toggle="true"
                 :data-view-mode="currentViewMode"
-                :title="viewModeToggleLabel"
                 :aria-label="viewModeToggleLabel"
-                @click="cycleWorkspaceViewMode"
+                @click.self="cycleWorkspaceViewMode"
             >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
+                <button
+                    v-for="mode in VIEW_MODE_OPTIONS"
+                    :id="`workspace-view-mode-${mode.value}`"
+                    :key="mode.value"
+                    type="button"
+                    class="menu-bar-action view-mode-btn"
+                    :class="{ on: currentViewMode === mode.value }"
+                    :data-view-mode="mode.value"
+                    :title="t(mode.actionKey)"
+                    :aria-label="t(mode.actionKey)"
+                    :aria-pressed="currentViewMode === mode.value"
+                    @click="setWorkspaceViewMode(mode.value)"
                 >
-                    <!-- 当前「仅编辑」→ 铅笔 -->
-                    <template v-if="currentViewMode === 'edit'">
-                        <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
-                        <path d="M13.5 6.5l4 4" />
-                    </template>
-                    <!-- 当前「仅预览」→ 眼睛 -->
-                    <template v-else-if="currentViewMode === 'preview'">
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-                        <circle cx="12" cy="12" r="3" />
-                    </template>
-                    <!-- 当前「编辑+预览」→ 分栏（左右两个窗格） -->
-                    <template v-else>
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <path d="M12 4v16" />
-                    </template>
-                </svg>
-            </button>
-            <!-- 传统 ↔ LLM Wiki 模式快速切换：传统模式显示「切换到 LLM Wiki」，
-                 LLM Wiki 模式显示「切换到传统模式」（与系统设置走同一确认/初始化/写配置链路）。 -->
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <template v-if="mode.value === 'edit'">
+                            <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+                            <path d="M13.5 6.5l4 4" />
+                        </template>
+                        <template v-else-if="mode.value === 'preview'">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </template>
+                        <template v-else>
+                            <rect x="3" y="4" width="18" height="16" rx="2" />
+                            <path d="M12 4v16" />
+                        </template>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 传统工作区 / LLM Wiki：两段式文本切换（与系统设置同一确认/初始化/写配置链路）。 -->
             <button
                 id="llm-workspace-mode-toggle"
                 type="button"
-                class="menu-bar-action"
+                class="menu-bar-mode-button"
+                :class="{ on: isLlmWikiMode }"
                 data-workspace-mode-toggle="true"
                 :data-workspace-mode="isLlmWikiMode ? 'llm-wiki' : 'traditional'"
                 :title="workspaceModeToggleLabel"
@@ -103,31 +115,15 @@
                 :aria-pressed="isLlmWikiMode"
                 @click="handleWorkspaceModeToggle"
             >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <!-- 传统模式 → 动作「切换到 LLM Wiki」（星芒）；LLM Wiki → 动作「切换到传统」（文稿） -->
-                    <path
-                        v-if="!isLlmWikiMode"
-                        d="M12 3l1.6 4.5a2 2 0 0 0 1.2 1.2L19.5 10l-4.7 1.3a2 2 0 0 0-1.2 1.2L12 17.5l-1.6-5a2 2 0 0 0-1.2-1.2L4.5 10l4.7-1.3a2 2 0 0 0 1.2-1.2L12 3z"
-                    />
-                    <template v-else>
-                        <path d="M14 3H6v18h12V7l-4-4z" />
-                        <path d="M14 3v4h4" />
-                        <path d="M9 12h6" />
-                        <path d="M9 16h6" />
-                    </template>
-                </svg>
+                {{
+                    t(
+                        isLlmWikiMode
+                            ? 'editorUi.workspaceModeSwitch.llmWiki'
+                            : 'editorUi.workspaceModeSwitch.traditional'
+                    )
+                }}
             </button>
         </div>
-
         <!-- 子菜单容器（teleport 到 body：位置跟随菜单项，层级走 --ui-z-dropdown） -->
         <teleport to="body">
             <transition name="submenu-fade">
@@ -180,7 +176,7 @@ import {
     isWorkspaceLayoutViewMode,
     updateCurrentWorkspaceViewMode,
     type WorkspaceLayoutViewMode
-} from './Markdown/workspace-layout'
+} from './Markdown/writing/workspace-layout'
 
 // ---------------------------------------------------------------------------------------------
 // 菜单数据响应式副本
@@ -230,7 +226,32 @@ function filterFeatureMenu(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
             filtered.push(item)
         }
     }
-    return filtered
+    return normalizeMenuSeparators(filtered)
+}
+
+/**
+ * 折叠连续分隔线并去掉首尾分隔线。
+ *
+ * 背景：`filterFeatureMenu` 过滤掉 featureFlag 关闭的菜单项后，原本用于分组的
+ * 两条 separator 可能相邻（例如「编辑」菜单关闭文档历史/Markdown 检查时，
+ * quickOpen 后与 frontMatter 前各有一条），渲染成两道横线。
+ */
+function normalizeMenuSeparators(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
+    const normalized: BaiZeMenuEntry[] = []
+    for (const item of items) {
+        const next = item.submenu
+            ? { ...item, submenu: normalizeMenuSeparators(item.submenu) }
+            : item
+        if (next.type === 'separator') {
+            if (normalized.length === 0) continue
+            if (normalized[normalized.length - 1].type === 'separator') continue
+        }
+        normalized.push(next)
+    }
+    while (normalized.length > 0 && normalized[normalized.length - 1].type === 'separator') {
+        normalized.pop()
+    }
+    return normalized
 }
 
 onMounted(() => {
@@ -475,6 +496,15 @@ const currentViewMode = computed<WorkspaceLayoutViewMode>(() =>
 )
 
 /** 下一个循环到的视图模式（indexOf 返回 -1 时 `(index + 1) % 3 = 0`，回落「仅编辑」） */
+const VIEW_MODE_OPTIONS: Array<{
+    value: WorkspaceLayoutViewMode
+    actionKey: string
+}> = [
+    { value: 'edit', actionKey: 'editorUi.viewModeToggle.switchToEdit' },
+    { value: 'preview', actionKey: 'editorUi.viewModeToggle.switchToPreview' },
+    { value: 'edit-preview', actionKey: 'editorUi.viewModeToggle.switchToEditPreview' }
+]
+
 const nextViewMode = computed<WorkspaceLayoutViewMode>(() => {
     const index = VIEW_MODE_CYCLE.indexOf(currentViewMode.value)
     return VIEW_MODE_CYCLE[(index + 1) % VIEW_MODE_CYCLE.length]
@@ -495,6 +525,13 @@ const viewModeToggleLabel = computed(() =>
 function cycleWorkspaceViewMode(): void {
     closeMenu()
     updateCurrentWorkspaceViewMode(nextViewMode.value)
+}
+
+/** 三个独立视图按钮：直接切到目标模式，不再循环 */
+function setWorkspaceViewMode(mode: WorkspaceLayoutViewMode): void {
+    if (mode === currentViewMode.value) return
+    closeMenu()
+    updateCurrentWorkspaceViewMode(mode)
 }
 
 /** 工作区模式快速切换按钮文案：描述点击后的目标模式 */
@@ -1088,7 +1125,7 @@ onBeforeUnmount(() => {
     height: var(--ui-row-height, 28px);
     padding: 0 var(--ui-pad, 12px);
     border: none;
-    border-radius: var(--ui-radius-sm, 2px);
+    border-radius: var(--ui-radius-md, 4px);
     background: transparent;
     appearance: none;
     color: var(--ui-text);
@@ -1150,7 +1187,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     height: 100%;
     margin-left: auto;
     padding: 0 8px;
@@ -1204,6 +1241,56 @@ onBeforeUnmount(() => {
 }
 
 /* 激活态：工作区模式按钮表示「当前处于 LLM Wiki 模式」 */
+/* 三态视图按钮组：编辑 / 预览 / 分屏 */
+.menu-bar-view-modes {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--ui-radius-md, 4px);
+    background: var(--ui-bg-sunken);
+}
+
+.menu-bar-view-modes .view-mode-btn {
+    width: 26px;
+    height: 26px;
+}
+
+.view-mode-btn.on {
+    background: var(--ui-bg-elevated);
+    color: var(--ui-accent);
+    box-shadow: var(--ui-shadow-1);
+}
+
+/* 传统工作区 / LLM Wiki 单按钮 */
+.menu-bar-mode-button {
+    height: 26px;
+    padding: 0 10px;
+    border: var(--ui-hairline-width, 1px) solid transparent;
+    border-radius: var(--ui-radius-md, 4px);
+    background: var(--ui-bg-sunken);
+    color: var(--ui-text-secondary);
+    font-size: var(--ui-font-size-sm, 12px);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.menu-bar-mode-button:hover {
+    color: var(--ui-accent);
+}
+
+.menu-bar-mode-button.on {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    font-weight: 500;
+}
+
+.menu-bar-mode-button:focus-visible {
+    outline: none;
+    box-shadow: var(--ui-focus-shadow);
+}
+
 .menu-bar-action[aria-pressed='true'] {
     color: var(--ui-accent);
     border-color: var(--ui-accent);

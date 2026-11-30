@@ -7,9 +7,9 @@
  *
  * M5（第 4 批 4.3）：订阅方统一经 composables/useEventBus 注册（自动清理）；
  * 每个事件的「谁发/谁收」见 event-bus-contract.ts，由
- * tests/unit/event-bus-contract.test.ts 静态核对。
+ * tests/unit/contract/event-bus-contract.test.ts 静态核对。
  *
- * 防回归：tests/unit/ipc-channel-constants.test.ts 会解析本文件与
+ * 防回归：tests/unit/ipc/ipc-channel-constants.test.ts 会解析本文件与
  * 渲染层 EventBus.$on/$emit/$off 调用点做交叉核对。
  */
 export const EVENT_BUS = {

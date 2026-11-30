@@ -17,7 +17,7 @@
  *   materialSyntax 等），主进程从不发送；
  * - 因此 `VueDialogName` 是渲染层完整可接收集合（= `keyof DialogState` + 消息伪名称），
  *   `MainProcessDialogName` 是主进程实际发送的子集。两者关系为「子集」而非「相等」——
- *   `tests/unit/dialog-contract.test.ts` 静态核对：
+ *   `tests/unit/contract/dialog-contract.test.ts` 静态核对：
  *     ① 主进程全部 OPEN_VUE_DIALOG 发送点的名称集合 == MainProcessDialogName；
  *     ② MainProcessDialogName ⊆ VueDialogName；
  *     ③ VueDialogName == useConfigStore 的 DialogState 键 + 消息伪名称。
@@ -64,6 +64,7 @@ export type VueDialogStateName =
     | 'editorSettings'
     | 'systemSettings'
     | 'mermaidEdit'
+    | 'plantumlEdit'
     | 'admonition'
     | 'mathText'
     | 'insertImage'

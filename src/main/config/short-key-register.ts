@@ -29,7 +29,7 @@ import { is } from '@electron-toolkit/utils'
 import { OpenDirectory, ReloadDirFromDisk, GetCurrentFileDirectory } from '../utils/file-utils'
 import { logger } from '../utils/logger'
 // P2 F-07：重启意图协调（取消退出后不遗留 app.relaunch）
-import { requestRelaunch } from '../utils/app-relaunch'
+import { requestRelaunch } from '../utils/app/app-relaunch'
 import { IPC } from '../../shared/ipc-channels'
 // 结构优化第 2 批 2.4（M1）：快捷键注册状态迁移到 AppContext（进程内唯一上下文单例）
 import { getAppContext } from '../app-context'

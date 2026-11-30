@@ -11,7 +11,7 @@
         :title="t('dialogRenderer.materialSyntax.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="900px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :footer-style="footerStyle"
@@ -92,12 +92,31 @@
                     ></option>
                 </datalist>
             </section>
-        </div>
 
-        <!-- 底部：将要插入的 markdown 实时预览（纯文本，不做 HTML 渲染） -->
-        <div class="preview-section">
-            <label class="preview-label">{{ t('dialogRenderer.common.preview') }}</label>
-            <pre class="preview" :class="{ empty: !previewMarkdown }">{{ previewText }}</pre>
+            <!-- 底部：左侧 Markdown 源码，右侧实际渲染结果 -->
+            <!-- 右侧预览：上方 Markdown 源码，下方渲染结果 -->
+            <aside class="preview-panel">
+                <div class="preview-block">
+                    <label class="preview-label">{{
+                        t('dialogRenderer.materialSyntax.markdownSource')
+                    }}</label>
+                    <pre class="preview" :class="{ empty: !previewMarkdown }">{{
+                        previewText
+                    }}</pre>
+                </div>
+                <div class="preview-block">
+                    <label class="preview-label">{{
+                        t('dialogRenderer.materialSyntax.renderedResult')
+                    }}</label>
+                    <!-- eslint-disable vue/no-v-html -->
+                    <div
+                        class="preview-rendered"
+                        :class="{ empty: !previewMarkdown }"
+                        v-html="previewHtml"
+                    ></div>
+                    <!-- eslint-enable vue/no-v-html -->
+                </div>
+            </aside>
         </div>
 
         <template #footer>
@@ -116,10 +135,12 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
-import { getMdiIconNames, loadMdiIconData } from '../../Markdown/mdi-icons-loader'
+import { getMdiIconNames, loadMdiIconData } from '../../Markdown/hemy/mdi-icons-loader'
+import { createPreviewMarkdownIt } from '../../Markdown/preview/preview-markdown-it'
+import { SanitizePreviewHtml } from '../../Markdown/preview/preview-sanitize'
 // M3（结构优化第 5 批）：功能项 id 联合类型与顺序清单由 shared 单一 manifest 提供，
-// 新增/改名扩展语法只改 shared/constants/material-syntax.ts（类型层面禁止未登记 id）。
-import type { MaterialSyntaxFeatureId } from '../../../../../shared/constants/material-syntax'
+// 新增/改名扩展语法只改 shared/constants/ui/material-syntax.ts（类型层面禁止未登记 id）。
+import type { MaterialSyntaxFeatureId } from '../../../../../shared/constants/ui/material-syntax'
 // 结构优化第 5 批 5.5：表单模型 / 15 项功能项定义 / markdown 生成纯函数抽到 ./material-syntax 目录，
 // 组件只保留模板、响应式状态与 DOM 事件绑定（生成规则见 material-syntax/generators.ts）。
 import {
@@ -263,6 +284,12 @@ function onCheckboxChange(key: MaterialFormKey, event: Event): void {
 
 const previewMarkdown = computed(() => buildMaterialSyntaxSnippet(selectedFeatureId.value, form))
 
+// 与编辑器预览同一套 markdown-it 扩展，保证 Material 语法在对话框内渲染一致
+const previewMd = createPreviewMarkdownIt()
+const previewHtml = computed(() =>
+    previewMarkdown.value ? SanitizePreviewHtml(previewMd.render(previewMarkdown.value)) : ''
+)
+
 const previewText = computed(() => {
     if (selectedFeatureId.value === 'icon' && previewMarkdown.value.length === 0) {
         return t(`${I18N_PREFIX}.iconNameRequired`)
@@ -277,12 +304,13 @@ function handleCancel(): void {
     emit('close')
 }
 
-/** 点「插入」只 emit insert（父组件插入到编辑器），不自动关闭对话框，方便连续插入 */
+/** 点「插入」先提交 Markdown，再关闭对话框（与 Mermaid/Admonition 等插入类对话框一致） */
 function handleInsert(): void {
     if (previewMarkdown.value.length === 0) {
         return
     }
     emit('insert', previewMarkdown.value)
+    emit('close')
 }
 </script>
 
@@ -421,6 +449,40 @@ function handleInsert(): void {
     margin: 0;
 }
 
+/* 双栏预览：Markdown 源码 + 渲染结果 */
+.preview-column {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.preview-rendered {
+    flex: 1;
+    min-height: 132px;
+    max-height: 220px;
+    overflow: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--theme-card-background);
+    color: var(--text-color);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.preview-rendered.empty {
+    color: var(--secondary-text-color);
+    font-style: italic;
+}
+
+.preview-rendered :deep(sup),
+.preview-rendered :deep(sub) {
+    font-size: 0.75em;
+    line-height: 0;
+}
+
 .preview-section {
     flex-shrink: 0;
     padding: 12px 20px;
@@ -456,5 +518,42 @@ function handleInsert(): void {
 .preview.empty {
     color: var(--secondary-text-color);
     font-style: italic;
+}
+
+/* 2.0：三栏工作台（导航树 / 配置 / 源码+渲染预览） */
+.feature-list {
+    width: 196px;
+}
+
+.preview-panel {
+    width: 340px;
+    flex-shrink: 0;
+    min-height: 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-left: 1px solid var(--border-color);
+    background: var(--card-bg);
+}
+
+.preview-block {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.preview-panel .preview {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+}
+
+.preview-rendered {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
 }
 </style>

@@ -11,7 +11,7 @@
  * - 用静态 import + 同步 register，而不是 dynamic import + 顶层 await：
  *   setupFiles 在测试模块 import 之前执行，静态导入即可保证「模块顶层读词典」用例可用；
  * - 渲染层运行时不得复用本文件的注册方式（会把另一语言拉回首屏闭包），
- *   首屏拆包回归由 tests/unit/i18n-lazy.test.ts 与 build/check-bundle-budget.js 守护。
+ *   首屏拆包回归由 tests/unit/i18n/i18n-lazy.test.ts 与 build/checks/check-bundle-budget.js 守护。
  */
 import { registerLocaleMessages, type Locale } from '../../../src/shared/i18n'
 import zhMessages from '../../../src/shared/i18n/messages/zh-CN'

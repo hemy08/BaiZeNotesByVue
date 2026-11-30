@@ -16,14 +16,14 @@
  * 外观相关字段保留在 SystemDialogSettings（写入 system 配置的快照字段）但不再有编辑 UI。
  */
 
-import { SYSTEM_SETTING_FALLBACK } from '../../../../../../shared/constants/system-defaults'
+import { SYSTEM_SETTING_FALLBACK } from '../../../../../../shared/constants/app/system-defaults'
 // 1.5.7 LLM Wiki L1：工作区模式真源（枚举/类型/默认值唯一来源，主进程与渲染层共用）
 import {
     DEFAULT_WORKSPACE_MODE,
     WORKSPACE_MODE_VALUES,
     normalizeWorkspaceMode,
     type WorkspaceMode
-} from '../../../../../../shared/constants/workspace-mode'
+} from '../../../../../../shared/constants/app/workspace-mode'
 import type { UiDensity, UiStyle } from '../../../../../../shared/types/system'
 
 /** 系统设置对话框的全部字段（含渲染层扩展字段，与主进程 systemSetting.json 同源持久化） */
@@ -60,20 +60,20 @@ export interface SystemDialogSettings {
     backupCount: number
     // AS-9（P3 隐私）：允许预览加载文档中的远程图片（默认 false，仅本地图片）
     allowRemoteImages: boolean
-    // 可选能力开关（A1/A3/A4/A6/A7/A10）：全部默认关闭，见 shared/constants/feature-flags.ts
+    // 可选能力开关（A1/A3/A4/A6/A7/A10）：全部默认关闭，见 shared/constants/app/feature-flags.ts
     featureTabs: boolean
     featureDocumentHistory: boolean
     featureMarkdownLint: boolean
     featureSpellcheck: boolean
     featureSmartInput: boolean
     featureOutlinePlus: boolean
-    // 1.5.2 E6：今日日记 / 快速收件箱（默认关闭，见 shared/constants/feature-flags.ts）
+    // 1.5.2 E6：今日日记 / 快速收件箱（默认关闭，见 shared/constants/app/feature-flags.ts）
     featureDailyNotes: boolean
-    // 1.5.2 E1：剪贴板剪藏（默认关闭，见 shared/constants/feature-flags.ts）
+    // 1.5.2 E1：剪贴板剪藏（默认关闭，见 shared/constants/app/feature-flags.ts）
     featureClipCapture: boolean
-    // 1.5.2 E2：PDF 标注与摘录（第 9 项，默认关闭，见 shared/constants/feature-flags.ts）
+    // 1.5.2 E2：PDF 标注与摘录（第 9 项，默认关闭，见 shared/constants/app/feature-flags.ts）
     featurePdfAnnotations: boolean
-    // 1.5.2 E3：图片 OCR（第 10 项，默认关闭，见 shared/constants/feature-flags.ts）
+    // 1.5.2 E3：图片 OCR（第 10 项，默认关闭，见 shared/constants/app/feature-flags.ts）
     featureImageOcr: boolean
     // 1.5.3：工具对话框非模态（默认开启）
     featureNonModalDialogs: boolean
@@ -126,7 +126,7 @@ export function createDefaultSystemDialogSettings(): SystemDialogSettings {
         rememberWindowSize: SYSTEM_SETTING_FALLBACK.rememberWindowSize,
         // 主进程默认 'zh-cn'（小写），本对话框下拉选项为 'zh-CN' / 'en-US'，按展示值归一化
         language: 'zh-CN',
-        // 1.5.7 LLM Wiki L1：工作区模式默认传统模式（真源 shared/constants/workspace-mode）
+        // 1.5.7 LLM Wiki L1：工作区模式默认传统模式（真源 shared/constants/app/workspace-mode）
         workspaceMode: DEFAULT_WORKSPACE_MODE,
         defaultFilePath: SYSTEM_SETTING_FALLBACK.defaultFilePath,
         autoSaveEnabled: SYSTEM_SETTING_FALLBACK.autoSaveEnabled,
@@ -207,7 +207,7 @@ export function normalizeLanguageSelection(value: unknown): string {
 }
 
 /**
- * 1.5.7 LLM Wiki L1：判断是否为合法工作区模式（枚举真源 shared/constants/workspace-mode）。
+ * 1.5.7 LLM Wiki L1：判断是否为合法工作区模式（枚举真源 shared/constants/app/workspace-mode）。
  *
  * 渲染层只做运行时守卫（损坏配置/旧版本主进程返回未知值时界面不出现非法选项）；
  * 强制校验仍由主进程 config-schema 的 system 枚举白名单承担（CFG-03/CFG-10）。

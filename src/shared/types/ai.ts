@@ -22,10 +22,10 @@
  * - AI 操作历史与回滚（1.5.8 Wave 2，D1 差异化）：`AiAgentHistoryAction` /
  *   `AiQueryAgentHistoryRequest|Result` / `AiRollbackAgentActionRequest|Result` /
  *   `AiAgentRollbackErrorCode`。
- * - 工具元数据唯一真源：`src/shared/constants/ai-tools.ts`（本文件只引用其 id 联合类型）。
+ * - 工具元数据唯一真源：`src/shared/constants/ai/ai-tools.ts`（本文件只引用其 id 联合类型）。
  *
- * 取值白名单/默认值/限额的运行时真源见 `src/shared/constants/ai.ts` 与
- * `src/shared/constants/ai-tools.ts`；本文件不引用它们的运行期实现（仅 `import type`），
+ * 取值白名单/默认值/限额的运行时真源见 `src/shared/constants/ai/ai.ts` 与
+ * `src/shared/constants/ai/ai-tools.ts`；本文件不引用它们的运行期实现（仅 `import type`），
  * 避免「类型 ↔ 常量」运行期环依赖。
  */
 
@@ -439,7 +439,7 @@ export type AiQueryRunningModelsResult = AiQueryRunningModelsSuccess | AiQueryRu
  * 2. 主进程检测表 `src/main/ai/local-agents.ts#LOCAL_AGENT_DEFINITIONS`（命令名/版本参数）；
  * 3. 渲染层卡片表 `src/renderer/src/components/dialogs/complex/system-setting/ai-assistant-mcp.ts#MCP_LOCAL_AGENTS`
  *    （显示名）。
- * 由 `tests/unit/local-agents.test.ts` 校验两侧 id/名称完全一致，防止契约漂移。
+ * 由 `tests/unit/ai/local-agents.test.ts` 校验两侧 id/名称完全一致，防止契约漂移。
  */
 export type LocalAgentId =
     | 'claude-code'
@@ -485,7 +485,7 @@ export interface LocalAgentDetection {
  * 发给模型的单个工具描述（renderer 按共享注册表 `AI_READ_TOOLS` 生成）。
  *
  * 说明：
- * - `name` 必须是 `src/shared/constants/ai-tools.ts` 注册表内的工具 id（主进程校验；
+ * - `name` 必须是 `src/shared/constants/ai/ai-tools.ts` 注册表内的工具 id（主进程校验；
  *   Wave 2 起包含只读、写（需审批）、执行（需确认）三类工具）；
  * - `parameters` 为 JSON Schema object：属性类型/描述/required 均由共享注册表派生；
  *   主进程会按注册表**重建** schema（不信任渲染层传入的结构），只使用 `name` 做选择、

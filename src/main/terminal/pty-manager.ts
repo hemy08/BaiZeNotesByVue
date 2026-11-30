@@ -8,10 +8,10 @@
  * ## 链路（IPC-17 六步）
  * 1. 常量：`IPC.TERMINAL.CREATE / WRITE / RESIZE / CLOSE / DATA / EXIT`（shared/ipc-channels.ts）；
  * 2. 契约：`Terminal*` 类型 + IpcRequests / IpcResponses / IpcEvents（shared/types/ipc.ts）；
- * 3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ * 3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  * 4. 主进程：ipc/terminal-ipc.ts（registry 编排 + withSenderCheck + payload 校验）→ 本模块；
  * 5. 渲染层（阶段 B）：右侧边栏终端面板（xterm + addon-fit），与 AI 助手面板同布局；
- * 6. 测试：tests/unit/terminal-pty-manager.test.ts / terminal-ipc.test.ts +
+ * 6. 测试：tests/unit/worker/terminal-pty-manager.test.ts / terminal-ipc.test.ts +
  *    通道命名/契约/白名单/注册门禁。
  *
  * ## 安全边界
@@ -39,7 +39,7 @@ import type {
     TerminalOperationResult,
     TerminalShell
 } from '../../shared/types/ipc'
-import { appState, sendToMainWindow } from '../utils/app-state'
+import { appState, sendToMainWindow } from '../utils/app/app-state'
 import { logger } from '../utils/logger'
 
 /** 终端会话数上限（主进程硬限制；超出时拒绝创建并提示先关闭其他终端） */

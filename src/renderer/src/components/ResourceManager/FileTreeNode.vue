@@ -64,17 +64,17 @@ import { computed, PropType } from 'vue'
 import { FileSysItem, getFileMgrSvg, handleContextMenu } from './resource-manager'
 import EventBus from '../../common/event-bus/event-bus'
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
-import { requestOpenFile } from '../Markdown/request-open-file'
+import { requestOpenFile } from '../Markdown/wiki/request-open-file'
 import {
     MARKDOWN_EXTENSIONS,
     TREE_SUPPORTED_EXTENSIONS
-} from '../../../../shared/constants/file-extensions'
+} from '../../../../shared/constants/files/file-extensions'
 // 第 2 批契约重构（文件树传输契约）：构造的打开请求载荷统一引用 shared FileProperties
 // （原依赖 src/main/global-types.d.ts 的全局兼容别名，现改为显式 import type）
 import type { FileProperties } from '../../../../shared/types'
 
 /**
- * 文件点击路由使用的扩展名（迁移：清单真源改为 `shared/constants/file-extensions`）。
+ * 文件点击路由使用的扩展名（迁移：清单真源改为 `shared/constants/files/file-extensions`）。
  *
  * `.md` 取共享 Markdown 主扩展名；`.html` / `.pdf` 是共享目录树展示白名单
  * `TREE_SUPPORTED_EXTENSIONS` 的成员（shared 未提供独立常量，故由该清单派生；

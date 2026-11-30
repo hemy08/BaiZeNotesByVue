@@ -15,7 +15,7 @@
         :title="t('dialogRenderer.editorSetting.title')"
         title-bar-variant="large"
         close-button-variant="rounded"
-        width="900px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"
@@ -23,19 +23,12 @@
         :footer-style="footerStyle"
         @close="handleClose"
     >
-        <div class="main-container">
-            <div class="sidebar">
-                <div
-                    v-for="item in sidebarItems"
-                    :key="item.id"
-                    :class="['sidebar-item', { active: activePanel === item.id }]"
-                    @click="activePanel = item.id"
-                >
-                    <span class="sidebar-icon">{{ item.icon }}</span>
-                    <span class="sidebar-name">{{ t(item.nameKey) }}</span>
-                </div>
-            </div>
-
+        <UiSettingsShell
+            v-model="activePanel"
+            :items="sidebarUiItems"
+            nav-item-class="sidebar-item"
+            class="main-container"
+        >
             <div class="content-area">
                 <BasicPanel
                     v-show="activePanel === 'basic'"
@@ -59,7 +52,7 @@
                     @update="updateSettings"
                 />
             </div>
-        </div>
+        </UiSettingsShell>
 
         <template #footer>
             <button class="dialog-btn dialog-btn--secondary btn btn-cancel" @click="handleCancel">
@@ -86,10 +79,11 @@
  * 共享草稿 / 打开时加载 / 应用写配置 / 取消恢复统一由
  * `./editor-setting/useEditorSettingForm` 承担；4 个页签各自只读 props + emit 字段补丁。
  */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
+import UiSettingsShell from '../../common/ui/layout/UiSettingsShell.vue'
 // 1.5.7 设置菜单分类重组（方案 B）：编辑器主题入口跳转「外观与主题」对话框
 // （复用菜单动作同款调用链 configStore.showDialog('themeSettings')，不新增 IPC 通道）
 import { getConfigStore } from '../../../common/useConfigStore'
@@ -142,6 +136,9 @@ const footerStyle: CSSProperties = { padding: '15px 24px', gap: '12px', flexShri
 const activePanel = ref<EditorSettingPanelId>('basic')
 /** 左侧页签（纯数据由 ./editor-setting/model.ts 提供） */
 const sidebarItems = EDITOR_SETTING_SIDEBAR_ITEMS
+const sidebarUiItems = computed(() =>
+    sidebarItems.map((item) => ({ value: item.id, label: `${item.icon}${t(item.nameKey)}` }))
+)
 
 /** 共享草稿状态 / 加载 / 保存 / 取消（4 页签共用唯一一份草稿） */
 const { settings, loadSettings, saveSettings, resetSettings } = useEditorSettingForm()

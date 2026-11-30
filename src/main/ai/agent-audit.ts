@@ -19,7 +19,7 @@
  */
 import { promises as fs } from 'fs'
 import * as path from 'path'
-import { getUserDataPath } from '../utils/app-paths'
+import { getUserDataPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
 
 /** 审计条目（JSONL 单行；字段只增不改，供 Wave 2「AI 操作历史」面板消费） */

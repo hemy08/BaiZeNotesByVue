@@ -139,7 +139,7 @@
  *   `contentDocument` 建立索引，用纯 DOM 操作滚动标题与插入 mark，不向 iframe 注入脚本、
  *   不新增 CSP 例外、不新增 IPC；
  * - 地址来自当前入口页同源的 public 资源，不读取用户任意文件、不走 file://；
- * - 指南 HTML 生成链与内容真源（build/generate-help-docs.js、docs/help/usage-guide.md）由
+ * - 指南 HTML 生成链与内容真源（build/generate/generate-help-docs.js、docs/help/usage-guide.md）由
  *   生成脚本维护，本组件只读渲染，不修改真源。
  *
  * ## 为什么 iframe 内搜索不生效

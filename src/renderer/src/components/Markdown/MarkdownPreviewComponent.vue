@@ -14,7 +14,7 @@ import type { PropType } from 'vue'
 // 结构优化第 2 批 2.2（H4）：预览只依赖渲染模块（hemy-editor-render），
 // 不再经 `hemy-editor` 聚合桶（该桶含 Monaco 编辑器动作/快捷键等），
 // 保证预览按需 chunk 不把 Monaco 重新带回来。
-import * as Render from './hemy-editor-render'
+import * as Render from './hemy/hemy-editor-render'
 import { useEventBus } from '../../composables/useEventBus'
 import { IPC } from '../../../../shared/ipc-channels'
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
@@ -29,19 +29,19 @@ import {
     setPreviewActiveFilePath,
     setPreviewAllowRemoteImages,
     type RemoteImagePolicyOptions
-} from './preview-local-render'
-import { createPreviewMarkdownIt } from './preview-markdown-it'
+} from './preview/preview-local-render'
+import { createPreviewMarkdownIt } from './preview/preview-markdown-it'
 // P1-8 后续：代码围栏冷门语言按需预取（与 KaTeX 同一异步前置位置，await 后同轮同步渲染即高亮）
-import { EnsurePreviewHighlightLanguagesLoaded } from './preview-highlight'
+import { EnsurePreviewHighlightLanguagesLoaded } from './preview/preview-highlight'
 // 批次 C：snippets（--8<--）异步展开 + tab 深链（#__tabbed_N_i）
-import { expandSnippetIncludes } from './preview-md-blocks'
-import { createTabDeepLinkEnv, getTabTargetByHash } from './preview-mkdocs-material'
+import { expandSnippetIncludes } from './preview-md/preview-md-blocks'
+import { createTabDeepLinkEnv, getTabTargetByHash } from './preview-md/preview-mkdocs-material'
 // 1.5.0（滚动同步）：按次渲染开启源行锚点（只在预览真实链路注入，其余 md.render 调用零变化）
-import { WithPreviewSourceAnchors } from './preview-source-anchor'
-import { ComputeChaptersFingerprint } from './preview-chapters'
+import { WithPreviewSourceAnchors } from './preview/preview-source-anchor'
+import { ComputeChaptersFingerprint } from './preview/preview-chapters'
 // CMP-15：XSS 防护 —— DOMPurify 配置与消毒唯一入口统一收敛到 preview-sanitize.ts；
 // P2-1：大文档按安全顶层边界分块消毒（块间让出主线程、首块先显示），任何路径都不绕过消毒。
-import { SanitizePreviewHtml, SanitizePreviewHtmlInChunks } from './preview-sanitize'
+import { SanitizePreviewHtml, SanitizePreviewHtmlInChunks } from './preview/preview-sanitize'
 // P2-1：分级降级判定（简化档 >256KiB / >1 万行；渐进档 >512KiB / >2 万行）
 // 与「降级级别感知」的大文档渲染缓存（缓存键含级别/路径/远程图片策略，避免不同模式串用）。
 import {
@@ -49,7 +49,7 @@ import {
     IsPreviewContentProbablyLarge,
     ResolvePreviewRenderPlan,
     SetCachedPreviewRenderHtml
-} from './preview-large-doc'
+} from './preview/preview-large-doc'
 import { getLocale, t } from '../../common/i18n'
 import { logger } from '../../common/logger'
 import { getBaseName } from '../../../../shared/utils/path'
@@ -69,8 +69,8 @@ import {
     ShouldApplyPreviewScrollTarget,
     type PreviewAnchorOffset,
     type PreviewScrollTarget
-} from './preview-scroll-sync'
-import { requestOpenFile } from './request-open-file'
+} from './preview/preview-scroll-sync'
+import { requestOpenFile } from './wiki/request-open-file'
 
 // CMP-15：XSS 防护 —— markdown-it 以 html:true 渲染，产物经 v-html 注入前必须消毒。
 // 消毒配置（svg + mathMl + file: URI 白名单）与分块净化统一收敛到 preview-sanitize.ts，
@@ -913,6 +913,17 @@ onBeforeUnmount(() => {
 /* 1.5.0（编辑器 → 预览滚动同步）：源行锚点标记（preview-source-anchor.ts 注入的 <span>）。
    代码围栏 / 原始 HTML 块无法通过属性承载锚点，改为块级零高度标记：必须不参与排版，
    否则会在每段代码块前多出一个空行（display:block + 高度 0 即可消除行盒影响）。 */
+.markdown-preview-html :deep(.plantuml-diagram) {
+    line-height: 0;
+}
+
+/* PlantUML SVG 自带 width/height 属性时按原始像素撑高，mindmap 等大图会出现大片空白；
+   统一按可用宽度缩放，高度自适应。 */
+.markdown-preview-html :deep(.plantuml-diagram svg) {
+    max-width: 100%;
+    height: auto;
+}
+
 .markdown-preview-html :deep(.preview-source-anchor) {
     display: block;
     height: 0;

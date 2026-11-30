@@ -56,7 +56,7 @@ vi.mock('../../../src/main/utils/logger', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
 }))
 
-vi.mock('../../../src/main/utils/file-state-store', () => ({
+vi.mock('../../../src/main/utils/storage/file-state-store', () => ({
     saveLastOpenedDirectory: vi.fn(),
     saveLastOpenedFile: vi.fn()
 }))
@@ -91,8 +91,8 @@ const securityMocks = vi.hoisted(() => ({
     registerTrustedPath: vi.fn()
 }))
 
-vi.mock('../../../src/main/utils/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security')>()
+vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, ...securityMocks }
 })
 
@@ -231,7 +231,7 @@ import {
     SaveActiveFileAs,
     resetAutoSaveFailureNoticeForTesting
 } from '../../../src/main/utils/file-utils/file-operations'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { logger } from '../../../src/main/utils/logger'
 import { IPC } from '../../../src/shared/ipc-channels'
 import { ReadFileContentAdaptive } from '../../../src/main/utils/file-utils/file-encoding'

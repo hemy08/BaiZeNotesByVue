@@ -25,7 +25,7 @@ import * as path from 'path'
 // 结构优化第 1 批 1.3（L4）：shared 纯函数不再直接依赖 node:path，
 // 路径能力改由主进程调用方显式注入（主进程依赖 Node 内建属正常边界）。
 import { isAbsolute, relative, resolve } from 'node:path'
-import { CONFIG_DIR_NAME, getUserDataPath } from '../utils/app-paths'
+import { CONFIG_DIR_NAME, getUserDataPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
 // 公共接口归位第 2 批：备份目录纯函数（时间戳/名称/安全解析/排序）统一引用 shared 真源，
 // 本模块只保留配置备份的 IO 与恢复后 store 灌入逻辑

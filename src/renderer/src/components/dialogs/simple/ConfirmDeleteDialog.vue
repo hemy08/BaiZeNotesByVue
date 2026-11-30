@@ -10,7 +10,7 @@
         :visible="visible"
         :title="t('dialogMain.confirmDelete.title')"
         :aria-describedby="messageId"
-        width="460px"
+        width-size="confirm"
         reset-position-on-open
         @close="handleCancel"
     >

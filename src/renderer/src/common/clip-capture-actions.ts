@@ -3,12 +3,12 @@
  *
  * 职责边界：
  * - **只在用户显式触发时**读取系统剪贴板（不监听、不轮询、不新增本地端口/浏览器扩展）；
- * - HTML → Markdown 复用 A8 `components/Markdown/editor-paste-enhance.ts` 的
+ * - HTML → Markdown 复用 A8 `components/Markdown/editor/editor-paste-enhance.ts` 的
  *   `sanitizeClipboardHtml` / `htmlToMarkdown`（内部经白名单清洗 + Turndown），
  *   插入当前笔记复用同模块 `insertMarkdownAtSelection`——不写第二套转换/插入逻辑；
  * - A8 模块以**动态 import** 按需加载：其依赖链含 Turndown 与 Monaco 编辑器模块，
  *   禁止进入首屏静态闭包（首屏体积预算 BUILD-06 / PERF-03）；
- * - 来源元数据（title / sourceUrl）与长度判定复用 `shared/constants/clip-capture.ts` 纯函数；
+ * - 来源元数据（title / sourceUrl）与长度判定复用 `shared/constants/app/clip-capture.ts` 纯函数；
  * - 剪藏到新笔记：经既有 `IPC.FILE.OPEN_OR_CREATE_ENTRY`（kind='clip'）交给主进程落盘，
  *   **不新增 IPC 通道**，文件在 `inbox/YYYY-MM-DD-HHmmss-clip.md`，由主进程复用既有打开链路；
  * - 剪藏并插入当前笔记：转换后写入当前编辑器光标/选区处，末尾附来源引用行；
@@ -26,8 +26,8 @@ import {
     sanitizeClipTitle,
     utf8ByteLength,
     type ClipSourceMetadata
-} from '../../../shared/constants/clip-capture'
-import { formatEntryDate } from '../../../shared/constants/daily-entries'
+} from '../../../shared/constants/app/clip-capture'
+import { formatEntryDate } from '../../../shared/constants/app/daily-entries'
 import { IPC } from '../../../shared/ipc-channels'
 import type { OpenOrCreateEntryRequest, OpenOrCreateEntryResult } from '../../../shared/types/ipc'
 import { getActiveEditor } from './active-editor'
@@ -37,7 +37,7 @@ import { logger } from './logger'
 import { getConfigStore } from './useConfigStore'
 
 /** A8 粘贴增强模块类型（仅类型引用；运行时按需动态加载，不进入首屏静态依赖图） */
-type PasteEnhanceModule = typeof import('../components/Markdown/editor-paste-enhance')
+type PasteEnhanceModule = typeof import('../components/Markdown/editor/editor-paste-enhance')
 
 /** A8 模块动态加载 Promise（同一会话只加载一次；失败后保持失败缓存，避免重复请求坏 chunk） */
 let pasteEnhancePromise: Promise<PasteEnhanceModule> | null = null
@@ -49,7 +49,7 @@ let pasteEnhancePromise: Promise<PasteEnhanceModule> | null = null
  * 依赖图」改为「首次剪藏才加载」，遵守首屏体积预算；失败由调用方降级/提示。
  */
 async function loadPasteEnhance(): Promise<PasteEnhanceModule> {
-    pasteEnhancePromise ??= import('../components/Markdown/editor-paste-enhance')
+    pasteEnhancePromise ??= import('../components/Markdown/editor/editor-paste-enhance')
     return pasteEnhancePromise
 }
 

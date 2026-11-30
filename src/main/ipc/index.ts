@@ -16,4 +16,4 @@ export { registerIpcHandlers, setMainWindow } from './handlers'
 // P2 IPC 注册收口：原 utils/utils.ts 的 29 处 IPC 注册已按域拆分到同目录独立模块
 // （file-manager / crypto / navigation / theme / file-editor / system），由 utils-ipc.ts
 // 按拆分前顺序统一编排。registry.ts 阶段 2 调用本入口导出的注册函数。
-export { registerUtilsIpcHandlers } from './utils-ipc'
+export { registerUtilsIpcHandlers } from './workspace/utils-ipc'

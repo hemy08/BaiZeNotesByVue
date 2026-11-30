@@ -39,14 +39,14 @@ import { computed, reactive, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { IPC } from '../../../../../../shared/ipc-channels'
 // 第 2 批契约重构：主题领域类型以 shared/types/theme.ts 为唯一真源（不再本地维护 partial 副本）；
-// 分组清单以 shared/constants/theme.ts 的 THEME_GROUPS 为唯一真源（浅色/深色/护眼 3 组）。
+// 分组清单以 shared/constants/ui/theme.ts 的 THEME_GROUPS 为唯一真源（浅色/深色/护眼 3 组）。
 import type {
     AppThemeConfig,
     MonacoThemeListItem,
     SystemSetting,
     ThemeListItem
 } from '../../../../../../shared/types'
-import { THEME_GROUPS } from '../../../../../../shared/constants/theme'
+import { THEME_GROUPS } from '../../../../../../shared/constants/ui/theme'
 import { logger } from '../../../../common/logger'
 import { t } from '../../../../common/i18n'
 import { describeActionError, reportActionFailure } from '../../../../common/action-feedback'
@@ -209,7 +209,7 @@ export function useThemeSettingForm(): ThemeSettingForm {
                 IPC.THEME.GET_ALL_THEMES
             )) as ThemeListItem[]
 
-            // 第 2 批契约重构：3 组分类清单统一引用 shared/constants/theme 的 THEME_GROUPS，
+            // 第 2 批契约重构：3 组分类清单统一引用 shared/constants/ui/theme 的 THEME_GROUPS，
             // 本组件不再维护主题 id 硬编码数组（浅色/深色/护眼归属的唯一真源）。
             // 过滤条件与迁移前逐项一致：按组内 type 清单筛选主进程返回的全部主题，
             // 未在清单中的主题（历史/未知值）不展示。

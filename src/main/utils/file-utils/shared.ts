@@ -13,18 +13,18 @@
 import { promises as fs } from 'fs'
 import { logger } from '../logger'
 import { tMain } from '../i18n'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 // 4.4（M2）：状态栏提示统一入口（原 sendToMainWindow 直发 + 手写消息组装收敛）
-import { notifyStatus } from '../status-notify'
+import { notifyStatus } from '../ipc/status-notify'
 // ARC-11：直接依赖无反向边的 file-state-store（避免 file-state → file-utils 循环依赖）
-import { getLastOpenedDirectory, getLastOpenedFile, getRecentFiles } from '../file-state-store'
+import { getLastOpenedDirectory, getLastOpenedFile, getRecentFiles } from '../storage/file-state-store'
 // P1-AS-1：「最近打开」历史作为受信来源注入 security（由本模块统一注册一次）
 // 1.5.7 LLM Wiki L1：写盘入口统一复用 security 的 raw/ 只读写入守卫
 import {
     assertWorkspaceWritable,
     PathAccessDeniedError,
     setTrustedHistoryProvider
-} from '../security'
+} from '../security/security'
 
 // ==================== PF-05：应用自身写入/改目录抑制窗口 ====================
 // watcher（directory-tree）在该窗口内收到的事件视为自身写入回环并忽略；

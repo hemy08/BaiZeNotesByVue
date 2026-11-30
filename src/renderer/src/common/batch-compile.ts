@@ -7,8 +7,8 @@
  *   环境下直接单测；
  * - 只负责「编译范围解析 / 目标过滤 / 分批 / 增量判定 / 人工修改冲突判定 / 编译记录」；
  *   实际执行（AI.INGEST / AI.APPLY_INGEST / 目录树事件 / READ_HTML）由
- *   `components/llm-wiki/batch-compile-runtime.ts` + `batch-compile-queue.ts` 承担；
- * - 复用既有共享真源：可编译扩展名（`shared/constants/ai.ts`）、front matter 解析
+ *   `components/llm-wiki/batch/batch-compile-runtime.ts` + `batch-compile-queue.ts` 承担；
+ * - 复用既有共享真源：可编译扩展名（`shared/constants/ai/ai.ts`）、front matter 解析
  *   （`shared/utils/front-matter.ts`）、FNV-1a 哈希（`shared/utils/hash.ts`）、编译范围
  *   归一化（`common/llm-wiki-migration-actions.ts`），不另写一份。
  *
@@ -28,11 +28,11 @@
  * `raw/` 下可编译文件与 `wiki/` 下既有页面。
  */
 import type { FileItem } from '../../../shared/types/file'
-import { AI_RAW_FILE_EXTENSIONS, AI_WIKI_FILE_EXTENSIONS } from '../../../shared/constants/ai'
+import { AI_RAW_FILE_EXTENSIONS, AI_WIKI_FILE_EXTENSIONS } from '../../../shared/constants/ai/ai'
 import {
     LLM_WIKI_RAW_DIR_NAME,
     LLM_WIKI_WIKI_DIR_NAME
-} from '../../../shared/constants/workspace-mode'
+} from '../../../shared/constants/app/workspace-mode'
 import { fnv1a32 } from '../../../shared/utils/hash'
 import { parseFrontMatter } from '../../../shared/utils/front-matter'
 import type { LlmWikiCompileRequest, LlmWikiCompileScope } from './llm-wiki-migration-actions'

@@ -44,9 +44,9 @@ import {
     AI_AGENT_HISTORY_MAX_LIMIT,
     AI_AGENT_ROLLBACK_TOOL_ID,
     AI_TOOL_SNAPSHOT_DIR_SEGMENTS
-} from '../../shared/constants/ai-tools'
-import { isSameOrWithin, normalizeLocalPath } from '../utils/security'
-import { getUserDataPath } from '../utils/app-paths'
+} from '../../shared/constants/ai/ai-tools'
+import { isSameOrWithin, normalizeLocalPath } from '../utils/security/security'
+import { getUserDataPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
 import {
     appendAiAgentAuditLog,

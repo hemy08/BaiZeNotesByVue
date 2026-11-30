@@ -83,6 +83,8 @@ export default {
         layoutProfiles: '布局配置…',
         fold: {
             label: '折叠/展开标题',
+            foldLabel: '折叠标题',
+            expandLabel: '展开标题',
             allFold: '全部折叠',
             allExpand: '全部展开',
             level1: '一级标题',

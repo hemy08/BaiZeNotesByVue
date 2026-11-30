@@ -17,7 +17,7 @@ import type { Dirent } from 'fs'
 // ARC-13：FileItem 已收敛到 src/shared/types/file.ts（唯一真源）
 import type { FileItem } from '../../../shared/types'
 // 公共接口归位第 2 批：扩展名白名单 / 哈希 / 路径比较 / 并发闸门统一引用 shared 真源
-import { TREE_SUPPORTED_EXTENSIONS } from '../../../shared/constants/file-extensions'
+import { TREE_SUPPORTED_EXTENSIONS } from '../../../shared/constants/files/file-extensions'
 import { fnv1a32, toRadixString } from '../../../shared/utils/hash'
 import { isPathWithin, normalizePathForCompare } from '../../../shared/utils/path'
 import { createSemaphore } from '../../../shared/utils/concurrency'

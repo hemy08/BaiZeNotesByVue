@@ -2,7 +2,7 @@
  * 1.5.8 Wave 1：AI 助手只读工具执行器（主进程）
  *
  * ## 职责
- * `AI.EXECUTE_TOOL` 的唯一执行入口：按共享注册表 `src/shared/constants/ai-tools.ts`
+ * `AI.EXECUTE_TOOL` 的唯一执行入口：按共享注册表 `src/shared/constants/ai/ai-tools.ts`
  * 白名单执行**只读**工具，把结果文本化（JSON 字符串）返回渲染层 Agent Loop。
  *
  * ## 安全边界（硬约束，测试守护）
@@ -56,14 +56,14 @@ import {
     isReadOnlyAutoTool,
     normalizeInsertPosition,
     type AiToolDefinition
-} from '../../shared/constants/ai-tools'
-import { AI_WIKI_FILE_EXTENSIONS } from '../../shared/constants/ai'
-import { LLM_WIKI_WIKI_DIR_NAME } from '../../shared/constants/workspace-mode'
-import { READ_HTML_TEXT_EXTENSIONS } from '../../shared/constants/file-extensions'
+} from '../../shared/constants/ai/ai-tools'
+import { AI_WIKI_FILE_EXTENSIONS } from '../../shared/constants/ai/ai'
+import { LLM_WIKI_WIKI_DIR_NAME } from '../../shared/constants/app/workspace-mode'
+import { READ_HTML_TEXT_EXTENSIONS } from '../../shared/constants/files/file-extensions'
 import { hasControlChars } from '../../shared/utils/validate'
 import { isPathWithin, normalizeSlashes } from '../../shared/utils/path'
-import { appState } from '../utils/app-state'
-import { getUserDataPath } from '../utils/app-paths'
+import { appState } from '../utils/app/app-state'
+import { getUserDataPath } from '../utils/app/app-paths'
 import { decodeFileContent } from '../utils/file-utils/file-encoding'
 import {
     assertWorkspaceWritable,
@@ -71,8 +71,8 @@ import {
     isSameOrWithin,
     normalizeLocalPath,
     PathAccessDeniedError
-} from '../utils/security'
-import { searchWorkspace } from '../utils/workspace-search'
+} from '../utils/security/security'
+import { searchWorkspace } from '../utils/llm-wiki/workspace-search'
 import { executeMcpTool, type McpToolCallResult } from '../mcp/tools'
 import { MCP_MAX_TEXT_FILE_BYTES } from '../mcp/constants'
 

@@ -19,13 +19,13 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.systemSetting.labelAutoOpenLastFile')
                 }}</label>
-                <input v-model="autoOpenLastFile" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="autoOpenLastFile" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <label class="setting-label">{{
                     t('dialogRenderer.systemSetting.labelAutoOpenLastFolder')
                 }}</label>
-                <input v-model="autoOpenLastFolder" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="autoOpenLastFolder" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <div class="setting-label-group">
@@ -35,7 +35,7 @@
                     <!-- 1.5.6 UI 简洁化：开发模式下自启动不生效属「为什么」解释 → ⓘ 悬停提示 -->
                     <InfoTip :text="t('dialogRenderer.systemSetting.hintAutoStart')" />
                 </div>
-                <input v-model="autoStart" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="autoStart" native class="setting-checkbox" />
             </div>
         </div>
 
@@ -49,13 +49,13 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.systemSetting.labelMinimizeToTray')
                 }}</label>
-                <input v-model="minimizeToTray" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="minimizeToTray" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <label class="setting-label">{{
                     t('dialogRenderer.systemSetting.labelRememberWindowSize')
                 }}</label>
-                <input v-model="rememberWindowSize" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="rememberWindowSize" native class="setting-checkbox" />
             </div>
         </div>
 
@@ -93,7 +93,7 @@
                     <!-- AS-9（P3 隐私）：远程图片加载的风险说明属「为什么」解释 → ⓘ 悬停提示 -->
                     <InfoTip :text="t('dialogRenderer.systemSetting.hintAllowRemoteImages')" />
                 </div>
-                <input v-model="allowRemoteImages" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="allowRemoteImages" native class="setting-checkbox" />
             </div>
         </div>
     </div>
@@ -107,6 +107,7 @@
  * 不在本组件内保存/加载/校验（统一由壳层 useSystemSettingForm 承担）。
  */
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import type { SystemDialogSettings } from './model'
 import { usePanelFields } from './panel-model'

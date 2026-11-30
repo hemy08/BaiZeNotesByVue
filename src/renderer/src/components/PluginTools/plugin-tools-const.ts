@@ -7,7 +7,7 @@
 // 4. 工具组件内部实现与外部调用方式（id/component 字段、work-area-width prop）保持不变。
 //
 // M3（结构优化收尾）：38 项工具的 id / i18n key / 组件模块路径不再在本文件与菜单数据里
-// 重复维护，统一由 shared/constants/plugin-tools-manifest.ts 的 PLUGIN_TOOL_MENU 生成。
+// 重复维护，统一由 shared/constants/app/plugin-tools-manifest.ts 的 PLUGIN_TOOL_MENU 生成。
 // 本文件只负责把 manifest 的 component 模块路径映射为 defineAsyncComponent 懒加载：
 // 通过 import.meta.glob 做 Vite 静态分析，新增工具只需改 manifest 一处（组件文件放对目录），
 // 仍保持每工具独立 chunk 的 PF-6 行为。
@@ -17,7 +17,7 @@ import { t } from '../../common/i18n'
 import {
     PLUGIN_TOOL_ITEMS,
     getPluginToolMenuAction
-} from '../../../../shared/constants/plugin-tools-manifest'
+} from '../../../../shared/constants/app/plugin-tools-manifest'
 
 /** PF-6：工具分块加载中的占位（轻量，无额外依赖） */
 const ToolLoading = defineComponent({

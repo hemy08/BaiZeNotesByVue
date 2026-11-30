@@ -21,9 +21,9 @@ export interface PathCompareOptions {
 /**
  * 反斜杠统一转正斜杠。
  *
- * 对齐：`src/renderer/src/components/Markdown/preview-local-render.ts:199-206`（toFileUrl）、
+ * 对齐：`src/renderer/src/components/Markdown/preview/preview-local-render.ts:199-206`（toFileUrl）、
  * `src/renderer/src/components/HemyTools/html-view-utils.ts:20-37`（withBaseHref）、
- * `src/renderer/src/components/Markdown/preview-md-blocks.ts:662-664`（normalizeSlashes）。
+ * `src/renderer/src/components/Markdown/preview-md/preview-md-blocks.ts:662-664`（normalizeSlashes）。
  *
  * @param p 任意路径字符串
  * @returns 分隔符全部为 `/` 的路径字符串（不改变其它字符）
@@ -47,7 +47,7 @@ export function toPosixPath(p: string): string {
 /**
  * 本地绝对路径 → 合法的 `file://` URL。
  *
- * 对齐 `src/renderer/src/components/Markdown/preview-local-render.ts:199-206`：
+ * 对齐 `src/renderer/src/components/Markdown/preview/preview-local-render.ts:199-206`：
  * 1. 反斜杠归一化为 `/`；
  * 2. 保证有前导 `/`（POSIX 绝对路径本身已带，Windows `E:/...` 需补一个）；
  * 3. 追加 `file://` 前缀（POSIX 得到 `file:///notes/...`，Windows 得到
@@ -118,7 +118,7 @@ export function getBaseName(filePath: string): string {
 /**
  * 取小写扩展名（**不含点**；无扩展名返回空串）。
  *
- * 对齐 `src/renderer/src/components/Markdown/preview-md-blocks.ts:756-761`
+ * 对齐 `src/renderer/src/components/Markdown/preview-md/preview-md-blocks.ts:756-761`
  * （getLowerExtension）的判定语义：
  * - 取最后一段文件名（本实现同时兼容 `\` 分隔符，原实现只按 `/` 切分）；
  * - 最后一个 `.` 的位置 `dot <= 0` 视为无扩展名（隐藏文件 `.gitignore`、纯名字均无扩展名）；
@@ -140,7 +140,7 @@ export function getExtension(filePath: string): string {
  * 从完整路径中提取目录部分。
  *
  * 对齐 `src/main/utils/file-utils/path-utils.ts:80-88`（ParseDirectoryPath）与
- * `src/renderer/src/components/Markdown/preview-local-render.ts:180-186` 的同名实现，
+ * `src/renderer/src/components/Markdown/preview/preview-local-render.ts:180-186` 的同名实现，
  * **逐字保留其特殊语义**（迁移时不得"顺手修正"）：
  * 1. 整个路径中没有任何 `.` 时直接返回**原路径**（例如 `/notes/folder` 返回
  *    `/notes/folder`，而不是 `/notes`）；
@@ -229,7 +229,7 @@ function joinRootAndSegments(prefix: string, rest: string): string {
  * 归一化用于比较的路径：统一分隔符、词法折叠 `.`/`..`、去尾部分隔符、可选 win32 小写。
  *
  * 对齐两处现有实现（取两者能力的并集，安全语义以 security.ts 为准）：
- * - `src/renderer/src/components/Markdown/preview-md-blocks.ts:734-741`
+ * - `src/renderer/src/components/Markdown/preview-md/preview-md-blocks.ts:734-741`
  *   （normalizePathForCompare：反斜杠归一化 + 去尾部 `/` + 盘符/UNC 自动小写）；
  * - `src/main/utils/security.ts:218-233`（normalizeForCompare：path.normalize 折叠
  *   `.`/`..` + 去尾部分隔符 + Windows 小写）。

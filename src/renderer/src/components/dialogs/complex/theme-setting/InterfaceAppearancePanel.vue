@@ -60,9 +60,9 @@
                     <!-- 1.5.6 UI 简洁化：减少透明效果的行为解释 → ⓘ 悬停提示 -->
                     <InfoTip :text="t('dialogRenderer.systemSetting.hintReduceTransparency')" />
                 </div>
-                <input
+                <UiSwitch
                     v-model="uiReduceTransparency"
-                    type="checkbox"
+                    native
                     class="setting-checkbox"
                     data-testid="ui-reduce-transparency"
                 />
@@ -84,6 +84,7 @@
  */
 import { computed } from 'vue'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import type { AppearanceSystemSettings } from './model'
 

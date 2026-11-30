@@ -12,7 +12,7 @@
         :title="t('dialogRenderer.insertImage.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="600px"
+        width-size="medium"
         @close="handleCancel"
     >
         <div class="content">
@@ -265,6 +265,7 @@ function handleInsert() {
         }
         markdown += ')'
         emit('insert', markdown)
+        emit('close')
         return
     }
 
@@ -299,6 +300,7 @@ function handleInsert() {
     }
     html += '</figure>'
     emit('insert', html)
+    emit('close')
 }
 </script>
 

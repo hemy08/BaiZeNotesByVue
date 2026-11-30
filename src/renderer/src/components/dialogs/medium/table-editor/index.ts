@@ -14,7 +14,7 @@ import {
     createEmptyTable,
     parseMarkdownTableAtOffset,
     type MarkdownTable
-} from '../../../Markdown/table-markdown'
+} from '../../../Markdown/wiki/table-markdown'
 import TableEditorDialog from './TableEditorDialog.vue'
 
 const HOST_ID = 'baize-table-editor-host'

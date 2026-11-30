@@ -23,7 +23,7 @@ onMounted(() => {
 - 清理后再注册会被静默忽略并打警告（防止异步初始化晚到造成常驻监听）；
 - 事件名必须引用 `event-bus-events.ts` 的 `EVENT_BUS` 常量；
 - 「谁发 / 谁收」以 `event-bus-contract.ts` 为唯一登记表，由
-  `tests/unit/event-bus-contract.test.ts` 静态核对（新增收发点必须同步契约）。
+  `tests/unit/contract/event-bus-contract.test.ts` 静态核对（新增收发点必须同步契约）。
 
 ## 底层 API（EventBus 本体 / useEventBus 内部实现使用）
 

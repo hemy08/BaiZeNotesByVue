@@ -3,7 +3,7 @@
  *
  * ## 职责边界（1.5.7 LLM Wiki L5）
  * - 数据真源仍是系统设置 `SystemSetting.workspaceMode`（主进程 `system-setting` 存储），
- *   合法取值归一化只经 `shared/constants/workspace-mode` 的 `normalizeWorkspaceMode`
+ *   合法取值归一化只经 `shared/constants/app/workspace-mode` 的 `normalizeWorkspaceMode`
  *   （GEN-03 单一真源，本模块不另写枚举数组）；
  * - 本模块只做「读取 + 订阅广播 + 响应式暴露」三件事，**不写配置、不新增 IPC**：
  *   设置页写入后主进程广播 `SYSTEM_SETTING_UPDATE`，本模块即时更新，无需重启；
@@ -25,7 +25,7 @@ import {
     normalizeWorkspaceMode,
     WORKSPACE_MODE,
     type WorkspaceMode
-} from '../../../shared/constants/workspace-mode'
+} from '../../../shared/constants/app/workspace-mode'
 
 /** 运行时工作区模式（模块单例；组件只读消费） */
 interface WorkspaceModeState {

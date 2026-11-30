@@ -16,10 +16,10 @@ import {
     ReloadDirFromDisk,
     DescribeFileSystemError
 } from './file-operations'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 import { logger } from '../logger'
 import { tMain } from '../i18n'
-import { isPathAllowed, isSafeFileName } from '../security'
+import { isPathAllowed, isSafeFileName } from '../security/security'
 // 1.5.7 LLM Wiki L1（T1.3）：粘贴/剪切同属写盘入口（复制写入目标 + 剪切删除源），
 // llm-wiki 模式下 raw/ 只读守卫在此统一拦截
 import { ensureWorkspaceWritable } from './shared'

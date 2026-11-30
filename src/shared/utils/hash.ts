@@ -6,8 +6,8 @@
  * 同一 `Math.imul` 乘法）：
  * - `src/main/utils/file-utils/directory-tree.ts:466-474`（buildStableItemId：路径键 → 10 进制再 `toString(36)`）；
  * - `src/renderer/src/components/ResourceManager/resource-manager.ts:23-57`（ComputeTocSignature：多段混入，返回数字）；
- * - `src/renderer/src/components/Markdown/preview-chapters.ts:35-47`（mixString：多段混入，返回数字）；
- * - `src/renderer/src/components/Markdown/hemy-editor-render.ts:73-83`（hashString：返回 `toString(16)` 字符串）。
+ * - `src/renderer/src/components/Markdown/preview/preview-chapters.ts:35-47`（mixString：多段混入，返回数字）；
+ * - `src/renderer/src/components/Markdown/hemy/hemy-editor-render.ts:73-83`（hashString：返回 `toString(16)` 字符串）。
  *
  * 四处已逐一核对：偏移基准、质数、逐字符 XOR + imul 顺序、`>>> 0` 无符号化一致，
  * 不存在语义分叉；因此以「最完整」的 `fnv1a32Mix`（支持分段续算）为基准抽取公共实现，

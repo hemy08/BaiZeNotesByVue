@@ -11,7 +11,7 @@
  * Worker 隔离策略：vitest（jsdom）无真实 Worker，用 vi.stubGlobal('Worker', MockRegexWorker)
  * 注入协议级桩——postMessage 内调用真实 handleRegexRequest 回填 onmessage，从而在不启动
  * 真实线程的前提下覆盖「主线程 ↔ worker」完整链路；超时路径用 vi.useFakeTimers 推进预算。
- * （参考既有 worker mock 风格：tests/unit/monaco-worker-setup.test.ts 的 ?worker mock 构造器。）
+ * （参考既有 worker mock 风格：tests/unit/markdown/monaco-worker-setup.test.ts 的 ?worker mock 构造器。）
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'

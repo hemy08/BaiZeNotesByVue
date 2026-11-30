@@ -673,7 +673,7 @@ export default {
     },
     /**
      * 1.5.8 Wave 1：AI 助手 Agent（工具注册表名称/描述 + 工具调用轨迹 + 循环提示）。
-     * 工具元数据唯一真源在 `src/shared/constants/ai-tools.ts`：
+     * 工具元数据唯一真源在 `src/shared/constants/ai/ai-tools.ts`：
      * 工具 id → 本块 `tools.<id>.name` / `tools.<id>.description`（中英必须同键）。
      */
     aiAgent: {
@@ -1117,6 +1117,10 @@ export default {
      * workspace-layout 的 currentWorkspaceLayout.viewMode，与视图菜单 F9/F10/F11 同步）；
      * title 同时说明当前视图与点击后的目标视图。
      */
+    workspaceModeSwitch: {
+        traditional: '传统工作区',
+        llmWiki: 'LLM Wiki'
+    },
     viewModeToggle: {
         title: '{current}；点击{next}',
         currentEdit: '当前：仅编辑',
@@ -1156,7 +1160,7 @@ export default {
         retry: '重试'
     },
     /**
-     * 1.5.7 迁移批次 M2：批量编译对话框（components/llm-wiki/BatchCompileDialog.vue）。
+     * 1.5.7 迁移批次 M2：批量编译对话框（components/llm-wiki/batch/BatchCompileDialog.vue）。
      * 覆盖准备摘要 / 远程模型隐私提示 / 增量模式 / 进度与队列控制 / 逐批 diff 审批 /
      * 人工修改冲突（跳过·覆盖·手动确认）/ 完成汇总与失败重试。
      */
@@ -1373,7 +1377,7 @@ export default {
     /**
      * 1.5.8 Wave 4a：AI 原生编辑（REQ-AI-EDIT-01/02/03）。
      *
-     * 30 项动作元数据唯一真源在 `src/shared/constants/ai-edit-actions.ts`：
+     * 30 项动作元数据唯一真源在 `src/shared/constants/ai/ai-edit-actions.ts`：
      * - `categories.*` 与 `actions.<id>.name/description` 由动作注册表的 nameKey/descriptionKey
      *   动态解析（本词典只提供文案，不复制动作清单）；
      * - 右键菜单分组 / 命令面板「AI 编辑」命令 / diff 预览对话框 / 状态与校验提示共用。

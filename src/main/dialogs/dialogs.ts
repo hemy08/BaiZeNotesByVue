@@ -39,15 +39,15 @@ import {
     RenameFileFolder,
     showErrorMessageBox
 } from '../utils/file-utils'
-import { submitUnsavedCloseChoice } from '../utils/close-confirm'
+import { submitUnsavedCloseChoice } from '../utils/app/close-confirm'
 // 2026-11-21（应用内消息/确认对话框通用服务）：选择回执与宿主就绪握手的转交
-import { notifyAppMessageHostReady, submitAppMessageChoice } from '../utils/app-message-box'
+import { notifyAppMessageHostReady, submitAppMessageChoice } from '../utils/app/app-message-box'
 import { ipcListenerManager } from '../ipc/ipc-listener-manager'
 import { tMain } from '../utils/i18n'
 // P1/N-05：文件管理器右键通道统一校验发送方必须为主窗口
-import { setTrustedMainWindow, withSenderCheck } from '../utils/ipc-security'
+import { setTrustedMainWindow, withSenderCheck } from '../utils/ipc/ipc-security'
 // AS-8：资源管理器定位目标路径校验（拒绝 UNC/设备命名空间，仅允许受信根内路径）
-import { isSafeShowItemInFolderPath } from '../utils/security'
+import { isSafeShowItemInFolderPath } from '../utils/security/security'
 import { logger } from '../utils/logger'
 
 // 结构优化第 2 批 2.1：保留在线网页窗口（独立 BrowserWindow 需求）的导出路径，

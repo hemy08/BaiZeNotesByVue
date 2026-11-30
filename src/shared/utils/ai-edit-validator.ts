@@ -16,7 +16,7 @@
  * - 失败返回**结构化 code + i18n messageKey**，由渲染层 `t(messageKey)` 展示（I18N-08）；
  * - 校验只做「形状」判定，不做语义/事实正确性判断（由用户在 diff 预览中确认）。
  */
-import type { AiEditValidatorKind } from '../constants/ai-edit-actions'
+import type { AiEditValidatorKind } from '../constants/ai/ai-edit-actions'
 
 /** 校验失败码（UI/测试断言共用） */
 export type AiEditValidationCode =

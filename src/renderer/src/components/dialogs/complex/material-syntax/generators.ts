@@ -7,7 +7,7 @@
  * 生成规则与 15 项 mkdocs-material / pymdownx 语法一一对应（见 buildMaterialSyntaxSnippet 分派）。
  */
 
-import type { MaterialSyntaxFeatureId } from '../../../../../../shared/constants/material-syntax'
+import type { MaterialSyntaxFeatureId } from '../../../../../../shared/constants/ui/material-syntax'
 import type { MaterialSyntaxForm } from './form'
 
 /** 归一化换行，避免 CRLF 文本表单把 `\r` 带进插入内容 */

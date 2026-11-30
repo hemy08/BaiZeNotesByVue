@@ -25,13 +25,22 @@
 
         <div class="form-group">
             <label>{{ t('dialogRenderer.quickLink.iconLabel') }}</label>
-            <input
-                v-model="draft.icon"
-                type="text"
-                class="form-input"
-                placeholder="🌐"
-                maxlength="2"
-            />
+            <div class="icon-row">
+                <QuickLinkIcon :icon="draft.icon" :size="18" />
+                <input
+                    v-model="draft.icon"
+                    type="text"
+                    class="form-input"
+                    placeholder="🌐 或 builtin:l-g"
+                />
+                <button
+                    type="button"
+                    class="dialog-btn dialog-btn--secondary"
+                    @click="pickerVisible = true"
+                >
+                    从图标库选择
+                </button>
+            </div>
         </div>
 
         <div class="form-group">
@@ -51,6 +60,8 @@
                 {{ t('common.save') }}
             </button>
         </div>
+
+        <IconPicker :visible="pickerVisible" @close="pickerVisible = false" @select="onPickIcon" />
     </div>
 </template>
 
@@ -63,8 +74,11 @@
  * 不直接修改父级草稿（单向数据流）；保存时 emit('save', 表单草稿)，由壳层做校验/写草稿，
  * 取消时 emit('cancel') 由壳层关闭表单。
  */
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { t } from '../../../../common/i18n'
+import QuickLinkIcon from '../../../common/ui/action/QuickLinkIcon.vue'
+import IconPicker from './IconPicker.vue'
+import { toBuiltinQuickLinkIconValue } from '../../../../../../shared/constants/ui/quick-link-icon-pack'
 import type { Link, QuickLinkDraft } from './model'
 
 const props = defineProps<{
@@ -78,6 +92,11 @@ const emit = defineEmits<{
     (e: 'save', draft: QuickLinkDraft): void
     (e: 'cancel'): void
 }>()
+
+const pickerVisible = ref(false)
+function onPickIcon(key: string): void {
+    draft.icon = toBuiltinQuickLinkIconValue(key)
+}
 
 /** 表单草稿：组件随 showForm 挂载/卸载，初始化时从 props.initial 回填 */
 const draft = reactive<QuickLinkDraft>({
@@ -150,5 +169,21 @@ function handleSave(): void {
     display: flex;
     gap: 8px;
     margin-top: 16px;
+}
+.icon-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ui-text-secondary);
+}
+
+.icon-row .form-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.icon-row .dialog-btn {
+    flex: none;
+    white-space: nowrap;
 }
 </style>

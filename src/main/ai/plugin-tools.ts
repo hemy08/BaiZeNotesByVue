@@ -30,7 +30,7 @@ import {
     AI_TOOL_RESULT_MAX_BYTES,
     getAiToolById,
     isPluginToolId
-} from '../../shared/constants/ai-tools'
+} from '../../shared/constants/ai/ai-tools'
 import type { AiExecuteToolResult, AiToolErrorCode } from '../../shared/types/ai'
 import {
     base64ToBytes,
@@ -43,8 +43,8 @@ import {
     type PluginToolHashAlgorithm
 } from '../../shared/utils/plugin-tool-runner'
 import { isPathWithin } from '../../shared/utils/path'
-import { appState } from '../utils/app-state'
-import { isPathAllowed, isWorkspaceRawTarget, normalizeLocalPath } from '../utils/security'
+import { appState } from '../utils/app/app-state'
+import { isPathAllowed, isWorkspaceRawTarget, normalizeLocalPath } from '../utils/security/security'
 
 /* ============================================================================
  * 一、哈希提供者注册（node:crypto；P0 hash 工具依赖）

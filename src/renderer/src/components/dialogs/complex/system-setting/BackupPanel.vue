@@ -21,7 +21,7 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.systemSetting.labelEnableAutoBackup')
                 }}</label>
-                <input v-model="enableAutoBackup" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="enableAutoBackup" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <div class="setting-label-group">
@@ -91,6 +91,7 @@
 import { ref } from 'vue'
 import type { ConfigBackupState } from '../../../../../../shared/types'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import { logger } from '../../../../common/logger'
 import { SYSTEM_BACKUP_CONFIG_NAME, type SystemDialogSettings } from './model'

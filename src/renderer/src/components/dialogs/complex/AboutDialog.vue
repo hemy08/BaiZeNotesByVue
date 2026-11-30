@@ -19,7 +19,7 @@
         :title="t('dialogRenderer.about.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="560px"
+        width-size="form"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"

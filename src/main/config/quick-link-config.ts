@@ -8,7 +8,7 @@
 
 import Store from 'electron-store'
 import * as path from 'path'
-import { getUserDataPath } from '../utils/app-paths'
+import { getUserDataPath } from '../utils/app/app-paths'
 import { createSafeConfigModule } from './theme-config'
 // ARC-13：QuickLinkItem / QuickLinkConfig 已收敛到 src/shared/types/quick-link.ts（唯一真源），
 // 此处仅 import type

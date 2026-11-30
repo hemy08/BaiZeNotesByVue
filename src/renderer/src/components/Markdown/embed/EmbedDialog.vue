@@ -661,7 +661,7 @@ async function handleInsert(): Promise<void> {
     }
     try {
         // 动态 import：插入能力只在本按钮点击时加载，不进对话框首屏依赖
-        const pasteEnhance = await import('../editor-paste-enhance')
+        const pasteEnhance = await import('../editor/editor-paste-enhance')
         const inserted = pasteEnhance.insertMarkdownAtSelection(editor, markdown)
         if (!inserted) {
             insertStatus.value = 'insert-failed'

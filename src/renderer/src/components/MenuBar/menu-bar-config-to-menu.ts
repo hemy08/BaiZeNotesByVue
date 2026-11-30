@@ -19,12 +19,12 @@
  * 8. 顶层菜单的身份（labelKey/label/accessKey/accelerator 等）沿用 menu-config.ts 的静态
  *    结构定义，本模块只替换三个可配置菜单的 `submenu`，其余菜单原样返回（不复制）。
  */
-import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/default-menu-configs'
+import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/ui/default-menu-configs'
 import type {
     MenuBarConfig,
     MenuGroupConfig,
     MenuItemConfig
-} from '../../../../shared/constants/default-menu-configs'
+} from '../../../../shared/constants/ui/default-menu-configs'
 import type { BaiZeMenuEntry } from './menu-config'
 
 /** 三个可配置顶层菜单在 menu-config.ts 静态结构中的定位标识（唯一真源） */

@@ -36,7 +36,7 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -53,7 +53,7 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -88,7 +88,7 @@
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="1.5"
+                            stroke-width="1.6"
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             aria-hidden="true"
@@ -118,7 +118,7 @@
                         viewBox="0 0 24 24"
                         :fill="isActiveToolFavorite ? 'currentColor' : 'none'"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -131,11 +131,9 @@
                 </button>
             </div>
             <div class="plugin-tools-bar-actions">
-                <button
+                <UiIconButton
                     class="plugin-tools-control-btn"
-                    type="button"
-                    :aria-label="minimizeButtonLabel"
-                    :title="minimizeButtonLabel"
+                    :label="minimizeButtonLabel"
                     @click="toggleMinimize"
                 >
                     <svg
@@ -143,7 +141,7 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -156,12 +154,10 @@
                             <path d="M8 8V4h12v12h-4" />
                         </template>
                     </svg>
-                </button>
-                <button
+                </UiIconButton>
+                <UiIconButton
                     class="plugin-tools-control-btn"
-                    type="button"
-                    :aria-label="maximizeButtonLabel"
-                    :title="maximizeButtonLabel"
+                    :label="maximizeButtonLabel"
                     @click="toggleMaximize"
                 >
                     <svg
@@ -169,7 +165,7 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -182,9 +178,11 @@
                         />
                         <path v-else d="M9 4v5H4M15 20v-5h5M9 20v-5H4M15 4v5h5" />
                     </svg>
-                </button>
+                </UiIconButton>
                 <div id="plugin-tool-close" class="close-button" @click="handleClosePluginTools">
-                    <button type="button">{{ t('toolsNetwork.common.backToEditor') }}</button>
+                    <UiButton variant="ghost" size="sm">{{
+                        t('toolsNetwork.common.backToEditor')
+                    }}</UiButton>
                 </div>
             </div>
         </div>
@@ -238,7 +236,7 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -271,7 +269,7 @@
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="1.5"
+                            stroke-width="1.6"
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             aria-hidden="true"
@@ -344,7 +342,7 @@
                                         viewBox="0 0 24 24"
                                         fill="none"
                                         stroke="currentColor"
-                                        stroke-width="1.5"
+                                        stroke-width="1.6"
                                         stroke-linecap="round"
                                         stroke-linejoin="round"
                                         aria-hidden="true"
@@ -364,7 +362,7 @@
                                         viewBox="0 0 24 24"
                                         fill="none"
                                         stroke="currentColor"
-                                        stroke-width="1.5"
+                                        stroke-width="1.6"
                                         stroke-linecap="round"
                                         stroke-linejoin="round"
                                         aria-hidden="true"
@@ -394,24 +392,33 @@
                                         @click="openTool(tool.actionId)"
                                         @mouseenter="handleToolItemHover(index)"
                                     >
-                                        <!-- REQ-06：每工具 24 网格线框图标（currentColor，随 --ui-* 令牌） -->
-                                        <svg
-                                            class="plugin-tool-item-icon"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="1.5"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            aria-hidden="true"
-                                            focusable="false"
+                                        <!-- REQ-06：每工具 24 网格线框图标；2.0：放入彩色大图标底板 -->
+                                        <span
+                                            class="plugin-tool-item-icon-tile"
+                                            :style="{
+                                                '--plugin-tile-color': pluginIconColor(
+                                                    tool.actionId
+                                                )
+                                            }"
                                         >
-                                            <path
-                                                v-for="(iconPath, iconIndex) in tool.iconPaths"
-                                                :key="iconIndex"
-                                                :d="iconPath"
-                                            />
-                                        </svg>
+                                            <svg
+                                                class="plugin-tool-item-icon"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.6"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                aria-hidden="true"
+                                                focusable="false"
+                                            >
+                                                <path
+                                                    v-for="(iconPath, iconIndex) in tool.iconPaths"
+                                                    :key="iconIndex"
+                                                    :d="iconPath"
+                                                />
+                                            </svg>
+                                        </span>
                                         <span class="plugin-tool-item-name">{{ tool.name }}</span>
                                         <span
                                             v-if="tool.category"
@@ -440,7 +447,7 @@
                                                 isFavorite(tool.actionId) ? 'currentColor' : 'none'
                                             "
                                             stroke="currentColor"
-                                            stroke-width="1.5"
+                                            stroke-width="1.6"
                                             stroke-linecap="round"
                                             stroke-linejoin="round"
                                             aria-hidden="true"
@@ -468,6 +475,8 @@ import EventBus from '../../common/event-bus/event-bus'
 // 原 IPC 通道 'CHANNEL_PLUGIN_TOOL_SHOW' 无任何发送方（死监听）已删除。
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import { useEventBus } from '../../composables/useEventBus'
+import UiIconButton from '../common/ui/action/UiIconButton.vue'
+import UiButton from '../common/ui/action/UiButton.vue'
 import { t } from '../../common/i18n'
 import { logger } from '../../common/logger'
 import { pluginTools } from './plugin-tools-const'
@@ -495,6 +504,28 @@ import {
 
 // M5：插件工具显示/主题更新订阅经 useEventBus 注册，卸载时自动清理
 const { on: onEventBus } = useEventBus({ componentIdPrefix: 'PluginTools' })
+
+/** 插件卡片彩色图标底板：按 actionId 稳定取色，刷新/重排不变色 */
+const PLUGIN_ICON_COLORS = [
+    'var(--plugin-icon-color-1)',
+    'var(--plugin-icon-color-2)',
+    'var(--plugin-icon-color-3)',
+    'var(--plugin-icon-color-4)',
+    'var(--plugin-icon-color-5)',
+    'var(--plugin-icon-color-6)',
+    'var(--plugin-icon-color-7)',
+    'var(--plugin-icon-color-8)',
+    'var(--plugin-icon-color-9)',
+    'var(--plugin-icon-color-10)'
+]
+
+function pluginIconColor(actionId: string): string {
+    let hash = 0
+    for (let i = 0; i < actionId.length; i++) {
+        hash = (hash * 31 + actionId.charCodeAt(i)) >>> 0
+    }
+    return PLUGIN_ICON_COLORS[hash % PLUGIN_ICON_COLORS.length]
+}
 
 const props = defineProps({
     pluginsAreaWidth: {
@@ -1543,11 +1574,27 @@ function applyThemeStyles() {
     box-shadow: var(--ui-focus-shadow);
 }
 
+.plugin-tool-item-icon-tile {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(
+        135deg,
+        var(--plugin-tile-color),
+        color-mix(in srgb, var(--plugin-tile-color), #000 22%)
+    );
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%);
+    color: #fff;
+}
+
 .plugin-tool-item-icon {
     flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
-    color: var(--ui-text-secondary, var(--theme-secondary-text-color));
+    width: 22px;
+    height: 22px;
+    color: currentColor;
 }
 
 .plugin-tool-item-name {
@@ -1762,5 +1809,57 @@ function applyThemeStyles() {
 
 .tool-section h1 {
     text-align: center;
+}
+
+/* 2.0 插件浏览：8 分区 → 4 列卡片网格（窄面板自动降列；只改视觉，收藏/最近/键盘逻辑不变） */
+.plugin-tool-group-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 6px;
+    padding-left: 0;
+}
+
+.plugin-tool-group-list .plugin-tool-item {
+    position: relative;
+    display: block;
+    border: 1px solid var(--ui-border, var(--theme-border-color));
+    background: var(--ui-surface, var(--theme-card-background));
+}
+
+.plugin-tool-group-list .plugin-tool-item-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    height: 100%;
+    padding: 10px;
+    text-align: left;
+}
+
+.plugin-tool-group-list .plugin-tool-item-icon-tile {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+}
+
+.plugin-tool-group-list .plugin-tool-item-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.plugin-tool-group-list .plugin-tool-item-name {
+    white-space: normal;
+    line-height: 1.35;
+}
+
+.plugin-tool-group-list .plugin-tool-item-category {
+    margin-left: 0;
+    text-align: left;
+    font-size: var(--ui-font-size-xs, 11px);
+}
+
+.plugin-tool-group-list .plugin-tool-item-favorite {
+    position: absolute;
+    top: 4px;
+    right: 4px;
 }
 </style>

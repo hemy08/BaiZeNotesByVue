@@ -2,7 +2,7 @@
  * 表格编辑器 × 界面风格 / 密度令牌映射（视觉升级 P1-B3，T8）
  *
  * ## 为什么需要本模块
- * P0 冻结令牌层（`src/shared/constants/ui-style.ts` / `styles/ui-style.css`）只提供
+ * P0 冻结令牌层（`src/shared/constants/ui/ui-style.ts` / `styles/ui-style.css`）只提供
  * 「颜色 + 材质（透明度/模糊/阴影/圆角）+ 尺寸节奏（行高/控件高/内边距/字号）」通用变量，
  * 表格自身还有三个专属规格无法由通用变量唯一推导：
  * 1. **列头行高**：规格为 32，且随密度档同步（= 数据行高 + 4）——通用令牌只有行高；
@@ -25,7 +25,7 @@
  * ## 默认观感
  * `workbench + default` 是默认组合：行高 28 / 列头 32 / 字重 600 / 全量 hairline 网格，
  * 数值全部来自冻结的 `UI_DENSITY_TOKENS.default`（行高）与 `+4` 派生（列头），
- * 不复制字面量，避免与令牌层漂移（`tests/unit/table-style.test.ts` 静态校验唯一真源）。
+ * 不复制字面量，避免与令牌层漂移（`tests/unit/markdown/table-style.test.ts` 静态校验唯一真源）。
  *
  * 本文件为纯函数/纯常量模块：不依赖 DOM / Vue / Electron（node 环境可直接单测）。
  */
@@ -33,7 +33,7 @@ import {
     UI_DENSITY_TOKENS,
     type GlassMode,
     type UiDensityTokens
-} from '../../../../../../shared/constants/ui-style'
+} from '../../../../../../shared/constants/ui/ui-style'
 import type { UiDensity, UiStyle } from '../../../../../../shared/types/system'
 
 /**

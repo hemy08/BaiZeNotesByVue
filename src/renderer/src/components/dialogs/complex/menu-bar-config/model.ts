@@ -11,7 +11,7 @@
  * - 主进程 `config/menu-config-store.ts` 才是权威校验（schema/URL 协议/上限/原子写），
  *   保存失败时对话框展示主进程返回的 error，两层职责不重复、不互相替代；
  * - 上限常量与主进程 store 对齐（组 20 / 组内 100 / 总 500 / 名称 80 字符 / URL 2048），
- *   由 `tests/unit/vue2/menu-bar-config-dialog.test.ts` 与 store 常量交叉断言。
+ *   由 `tests/unit/vue2/ai-dialogs/menu-bar-config-dialog.test.ts` 与 store 常量交叉断言。
  *
  * ## 名称模型（labelKey ↔ label）
  * - 内置默认项/默认分组带 `labelKey`（随界面语言变化）；用户点「自定义名称」后改为
@@ -20,13 +20,13 @@
  *   这类品牌名默认值为 `label`，恢复为默认 label 原文）；
  * - 新增分组/条目没有默认值，始终使用 `label`。
  */
-import { DEFAULT_MENU_CONFIGS } from '../../../../../../shared/constants/default-menu-configs'
+import { DEFAULT_MENU_CONFIGS } from '../../../../../../shared/constants/ui/default-menu-configs'
 import type {
     MenuBarConfig,
     MenuBarConfigKey,
     MenuGroupConfig,
     MenuItemConfig
-} from '../../../../../../shared/constants/default-menu-configs'
+} from '../../../../../../shared/constants/ui/default-menu-configs'
 
 /** 三个可配置菜单 tab（顺序即对话框 tab 顺序） */
 export const MENU_BAR_CONFIG_TABS: readonly MenuBarConfigKey[] = ['online', 'ai-nav', 'github']

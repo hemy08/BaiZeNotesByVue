@@ -31,15 +31,15 @@ import {
     AI_RAW_SCAN_MAX_FILES,
     AI_WIKI_FILE_EXTENSIONS,
     AI_WIKI_SCAN_MAX_FILES
-} from '../../shared/constants/ai'
+} from '../../shared/constants/ai/ai'
 // 1.5.7 LLM Wiki L1：raw/ 与 wiki/ 目录名唯一真源（不另写字符串字面量）
 import {
     LLM_WIKI_RAW_DIR_NAME,
     LLM_WIKI_WIKI_DIR_NAME
-} from '../../shared/constants/workspace-mode'
+} from '../../shared/constants/app/workspace-mode'
 import { parseFrontMatter } from '../../shared/utils/front-matter'
 import { logger } from '../utils/logger'
-import { assertSafePath } from '../utils/security'
+import { assertSafePath } from '../utils/security/security'
 import { buildAiDiff } from './diff'
 import { AiProviderError, sanitizeErrorMessage } from './errors'
 import { buildDefaultDraftRelativePath, buildIngestMessages, normalizeDraftContent } from './prompt'

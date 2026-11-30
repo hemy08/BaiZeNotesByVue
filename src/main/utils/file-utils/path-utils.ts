@@ -7,7 +7,7 @@ import { dialog } from 'electron'
 import { dirname } from 'path'
 // ARC-13：FileItem 已收敛到 src/shared/types/file.ts（唯一真源）
 import type { FileItem } from '../../../shared/types'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 // 公共接口归位第 2 批：文件名/目录路径解析统一引用 shared/utils/path 真源
 import { getBaseName, parseDirectoryPath } from '../../../shared/utils/path'
 // P1-FE-06：目录选择对话框以系统设置的默认文件路径为起始位置

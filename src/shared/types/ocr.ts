@@ -4,7 +4,7 @@
  * 链路（IPC-17 六步）：
  *   1. 常量：`shared/ipc-channels.ts` 的 `IPC.OCR.PREPARE_LANG` / `RECOGNIZE_IMAGE`；
  *   2. 契约：本文件类型 + `shared/types/ipc.ts` 的 IpcRequests / IpcResponses 登记；
- *   3. 白名单：`build/generate-preload-whitelist.js` 生成（禁止手改）；
+ *   3. 白名单：`build/generate/generate-preload-whitelist.js` 生成（禁止手改）；
  *   4. 主进程：`ipc/ocr-ipc.ts`（registry 编排 + withSenderCheck）→
  *      `utils/ocr/**`（语言包下载缓存 + worker_threads 识别 + 串行队列）；
  *   5. 渲染层：`common/ocr-actions.ts`（读剪贴板图片 → 插入当前笔记 / 复制到剪贴板），

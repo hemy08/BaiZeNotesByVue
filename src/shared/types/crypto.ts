@@ -2,7 +2,7 @@
  * 加解密插件类型（ARC-13 / 第 2 批契约重构：主进程唯一真源，跨进程 IPC 负载）
  *
  * 收敛前 CryptoData / CryptoResult 是 src/main/global-types.d.ts 中的全局声明，
- * 主进程 encrypt-decrypt.ts / utils.ts 与 tests/unit/encrypt-decrypt.test.ts 以
+ * 主进程 encrypt-decrypt.ts / utils.ts 与 tests/unit/main/encrypt-decrypt.test.ts 以
  * 全局类型方式引用；现迁入 shared 并改为显式 import type，全局声明删除。
  *
  * 第 2 批补充 CryptoWireData（渲染层 → 主进程的传输形态）：

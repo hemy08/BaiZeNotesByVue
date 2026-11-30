@@ -2,7 +2,7 @@
  * 可选能力开关（渲染层运行时读取）。
  *
  * 数据真源：system 配置（SystemSetting.featureXxx），由系统设置「功能」页签写入；
- * 默认值来自 shared/constants/feature-flags.ts（全部 false）。
+ * 默认值来自 shared/constants/app/feature-flags.ts（全部 false）。
  *
  * 生命周期：
  * - 首次调用 `useFeatureFlags()` / `initFeatureFlags()` 时异步读取配置；
@@ -21,7 +21,7 @@ import {
     WRITING_EXPERIENCE_FLAGS,
     type OptionalFeatureFlagId,
     type WritingExperienceFlagId
-} from '../../../shared/constants/feature-flags'
+} from '../../../shared/constants/app/feature-flags'
 
 export type FeatureFlagState = Record<OptionalFeatureFlagId | WritingExperienceFlagId, boolean>
 

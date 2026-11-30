@@ -78,11 +78,11 @@ import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import { logger } from '../../common/logger'
 // A1 多标签 / 会话恢复（opt-in）：能力开关 + 标签栏 + 纯逻辑控制器
 import { useFeatureFlags } from '../../composables/useFeatureFlags'
-import DocumentTabs from './DocumentTabs.vue'
-import { useDocumentTabs } from './useDocumentTabs'
+import DocumentTabs from './writing/DocumentTabs.vue'
+import { useDocumentTabs } from './writing/useDocumentTabs'
 // P2 功能错误处理修复：用户主动操作失败统一反馈（编码转换/按编码重开）
 import { describeActionError, reportActionFailure } from '../../common/action-feedback'
-import type { PreviewScrollTarget } from './preview-scroll-sync'
+import type { PreviewScrollTarget } from './preview/preview-scroll-sync'
 import {
     WORKSPACE_LAYOUT_APPLY_EVENT,
     currentWorkspaceLayout,
@@ -90,21 +90,21 @@ import {
     updateCurrentWorkspaceViewMode,
     type WorkspaceLayoutProfile,
     type WorkspaceLayoutViewMode
-} from './workspace-layout'
+} from './writing/workspace-layout'
 // 未打开文件时的编辑属于“未命名草稿”：只落渲染层缓存，绝不写入主进程活动文件
 import {
     clearUntitledDraft,
     flushUntitledDraft,
     readUntitledDraft,
     writeUntitledDraft
-} from './untitled-draft'
-import { saveUntitledDraftAs, requestOpenFile } from './request-open-file'
+} from './writing/untitled-draft'
+import { saveUntitledDraftAs, requestOpenFile } from './wiki/request-open-file'
 // 1.5.7 LLM Wiki L5：工作区模式（llm-wiki 模式右侧仍由 WorkSpace 渲染 AI 面板；
 // 编辑区内部视图由下方三态 viewMode 统一驱动）。
 // 1.5.7 体验微调（用户反馈批次 A5）：编辑区「编辑器 / 预览」不再使用 LLM Wiki 专属 tab，
 // 改为传统 / LLM Wiki 两模式统一的三态视图（单一真源 workspace-layout）。
 import { useWorkspaceMode } from '../../composables/useWorkspaceMode'
-import { setLlmWikiActiveDocument } from '../llm-wiki/llm-wiki-context'
+import { setLlmWikiActiveDocument } from '../llm-wiki/wiki/llm-wiki-context'
 
 // M5：保存/模板/导入替换 3 个进程内事件订阅统一经 useEventBus 注册，卸载时自动清理
 const { on: onEventBus } = useEventBus({ componentIdPrefix: 'MarkdownEditComponent' })
@@ -904,7 +904,7 @@ type EncodingAction = 'reopen' | 'convert'
 async function runEncodingAction(action: EncodingAction, encoding: string): Promise<void> {
     const isReopen = action === 'reopen'
     try {
-        // 两个通道分别保持字面量调用形态：tests/unit/preload-whitelist.test.ts 的静态
+        // 两个通道分别保持字面量调用形态：tests/unit/preload/preload-whitelist.test.ts 的静态
         // 扫描依赖 `invoke(IPC.<组>.<键>` 字面量（三目/变量会漏检导致白名单误报未使用）。
         if (isReopen) {
             await window.electron.ipcRenderer.invoke(IPC.FILE.REOPEN_WITH_ENCODING, encoding)
@@ -1162,5 +1162,17 @@ onBeforeUnmount(() => {
     background: var(--theme-button-background);
     border: 1px solid var(--theme-border-color, transparent);
     border-radius: 4px;
+}
+
+/* 2.0：舞台 < 720 时自动单栏——分屏模式隐藏预览与分隔条，编辑器独占宽度；
+   「仅预览」不受影响（由 viewMode 控制），预览仍可从工具条切回。 */
+@media (max-width: 719px) {
+    #md-preview {
+        display: none !important;
+    }
+
+    #resizer-md {
+        display: none !important;
+    }
 }
 </style>

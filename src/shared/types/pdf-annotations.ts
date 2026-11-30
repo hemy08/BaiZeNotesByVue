@@ -7,7 +7,7 @@
  *   （`src/renderer/src/common/pdf-annotations-actions.ts`、`ShowPdfEditor.vue`）两侧
  *   一律引用本文件，禁止各自维护同构结构；
  * - 侧车文件（`<pdfPath>.annotations.json`）内的数据以本结构序列化，归一化/清洗逻辑
- *   在 `src/shared/constants/pdf-annotations.ts` 的纯函数中完成（两端共用）。
+ *   在 `src/shared/constants/app/pdf-annotations.ts` 的纯函数中完成（两端共用）。
  */
 
 /**
@@ -32,7 +32,7 @@ export interface PdfAnnotationRect {
 /**
  * 单条 PDF 标注（侧车文件中的一条记录）。
  *
- * 字段裁剪上限见 `src/shared/constants/pdf-annotations.ts`：
+ * 字段裁剪上限见 `src/shared/constants/app/pdf-annotations.ts`：
  * - `text` ≤ `PDF_ANNOTATION_TEXT_MAX`（2000 字符）；
  * - `note` ≤ `PDF_ANNOTATION_NOTE_MAX`（1000 字符，可选）；
  * - `rects` ≤ `PDF_ANNOTATION_RECTS_MAX`（200 个）。

@@ -59,8 +59,8 @@ const securityMocks = vi.hoisted(() => ({
 }))
 // 1.5.7 LLM Wiki L1：导入写盘新增 raw/ 只读写入守卫（ensureWorkspaceWritable →
 // security.assertWorkspaceWritable / PathAccessDeniedError），mock 保留真实其余实现
-vi.mock('../../../src/main/utils/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security')>()
+vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, ...securityMocks }
 })
 
@@ -85,7 +85,7 @@ import {
     InsertImportFormFile,
     InsertImportFrom
 } from '../../../src/main/utils/file-utils/import'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { IPC } from '../../../src/shared/ipc-channels'
 import { logger } from '../../../src/main/utils/logger'
 

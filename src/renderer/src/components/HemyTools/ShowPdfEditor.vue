@@ -16,9 +16,9 @@
         @retry="retry"
     >
         <template #toolbar-actions>
-            <button
+            <UiIconButton
                 class="toolbar-btn"
-                :title="t('toolsNetwork.hemyTools.pdfView.prevPage')"
+                :label="t('toolsNetwork.hemyTools.pdfView.prevPage')"
                 :disabled="pageNumber <= 1"
                 @click="prevPage"
             >
@@ -28,11 +28,11 @@
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                 >
                     <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
-            </button>
+            </UiIconButton>
             <span class="page-indicator">{{ pageNumber }} / {{ numPages }}</span>
             <button
                 class="toolbar-btn"
@@ -46,16 +46,16 @@
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                 >
                     <polyline points="9 18 15 12 9 6"></polyline>
                 </svg>
             </button>
             <!-- 1.5.2 E2：标注入口（能力开关关闭时不渲染，工具栏按钮数量与既有行为一致） -->
             <template v-if="annotationsEnabled">
-                <button
+                <UiIconButton
                     class="toolbar-btn pdf-annotation-add-btn"
-                    :title="addAnnotationTitle"
+                    :label="addAnnotationTitle"
                     :disabled="!canAddAnnotation"
                     @click="handleAddAnnotation"
                 >
@@ -65,16 +65,15 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                     >
                         <path d="M12 20h9"></path>
                         <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                     </svg>
-                </button>
-                <button
+                </UiIconButton>
+                <UiIconButton
                     class="toolbar-btn pdf-annotation-list-btn"
-                    :class="{ active: showAnnotationPanel }"
-                    :title="t('toolsNetwork.hemyTools.pdfView.annotations.annotationList')"
+                    :label="t('toolsNetwork.hemyTools.pdfView.annotations.annotationList')"
                     @click="toggleAnnotationPanel"
                 >
                     <svg
@@ -83,7 +82,7 @@
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="1.6"
                     >
                         <line x1="8" y1="6" x2="21" y2="6"></line>
                         <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -92,7 +91,7 @@
                         <line x1="3" y1="12" x2="3.01" y2="12"></line>
                         <line x1="3" y1="18" x2="3.01" y2="18"></line>
                     </svg>
-                </button>
+                </UiIconButton>
             </template>
             <button
                 class="toolbar-btn"
@@ -105,7 +104,7 @@
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                 >
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -124,7 +123,7 @@
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                 >
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -143,7 +142,7 @@
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                 >
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
@@ -214,7 +213,7 @@
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="1.5"
+                                stroke-width="1.6"
                             >
                                 <line x1="18" y1="6" x2="6" y2="18"></line>
                                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -290,6 +289,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { t } from '../../common/i18n'
+import UiIconButton from '../common/ui/action/UiIconButton.vue'
 import { IPC } from '../../../../shared/ipc-channels'
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import { logger } from '../../common/logger'
@@ -307,7 +307,7 @@ import {
     removePdfAnnotation,
     savePdfAnnotations
 } from '../../common/pdf-annotations-actions'
-import { sanitizePdfAnnotationRects } from '../../../../shared/constants/pdf-annotations'
+import { sanitizePdfAnnotationRects } from '../../../../shared/constants/app/pdf-annotations'
 import type { PdfAnnotation, PdfAnnotationRect } from '../../../../shared/types/pdf-annotations'
 import { debounce } from '../../../../shared/utils/debounce'
 import { formatDateTime } from '../../../../shared/utils/date'

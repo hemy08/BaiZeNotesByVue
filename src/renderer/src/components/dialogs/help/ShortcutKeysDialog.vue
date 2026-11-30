@@ -8,7 +8,7 @@
     <BaseDialog
         :visible="visible"
         :title="t('dialogMain.shortcutKeys.title')"
-        width="620px"
+        width-size="medium"
         reset-position-on-open
         @close="handleClose"
     >

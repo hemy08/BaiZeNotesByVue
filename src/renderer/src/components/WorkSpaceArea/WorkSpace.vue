@@ -245,6 +245,29 @@
                 <path d="M12.5 15H17" />
             </svg>
         </button>
+        <button
+            id="writing-mode-sidebar-entry"
+            type="button"
+            class="navi-tab-item outline writing-mode-sidebar-entry"
+            :class="{ 'writing-mode-sidebar-entry--active': writingModeState.enabled }"
+            :title="t('editorUi.writingMode.label')"
+            :aria-label="t('editorUi.writingMode.label')"
+            :aria-pressed="writingModeState.enabled"
+            @click="handleWritingModeSidebarEntryClick"
+        >
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <path d="M4 20l1-4 10.5-10.5 3 3L8 19l-4 1z" />
+                <path d="M13.5 6.5l3 3" />
+            </svg>
+        </button>
         <NaviTab position="right" @update:navi:tab="onSwitchLeftNaviTab" />
     </div>
     <!-- 1.5.7 迁移批次：工作区模式切换迁移弹窗（设置页/菜单栏/边栏三处入口共用）。
@@ -279,9 +302,10 @@ import { t } from '../../common/i18n'
 import NaviTab from '@renderer/components/WorkSpaceArea/NaviTab.vue'
 import ResManager from '@renderer/components/ResourceManager/ResourceManager.vue'
 import MdContainer from '@renderer/components/Markdown/MarkdownContainer.vue'
+import { updateWritingMode, writingModeState } from '@renderer/components/Markdown/writing/useWritingMode'
 import PluginTools from '@renderer/components/PluginTools/PluginTools.vue'
 import HemyTools from '@renderer/components/HemyTools/HemyTools.vue'
-import LlmAiPanel from '@renderer/components/llm-wiki/LlmAiPanel.vue'
+import LlmAiPanel from '@renderer/components/llm-wiki/ai/LlmAiPanel.vue'
 import {
     requestSwitchToLlmWiki,
     workspaceModeSwitchState
@@ -298,8 +322,8 @@ import {
     resetLlmWikiAiPanelWidth,
     setLlmWikiAiPanelWidth,
     toggleLlmWikiAiPanelCollapsed
-} from '@renderer/components/llm-wiki/llm-wiki-workbench'
-import { llmWikiEditorContext } from '@renderer/components/llm-wiki/llm-wiki-context'
+} from '@renderer/components/llm-wiki/wiki/llm-wiki-workbench'
+import { llmWikiEditorContext } from '@renderer/components/llm-wiki/wiki/llm-wiki-context'
 import {
     activateRightPanel,
     ensureTerminalPanelStateLoaded,
@@ -310,8 +334,8 @@ import {
     terminalPanelState,
     toggleTerminalCollapsed
 } from '@renderer/components/terminal/terminal-panel-state'
-import { LLM_AI_TRANSPORT_INJECTION_KEY } from '@renderer/components/llm-wiki/llm-ai-transport'
-import { createLlmAiIpcTransport } from '@renderer/components/llm-wiki/llm-ai-ipc-transport'
+import { LLM_AI_TRANSPORT_INJECTION_KEY } from '@renderer/components/llm-wiki/ai/llm-ai-transport'
+import { createLlmAiIpcTransport } from '@renderer/components/llm-wiki/ai/llm-ai-ipc-transport'
 import { IPC } from '../../../../shared/ipc-channels'
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import {
@@ -319,7 +343,7 @@ import {
     normalizeWorkspaceLayoutWidth,
     updateCurrentWorkspaceResourceState,
     type WorkspaceLayoutProfile
-} from '@renderer/components/Markdown/workspace-layout'
+} from '@renderer/components/Markdown/writing/workspace-layout'
 
 // 2026-11-18（遗留清单 #9/#11）：HTML 查看器与 PDF 预览按需加载——
 // PDF 预览内含 pdfjs-dist（较大），静态导入会打进入口 chunk；改为异步组件后
@@ -365,7 +389,8 @@ const ShowPdfEditor = defineAsyncComponent({
 // 事件订阅/卸载清理仍在各组件内部 onMounted/onBeforeUnmount，异步加载不改变其生命周期语义。
 const loadMigrationWizardDialog = () =>
     import('@renderer/components/dialogs/simple/MigrationWizardDialog.vue')
-const loadBatchCompileHost = () => import('@renderer/components/llm-wiki/BatchCompileHost.vue')
+const loadBatchCompileHost = () =>
+    import('@renderer/components/llm-wiki/batch/BatchCompileHost.vue')
 
 /** 无可见 UI 的异步组件占位（加载中/失败都不渲染，避免常驻宿主出现占位文本） */
 // eslint-disable-next-line vue/one-component-per-file -- 占位组件仅用于 defineAsyncComponent 的 loading 展示
@@ -527,7 +552,7 @@ ensureTerminalPanelStateLoaded()
 /** 未自定义宽度时的窗口分档默认值：宽窗 360 / 窄窗 280（px） */
 const AI_PANEL_WIDTH_NARROW = 280
 /** 编辑区与 AI 面板之间的分隔条宽度（px；5px 热区，视觉线由 CSS 绘制） */
-const LLM_WIKI_SPLITTER_WIDTH = 5
+const LLM_WIKI_SPLITTER_WIDTH = 4
 /** 分隔条键盘微调步长（px；← 变宽 / → 变窄） */
 const LLM_WIKI_PANEL_KEYBOARD_STEP = 16
 /** 窗口宽度不超过该值时用窄档默认面板宽度（仅用户尚未自定义宽度时生效） */
@@ -568,7 +593,8 @@ const showLlmAiPanel = computed(
  * - 传统模式：始终显示，点击走「切换到 LLM Wiki 模式」确认 + 初始化流程（AI 面板尚不可用，
  *   不做面板 toggle）。
  */
-const showLlmAiSidebarEntry = computed(() => isEditingAreaVisible.value)
+// 右侧 AI / 终端入口常驻：即使编辑器被插件工具页替换也保留，点击时先回到编辑器。
+const showLlmAiSidebarEntry = computed(() => true)
 
 /**
  * 右侧边栏 AI 入口的 title / aria-label（随模式与面板展开态变化；t() 在 computed 内保证响应式）：
@@ -645,7 +671,7 @@ const showLlmAiSplitter = computed(() => showLlmAiPanel.value)
  *   （AI 的收起/宽度持久化状态不改写），切回 AI 时终端容器卸载。
  * ========================================================================== */
 /** 终端面板与编辑区之间的分隔条宽度（px；与 AI split 同一 5px 热区口径） */
-const TERMINAL_SPLITTER_WIDTH = 5
+const TERMINAL_SPLITTER_WIDTH = 4
 /** 终端分隔条键盘微调步长（px；← 变宽 / → 变窄） */
 const TERMINAL_PANEL_KEYBOARD_STEP = 16
 
@@ -664,7 +690,7 @@ const showTerminalPanel = computed(
  * 右侧边栏终端入口：**常驻**渲染（1.5.7 体验调整，与 AI 入口同一可见性口径）——
  * 面板展开时也显示，点击收起；收起 / 未打开 / 右侧被 AI 占据时点击打开或重新展开。
  */
-const showTerminalSidebarEntry = computed(() => isEditingAreaVisible.value)
+const showTerminalSidebarEntry = computed(() => true)
 
 /**
  * 右侧边栏终端入口的 title / aria-label（随面板展开态变化；t() 在 computed 内保证响应式）：
@@ -905,6 +931,7 @@ function handleResetTerminalPanelWidth(): void {
  * 清空拖动临时态，避免上一次拖动的内存值覆盖持久化宽度。
  */
 function handleTerminalSidebarEntryClick(): void {
+    if (!isEditingAreaVisible.value) handleWorkAreaContainerShow('md')
     terminalPanelDragWidth.value = null
     if (showTerminalPanel.value) {
         // 显示中：收起（toggle 在 visible && !collapsed 下等价于置 collapsed=true，不改 active）
@@ -941,6 +968,7 @@ watch(isLlmWikiMode, (llmWikiMode) => {
  *     不误收起——保证「点击入口 = 打开 AI 工具」的直觉语义。
  */
 function handleLlmAiSidebarEntryClick(): void {
+    if (!isEditingAreaVisible.value) handleWorkAreaContainerShow('md')
     if (!isLlmWikiMode.value) {
         requestSwitchToLlmWiki()
         return
@@ -1056,6 +1084,10 @@ function onSwitchRightNaviTab(value: string) {
     } else {
         naviResManagerShow.value = 'file-explorer'
     }
+}
+
+function handleWritingModeSidebarEntryClick(): void {
+    updateWritingMode({ enabled: !writingModeState.enabled })
 }
 
 function onSwitchLeftNaviTab(value: string) {
@@ -1214,6 +1246,7 @@ onBeforeUnmount(() => {
 }
 
 #md-container {
+    position: relative;
     display: flex;
     flex-direction: column;
     float: left;
@@ -1305,7 +1338,7 @@ onBeforeUnmount(() => {
  * workbench 时 opacity 0 不参与绘制。
  *
  * 注：本组材质规则放在各容器「布局规则」之后，避免改变既有布局契约静态测试
- * （tests/unit/viewer-layout-contract.test.ts 以「首个选择器出现位置」取布局块）的解析口径。
+ * （tests/unit/contract/viewer-layout-contract.test.ts 以「首个选择器出现位置」取布局块）的解析口径。
  * ========================================================================== */
 #md-container,
 #plugin-containers,
@@ -1671,5 +1704,10 @@ button {
 
 button:hover {
     background-color: var(--theme-hover-background);
+}
+
+.writing-mode-sidebar-entry--active {
+    background-color: var(--ui-accent-soft);
+    color: var(--ui-accent);
 }
 </style>

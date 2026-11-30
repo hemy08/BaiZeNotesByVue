@@ -6,8 +6,8 @@
 import Store from 'electron-store'
 import * as path from 'path'
 import * as fs from 'fs'
-import { createStore } from '../utils/store-factory'
-import { getUserDataPath } from '../utils/app-paths'
+import { createStore } from '../utils/storage/store-factory'
+import { getUserDataPath } from '../utils/app/app-paths'
 import { logger } from '../utils/logger'
 // ARC-13 / 第 2 批契约重构：主题领域类型（ThemeStyles / ThemeType / ThemeConfig /
 // MonacoThemeType / ThemeListResult）已收敛到 src/shared/types/theme.ts（唯一真源），
@@ -29,7 +29,7 @@ import type { MonacoThemeConfig } from './theme-registry'
 export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
 
 /**
- * 28 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
+ * 30 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
  *
  * 2026-11-28 对比度修复（依据 out/tmp/fix-dark-theme/theme-consistency-scan.json 实测）：
  * - 14 套浅色主题的「按钮文字（白）/按钮底（原强调色）」对比度仅 2.30~4.23:1，不足 WCAG AA。
@@ -42,9 +42,9 @@ export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
  *   仅 1.20:1。本次把 accentColor 压暗为深金 #827500（强调/底 4.56、白字 4.67），保留「金色
  *   强调」语义；其 buttonBackground 紫色已达标（6.37）故不动。
  * - 其余 14 套主题的 buttonBackground/buttonTextColor 实测已达标，未改动；主题 id/name/
- *   nameKey/descKey 均保持不变（三套主题的分组声明修正见 shared/constants/theme.ts）。
- * - 防回退硬门禁：build/check-theme-contrast.js（28 主题 × 6 组对比度 + 声明分组一致性），
- *   已接入质量基线 --check 与 tests/unit/theme-contrast.test.ts。
+ *   nameKey/descKey 均保持不变（三套主题的分组声明修正见 shared/constants/ui/theme.ts）。
+ * - 防回退硬门禁：build/checks/check-theme-contrast.js（28 主题 × 6 组对比度 + 声明分组一致性），
+ *   已接入质量基线 --check 与 tests/unit/theme/theme-contrast.test.ts。
  */
 export const themes: Record<ThemeType, ThemeStyles> = {
     baize: {
@@ -497,6 +497,39 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonBackground: '#6C5CE7',
         buttonTextColor: '#FFFFFF',
         hoverBackground: '#1E293B'
+    },
+    // 2.0「澄纸」新增（UI-04 主题计数 28 → 30；只新增，不改存量 28 套）
+    chengzhi: {
+        name: '澄纸·浅色',
+        nameKey: 'themeNames.app.chengzhi.name',
+        description: '低对比、hairline、三层面的澄纸浅色',
+        descKey: 'themeNames.app.chengzhi.description',
+        titleBarGradient: 'linear-gradient(135deg, #6D5AE0 0%, #8E7BFF 100%)',
+        backgroundColor: '#F5F6F8',
+        cardBackground: '#FFFFFF',
+        textColor: '#1E2229',
+        secondaryTextColor: '#5C6472',
+        borderColor: '#E3E6EC',
+        accentColor: '#6D5AE0',
+        buttonBackground: '#6D5AE0',
+        buttonTextColor: '#FFFFFF',
+        hoverBackground: '#EFECFF'
+    },
+    'chengzhi-dark': {
+        name: '澄纸·深色',
+        nameKey: 'themeNames.app.chengzhi-dark.name',
+        description: '低对比、hairline、三层面的澄纸深色',
+        descKey: 'themeNames.app.chengzhi-dark.description',
+        titleBarGradient: 'linear-gradient(135deg, #4B3FA0 0%, #6D5AE0 100%)',
+        backgroundColor: '#15171C',
+        cardBackground: '#1D2027',
+        textColor: '#E8EAF0',
+        secondaryTextColor: '#A7AFBD',
+        borderColor: '#313641',
+        accentColor: '#9B8BFF',
+        buttonBackground: '#9B8BFF',
+        buttonTextColor: '#15171C',
+        hoverBackground: '#2A2545'
     }
 }
 

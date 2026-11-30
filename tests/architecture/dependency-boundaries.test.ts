@@ -454,26 +454,26 @@ describe('架构依赖边界（H1 + P1-1：依赖方向自动化守护）', () =
     it('扫描范围有效（防止路径失效导致 0 文件空断言）', () => {
         expect(scannedFiles.length).toBeGreaterThan(100)
         // H1/P1-1 关键文件必须在扫描范围内
-        expect(scannedFiles).toContain('src/main/utils/auto-backup.ts')
+        expect(scannedFiles).toContain('src/main/utils/storage/auto-backup.ts')
         expect(scannedFiles).toContain('src/main/index.ts')
         expect(scannedFiles).toContain('src/main/config/config-manager.ts')
         expect(scannedFiles).toContain('src/main/config/system-theme.ts')
-        expect(scannedFiles).toContain('src/main/utils/ipc-registration.ts')
-        expect(scannedFiles).toContain('src/main/utils/theme-broadcast.ts')
+        expect(scannedFiles).toContain('src/main/utils/ipc/ipc-registration.ts')
+        expect(scannedFiles).toContain('src/main/utils/ipc/theme-broadcast.ts')
         expect(scannedFiles).toContain('src/preload/index.ts')
         // theme-broadcast 已迁出 ipc 层（P1-1 反向边修复），不得残留旧路径
         expect(scannedFiles).not.toContain('src/main/ipc/theme-broadcast.ts')
         // P2 IPC 注册收口：原 utils.ts 的 29 处注册已拆到 ipc/ 各域模块，
         // 新模块必须进入扫描范围、welcome-state 不得残留旧 ipc 路径
         for (const migratedModule of [
-            'src/main/ipc/utils-ipc.ts',
-            'src/main/ipc/file-manager-ipc.ts',
-            'src/main/ipc/crypto-ipc.ts',
-            'src/main/ipc/navigation-ipc.ts',
-            'src/main/ipc/theme-ipc.ts',
-            'src/main/ipc/file-editor-ipc.ts',
-            'src/main/ipc/system-ipc.ts',
-            'src/main/utils/welcome-state.ts'
+            'src/main/ipc/workspace/utils-ipc.ts',
+            'src/main/ipc/file/file-manager-ipc.ts',
+            'src/main/ipc/system/crypto-ipc.ts',
+            'src/main/ipc/system/navigation-ipc.ts',
+            'src/main/ipc/system/theme-ipc.ts',
+            'src/main/ipc/file/file-editor-ipc.ts',
+            'src/main/ipc/system/system-ipc.ts',
+            'src/main/utils/app/welcome-state.ts'
         ]) {
             expect(scannedFiles).toContain(migratedModule)
         }

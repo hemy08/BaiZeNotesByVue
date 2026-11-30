@@ -2,7 +2,7 @@
  * 1.5.8 Wave 3：插件工具通用执行桥 P0 纯函数层（REQ-AG-07）
  *
  * ## 定位
- * 把插件工具（`src/shared/constants/plugin-tools-manifest.ts` 中的 38 项浏览器端 Vue 工具）
+ * 把插件工具（`src/shared/constants/app/plugin-tools-manifest.ts` 中的 38 项浏览器端 Vue 工具）
  * 中**无副作用纯计算**的 15 项实现为跨进程纯函数，供：
  * 1. 主进程 AI 工具执行器（`src/main/ai/plugin-tools.ts`）注册为 `plugin.<runnerId>` 工具；
  * 2. 渲染层降级模式/轨迹 UI 复用同一套工具元数据（名称/描述 i18n key、入参 schema）；

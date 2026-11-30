@@ -20,7 +20,7 @@
         :title="t('dialogRenderer.quickLink.title')"
         title-bar-variant="large"
         close-button-variant="rounded"
-        width="800px"
+        width-size="complex"
         :draggable="false"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"

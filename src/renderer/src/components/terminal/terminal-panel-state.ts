@@ -18,7 +18,7 @@
  *   （AI 面板组件保持挂载、对话状态不丢，切回后原样恢复）；打开 AI 反之。
  *
  * ## 与 AI 面板状态的关系
- * AI 面板状态仍在 `components/llm-wiki/llm-wiki-workbench`（跨模式持久化），本模块只
+ * AI 面板状态仍在 `components/llm-wiki/wiki/llm-wiki-workbench`（跨模式持久化），本模块只
  * 通过 `active` 决定「右侧由谁占据」，两层状态互不复制、互不改写。
  */
 import { reactive } from 'vue'

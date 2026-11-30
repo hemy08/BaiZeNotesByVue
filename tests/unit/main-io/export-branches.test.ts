@@ -45,8 +45,8 @@ vi.mock('../../../src/main/utils/file-utils/dialog-helpers', () => dialogMocks)
 
 // 1.5.7 LLM Wiki L1：导出写盘新增 raw/ 只读写入守卫（assertWorkspaceWritable /
 // PathAccessDeniedError），mock 保留真实其余实现（traditional 模式下守卫零影响）
-vi.mock('../../../src/main/utils/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security')>()
+vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, registerTrustedPath: vi.fn() }
 })
 
@@ -71,7 +71,7 @@ import {
     getAppVersionForExport,
     ToWord
 } from '../../../src/main/utils/file-utils/export'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { logger } from '../../../src/main/utils/logger'
 
 const mainWindow = {

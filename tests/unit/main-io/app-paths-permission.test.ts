@@ -30,7 +30,7 @@ import {
     hardenPathPermissionsSync,
     shouldApplyPosixPermissionHardening,
     USER_DATA_DIR_MODE
-} from '../../../src/main/utils/app-paths'
+} from '../../../src/main/utils/app/app-paths'
 
 let tmpDir = ''
 

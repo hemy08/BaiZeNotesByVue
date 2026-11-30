@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, shell } from 'electron'
 // H2（结构优化第 1 批）：对话框 send/on 白名单不再手写，统一由
-// build/generate-preload-whitelist.js 从 src/main/dialogs 的实际调用点生成
+// build/generate/generate-preload-whitelist.js 从 src/main/dialogs 的实际调用点生成
 //（src/preload/allowed-channels.generated.ts），本文件只负责消费生成结果。
 import { DIALOG_RECEIVE_CHANNELS, DIALOG_SEND_CHANNELS } from './allowed-channels.generated'
 

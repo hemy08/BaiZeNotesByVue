@@ -22,23 +22,23 @@ import type { FileProperties } from '../../../shared/types'
 // 公共接口归位第 2 批：随机串 / 文件大小格式化 / 扩展名清单统一引用 shared 真源
 import { randomAlnum } from '../../../shared/utils/random'
 import { formatFileSize } from '../../../shared/utils/format'
-import { MARKDOWN_EXTENSIONS } from '../../../shared/constants/file-extensions'
+import { MARKDOWN_EXTENSIONS } from '../../../shared/constants/files/file-extensions'
 // ARC-11：直接依赖无反向边的 file-state-store（避免 file-state → file-utils 循环依赖）
-import { saveLastOpenedDirectory, saveLastOpenedFile } from '../file-state-store'
+import { saveLastOpenedDirectory, saveLastOpenedFile } from '../storage/file-state-store'
 import { logger } from '../logger'
 // 2026-11-21（应用内消息/确认对话框通用服务）：大文件打开确认改走应用内 BaseDialog
 // （渲染层不可用/超时时服务内部自动回退原生框，语义与历史原生框一致）
-import { showAppMessageBox } from '../app-message-box'
+import { showAppMessageBox } from '../app/app-message-box'
 import { ParseDirectoryPath, ParserFileName } from './path-utils'
 import * as fileExport from './export'
 import { showErrorMessageBox } from './dialog-helpers'
 // P2 非空断言治理：主窗口安全访问统一由 app-state 提供（判空 + isDestroyed + 发送异常兜底）
-import { appState, getLiveMainWindow, sendToMainWindow } from '../app-state'
+import { appState, getLiveMainWindow, sendToMainWindow } from '../app/app-state'
 import { IPC } from '../../../shared/ipc-channels'
 import { tMain } from '../i18n'
 // P1-1（工作区受信根来源收敛）：原生目录选择器 return 的目录登记为受信工作区根；
 // 最近文件夹为主进程专属配置，写入实现经 providers 注入（utils 不反向 import config）
-import { approveWorkspaceRoot } from '../workspace-approval'
+import { approveWorkspaceRoot } from '../security/workspace-approval'
 import { recordRecentFolderFromProvider } from '../providers'
 // P1-AS-1：文件 IPC 路径守卫——工作区/临时目录/用户选择过的路径之外一律拒绝
 // P3-3（安全剩余项）：资源管理器定位额外复用 AS-8 的 isSafeShowItemInFolderPath，
@@ -51,7 +51,7 @@ import {
     PathAccessDeniedError,
     registerTrustedDirectory,
     registerTrustedPath
-} from '../security'
+} from '../security/security'
 // CQ-7：编码探测/读写与大文件流式读取（实现已迁移到 file-encoding.ts）
 import {
     DescribeFileSystemError,
@@ -63,7 +63,7 @@ import {
 // CQ-7：目录刷新调度/目录树遍历（实现已迁移到 directory-tree.ts）
 import { ReloadDirFromDisk, ScheduleReloadFromDisk, stopDirectoryWatcher } from './directory-tree'
 // 1.5.1 B4：重命名后自动更新其他 Markdown 文件中的 Wiki 链接（两阶段，重命名失败不改链接）
-import { applyWikiLinkRenamePlan, buildWikiLinkRenamePlan } from '../wiki-link-rename'
+import { applyWikiLinkRenamePlan, buildWikiLinkRenamePlan } from '../llm-wiki/wiki-link-rename'
 // CQ-7：路径守卫提示 / 自身写入窗口 / 当前文件磁盘签名（实现已迁移到 shared.ts）
 import {
     beginSelfWrite,

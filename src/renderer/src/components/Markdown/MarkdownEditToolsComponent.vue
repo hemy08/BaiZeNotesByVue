@@ -32,7 +32,7 @@ import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import { useEventBus } from '../../composables/useEventBus'
 // 结构优化第 2 批 2.2（H4）：直接从功能模块引入 QuickAccess，避免经 `hemy-editor`
 // 聚合桶把 Monaco/编辑器动作等重型依赖带进工具栏 chunk（该组件已改为按需加载）。
-import { MdEditQuickAccess as QuickAccess } from './hemy-editor-quick-access'
+import { MdEditQuickAccess as QuickAccess } from './hemy/hemy-editor-quick-access'
 
 type InlineFormatState = {
     bold: boolean
@@ -64,9 +64,9 @@ onEventBus(EVENT_BUS.MONACO_FORMAT_STATE_CHANGED, (state: unknown) => {
 
 const showWidth = ref('')
 const toolbarContainer = ref<HTMLElement | null>(null)
-const buttonSize = ref(35) // 默认按钮大小
+const buttonSize = ref(28) // 2.0：默认按钮 28（工具条 40）
 const MIN_BUTTON_SIZE = 20 // 最小按钮大小
-const MAX_BUTTON_SIZE = 35 // 最大按钮大小
+const MAX_BUTTON_SIZE = 28 // 2.0：最大按钮 28（不再随窗口放大）
 const BUTTON_GAP = 2 // 按钮之间的间距
 
 // PF-12：保存 ResizeObserver 实例引用，组件卸载时才能 disconnect()。

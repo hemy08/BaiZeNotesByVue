@@ -15,7 +15,7 @@
  *   带时间的值、Excel 序列号不在此转换（避免把普通数字误判成日期而丢失原始语义）；
  * - 数字识别覆盖符号/千分位/小数/百分比/货币前缀；无法确定时按文本处理（左对齐）。
  */
-import type { TableAlignment } from '../../../Markdown/table-markdown'
+import type { TableAlignment } from '../../../Markdown/wiki/table-markdown'
 
 /** 单元格显示类别 */
 export type TableCellKind = 'empty' | 'number' | 'date' | 'text' | 'task'

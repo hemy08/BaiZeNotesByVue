@@ -20,8 +20,8 @@
  * - 错误消息只包含「服务名 + 状态码」，不含请求 URL 查询串/Authorization/消息正文。
  */
 import type { AiChatMessage, AiToolCall } from '../../../shared/types/ai'
-import { AI_REQUEST_TIMEOUT_MS, AI_TEST_TIMEOUT_MS } from '../../../shared/constants/ai'
-import { AI_AGENT_MAX_TOOL_CALLS_PER_STEP } from '../../../shared/constants/ai-tools'
+import { AI_REQUEST_TIMEOUT_MS, AI_TEST_TIMEOUT_MS } from '../../../shared/constants/ai/ai'
+import { AI_AGENT_MAX_TOOL_CALLS_PER_STEP } from '../../../shared/constants/ai/ai-tools'
 import { AiProviderError, sanitizeErrorMessage } from '../errors'
 
 /** 单次响应体最大字节数（防止异常服务返回超大内容占满内存） */

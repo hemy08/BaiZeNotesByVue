@@ -13,7 +13,7 @@
  * ## 键的写法（可静态校验）
  * 三张表统一用计算属性名 `[IPC.<组>.<键>]` 引用 `src/shared/ipc-channels.ts` 常量，
  * 不在本文件重复书写通道字符串——通道字符串仍是 ipc-channels.ts 的唯一真源。
- * `tests/unit/ipc-payload-contract.test.ts` 直接解析本文件中的 `[IPC.X.Y]` 引用映射为
+ * `tests/unit/contract/ipc-payload-contract.test.ts` 直接解析本文件中的 `[IPC.X.Y]` 引用映射为
  * 通道值，再与 IPC 常量表 / preload 白名单 / 主进程注册点做双向交叉核对。
  *
  * ## 类型依据（逐一读取主进程实现，不修改任何 handler）
@@ -60,14 +60,14 @@ import type {
 } from './ai'
 import type { ConfigName, ConfigReadMap, ConfigWriteMap } from './config'
 // 1.5.7 菜单可配置化批次 A：三个可配置菜单的配置 schema（真源 shared/constants，纯数据）
-import type { MenuBarConfig, MenuBarConfigKey } from '../constants/default-menu-configs'
+import type { MenuBarConfig, MenuBarConfigKey } from '../constants/ui/default-menu-configs'
 // 便捷出口：渲染层/批次 B/C 可经 `shared/types` 统一引用菜单配置 schema 类型
 export type {
     MenuBarConfig,
     MenuBarConfigKey,
     MenuGroupConfig,
     MenuItemConfig
-} from '../constants/default-menu-configs'
+} from '../constants/ui/default-menu-configs'
 import type { CryptoData, CryptoResult } from './crypto'
 import type { MainProcessDialogData, MainProcessDialogName } from './dialog'
 import type { EditorSetting } from './editor'
@@ -473,7 +473,7 @@ export interface WelcomeEnterMainPayload {
  * 通信链路（IPC-17 六步链路）：
  *   1. 常量：shared/ipc-channels.ts 的 IPC.FILE.SEARCH_WORKSPACE / REPLACE_WORKSPACE；
  *   2. 契约：本段 WorkspaceSearch* / WorkspaceReplace* 类型 + 三表登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/workspace-search-ipc.ts（registry 编排 + withSenderCheck）→
  *      utils/workspace-search.ts（搜索/替换服务，只信任 appState.rootPath 工作区根）；
  *   5. 渲染层：composables/useWorkspaceSearch.ts + components/search/**；
@@ -610,9 +610,9 @@ export interface WorkspaceReplaceResult {
  * 通信链路（IPC-17 六步）：
  *   1. 常量：shared/ipc-channels.ts 的 IPC.FILE.OPEN_OR_CREATE_ENTRY；
  *   2. 契约：本段 OpenOrCreateEntry* 类型 + IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/capture-ipc.ts（registry 编排 + withSenderCheck）→
- *      E6 由 shared/constants/daily-entries.ts、E1 由 shared/constants/clip-capture.ts
+ *      E6 由 shared/constants/app/daily-entries.ts、E1 由 shared/constants/app/clip-capture.ts
  *      生成目录/文件名/模板，写入后复用既有 file-utils.OpenSelectFile 打开链路；
  *   5. 渲染层：E6 common/capture-actions.ts；E1 common/clip-capture-actions.ts
  *      （命令面板 / 工具菜单共用）；
@@ -624,7 +624,7 @@ export interface WorkspaceReplaceResult {
  * - 工作区根只取 appState.rootPath，路径经 path.resolve + path.relative 校验必须位于根内；
  * - 文件已存在时直接打开（created=false），绝不覆盖已有内容；
  * - E1 扩展（不新增 IPC 通道）：kind='clip' 时附带 `content/title/sourceUrl`，
- *   主进程按 shared/constants/clip-capture.ts 的常量做长度/协议校验并生成 front matter；
+ *   主进程按 shared/constants/app/clip-capture.ts 的常量做长度/协议校验并生成 front matter；
  * - 失败以结构化 reason 返回（不向渲染层抛堆栈）。
  * -------------------------------------------------------------------------- */
 
@@ -694,7 +694,7 @@ export interface OpenOrCreateEntryResult {
  *   1. 常量：shared/ipc-channels.ts 的 IPC.FILE.LOAD_PDF_ANNOTATIONS / SAVE_PDF_ANNOTATIONS；
  *   2. 契约：pdf-annotations.ts 的类型（PdfAnnotation / PdfAnnotationRect /
  *      CreatePdfAnnotationInput / 两个结果结构）+ 本文件 IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/pdf-annotations-ipc.ts（registry 编排 + withSenderCheck）→
  *      Path Guard + .pdf 扩展名校验 + 侧车路径复核 + 原子写/容错读；
  *   5. 渲染层：common/pdf-annotations-actions.ts（load/save/摘录/失败提示）+
@@ -720,7 +720,7 @@ export interface OpenOrCreateEntryResult {
  *   1. 常量：shared/ipc-channels.ts 的 IPC.FILE.INITIALIZE_LLM_WIKI；
  *   2. 契约：本文件的 InitializeLlmWikiResult + IpcRequests / IpcResponses 登记
  *      （无参调用，`[]` 元组）；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/llm-wiki-ipc.ts（registry 编排 + withSenderCheck）→
  *      utils/llm-wiki-workspace.ts（根目录校验 + 创建 raw/、wiki/ 与 schema.md 模板）；
  *   5. 渲染层：菜单动作 `baize:file:initialize-llm-wiki` / 命令面板 / 设置页调用；
@@ -748,7 +748,7 @@ export interface InitializeLlmWikiResult {
  *   1. 常量：shared/ipc-channels.ts 的 IPC.MCP.GET_STATUS / SET_ENABLED；
  *   2. 契约：本段 McpServerStatus / McpSetEnabledPayload / McpSetEnabledResult +
  *      IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/mcp-ipc.ts（registry 编排 + withSenderCheck）→ mcp/server.ts
  *      （自实现最小 MCP HTTP 服务：仅 127.0.0.1 + Bearer token + 7 个只读工具）；
  *   5. 渲染层：system-setting/FeaturesPanel.vue「MCP 服务」分组（状态展示/启停/复制 token）；
@@ -815,7 +815,7 @@ export interface McpSetEnabledResult {
  *   1. 常量：shared/ipc-channels.ts 的 IPC.MCP.CLIENT_LIST / CLIENT_SAVE / CLIENT_DELETE /
  *      CLIENT_TEST_CONNECT / CLIENT_REFRESH_TOOLS；
  *   2. 契约：本段类型 + IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/mcp-client-ipc.ts（withSenderCheck）→ mcp/mcp-client.ts
  *      （配置读写 + HTTP/stdio JSON-RPC 传输 + 工具发现缓存 + 工具调用）；
  *   5. 渲染层：「设置 → AI 助手 → MCP」页「MCP 客户端」区（列表/表单/启用开关/
@@ -1026,7 +1026,7 @@ export interface McpClientRefreshToolsResult {
  * 通信链路（IPC-17 六步）：
  *   1. 常量：shared/ipc-channels.ts 的 IPC.OCR.PREPARE_LANG / RECOGNIZE_IMAGE；
  *   2. 契约：ocr.ts 的类型（请求/返回/错误码）+ 本文件 IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/ocr-ipc.ts（registry 编排 + withSenderCheck）→ utils/ocr/**：
  *      ocr-tessdata（https 官方源下载 + gzip/大小校验 + 原子写缓存）、
  *      ocr-worker-client（worker_threads 串行队列 + 超时/空闲回收）、
@@ -1038,7 +1038,7 @@ export interface McpClientRefreshToolsResult {
  *
  * 安全边界：
  * - 渲染层只能传「白名单语言 + PNG 图片字节」，不能传任意路径/URL/语言；
- * - 语言包下载地址由 shared/constants/ocr.ts 的固定 https 官方源生成（https + 大小上限
+ * - 语言包下载地址由 shared/constants/ai/ocr.ts 的固定 https 官方源生成（https + 大小上限
  *   + gzip 魔数 + 失败清理临时文件 + 原子 rename）；
  * - 图片字节只在主进程 worker（tesseract.js wasm）中处理，**不上传**；
  * - 所有失败以结构化 error code 返回，不向渲染层抛堆栈。
@@ -1054,7 +1054,7 @@ export interface McpClientRefreshToolsResult {
  *   1. 常量：shared/ipc-channels.ts 的 IPC.AI.*（9 个 invoke 通道）；
  *   2. 契约：shared/types/ai.ts（请求/返回/错误码 + 本地代理检测结果类型 +
  *      1.5.8 Wave 1 Agent 工具调用/执行契约）+ 本文件 IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/ai-ipc.ts（registry 编排 + withSenderCheck）→ main/ai/**：
  *      config-store（safeStorage 加密持久化 + 内存退化）/ providers（Ollama 原生
  *      /api/chat + OpenAI 兼容 /chat/completions）/ ingest（raw 扫描 + 提示词 + 行级 diff）/
@@ -1114,7 +1114,7 @@ export interface McpClientRefreshToolsResult {
  *      ROLLBACK_MIGRATION；
  *   2. 契约：本段 LlmWikiWorkspaceStatus / LlmWikiScanResult / LlmWikiMigrateRequest /
  *      LlmWikiMigrateResult / LlmWikiRollbackResult + IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/llm-wiki-migration-ipc.ts（registry 编排 + withSenderCheck）→
  *      utils/llm-wiki-migrate.ts（工作区初始化状态检测 / 扫描统计 + Markdown 链接影响 /
  *      复制 / 移动 / 操作日志（含完成状态与目标指纹）/ 回滚）；
@@ -1296,11 +1296,11 @@ export interface LlmWikiRollbackResult {
  *      CLEAN_ORPHANS / RAW_LIST / MANAGE_RAW；
  *   2. 契约：本段 LlmWikiBrokenLink* / LlmWikiFixLinks* / LlmWikiOrphan* / LlmWikiRaw* +
  *      IpcRequests / IpcResponses 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/llm-wiki-maintenance-ipc.ts → utils/llm-wiki-links.ts（断链）、
  *      utils/llm-wiki-maintenance.ts（孤儿页面 + raw 收控管理）；
  *   5. 渲染层：common/llm-wiki-maintenance-actions.ts +
- *      components/llm-wiki/LlmWikiMaintenanceDialog.vue（命令面板 / 迁移结果页入口）；
+ *      components/llm-wiki/wiki/LlmWikiMaintenanceDialog.vue（命令面板 / 迁移结果页入口）；
  *   6. 测试：llm-wiki-links / llm-wiki-maintenance / llm-wiki-maintenance-ipc /
  *      llm-wiki-maintenance-actions / llm-wiki-maintenance-dialog。
  *
@@ -1494,7 +1494,7 @@ export interface LlmWikiManageRawResult {
  *   1. 常量：shared/ipc-channels.ts 的 IPC.TERMINAL.CREATE / WRITE / RESIZE / CLOSE（invoke）
  *      与 DATA / EXIT（主进程 → 渲染层事件）；
  *   2. 契约：本段 Terminal* 类型 + IpcRequests / IpcResponses / IpcEvents 登记；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/terminal-ipc.ts（registry 编排 + withSenderCheck + payload 校验）→
  *      terminal/pty-manager.ts（node-pty 会话 Map / 输出节流 / 上限 / 清理）；
  *   5. 渲染层（阶段 B）：右侧边栏终端面板（xterm + addon-fit），与 AI 助手面板同布局；
@@ -1604,8 +1604,8 @@ export interface TerminalExitEventPayload {
  *      EXPORT / IMPORT / OPEN_DIR（domain=menu-config）；
  *   2. 契约：本段 MenuConfig* 类型 + IpcRequests / IpcResponses 登记；配置 schema
  *      （MenuBarConfig / MenuGroupConfig / MenuItemConfig / MenuBarConfigKey）的真源是
- *      shared/constants/default-menu-configs.ts（纯数据 + 类型）；
- *   3. 白名单：build/generate-preload-whitelist.js 生成（禁止手改）；
+ *      shared/constants/ui/default-menu-configs.ts（纯数据 + 类型）；
+ *   3. 白名单：build/generate/generate-preload-whitelist.js 生成（禁止手改）；
  *   4. 主进程：ipc/menu-config-ipc.ts（registry 编排 + withSenderCheck + payload 校验）
  *      → config/menu-config-store.ts（固定三个文件名；校验/原子写/损坏回退/mergeDefaults）
  *      → 系统保存/打开对话框（EXPORT / IMPORT）→ 打开配置目录（OPEN_DIR，mkdir + shell.openPath）；

@@ -17,7 +17,7 @@ import path from 'path'
 import { promises as fs, watch } from 'fs'
 import type { FSWatcher } from 'fs'
 import { logger } from '../logger'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 // PF-4/PF-5：依赖/VCS 目录的判定与扫描层共用（真源在 directory-tree-scan.ts）
 import { isPathInSkippedDirectory } from './directory-tree-scan'
 // CQ-7：自身写入抑制窗口状态归 shared（本模块只消费，不重复声明）

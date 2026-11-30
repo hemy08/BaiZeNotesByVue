@@ -20,11 +20,11 @@ import { logger } from '../logger'
 // PF-4：全量扫描后构建根节点（保持原 BuildFileTree 语义）
 import { BuildFileTree } from './path-utils'
 // P2 非空断言治理：主窗口安全访问统一由 app-state 提供（判空 + isDestroyed + 发送异常兜底）
-import { appState, fingerprintText, sendToMainWindow } from '../app-state'
+import { appState, fingerprintText, sendToMainWindow } from '../app/app-state'
 import { IPC } from '../../../shared/ipc-channels'
 import { tMain } from '../i18n'
 // P1-AS-1/AS-2：工作区根形状校验 + 当前文件重读前的路径守卫
-import { assertSafePath, isSafeWorkspaceRoot } from '../security'
+import { assertSafePath, isSafeWorkspaceRoot } from '../security/security'
 // PF-10：当前活动文件重读走自适应读取（大文件流式分块）
 import { ReadFileContentAdaptive } from './file-encoding'
 // CQ-7：跨模块共享小工具（路径守卫提示 / 自身写入窗口 / 当前文件磁盘签名）

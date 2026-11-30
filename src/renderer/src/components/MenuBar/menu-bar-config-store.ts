@@ -23,11 +23,11 @@
  */
 import { reactive } from 'vue'
 import { IPC } from '../../../../shared/ipc-channels'
-import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/default-menu-configs'
+import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/ui/default-menu-configs'
 import type {
     MenuBarConfig,
     MenuBarConfigKey
-} from '../../../../shared/constants/default-menu-configs'
+} from '../../../../shared/constants/ui/default-menu-configs'
 import type {
     MenuConfigExportResult,
     MenuConfigGetResult,

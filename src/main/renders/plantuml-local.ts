@@ -45,14 +45,14 @@ import { BrowserWindow } from 'electron'
 import { createHash } from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
-import { getPlantumlPath } from '../utils/app-paths'
+import { getPlantumlPath } from '../utils/app/app-paths'
 // 2026-11-20（file:// → app:// 迁移）：隐藏渲染窗口改由 app://plantuml 协议加载，
 // 页面 URL 由共享纯函数构建（与主进程协议 handler 的宿主常量同一个真源）。
 import { buildPlantumlPageUrl } from '../../shared/protocol/app-protocol'
 import { logger } from '../utils/logger'
 import { ipcListenerManager } from '../ipc/ipc-listener-manager'
 // AS-6：PlantUML 本地渲染通道补发送方校验（仅主窗口可触发隐藏窗口渲染）
-import { withSenderCheck } from '../utils/ipc-security'
+import { withSenderCheck } from '../utils/ipc/ipc-security'
 import { IPC } from '../../shared/ipc-channels'
 // 公共接口归位第 2 批：渲染超时/缓存上限常量与 LRU 缓存统一引用 shared 真源
 import {
@@ -61,7 +61,7 @@ import {
     PLANTUML_RENDER_CACHE_MAX,
     PLANTUML_RENDER_TIMEOUT_MS as SHARED_PLANTUML_RENDER_TIMEOUT_MS,
     PLANTUML_WINDOW_LOAD_TIMEOUT_MS as SHARED_PLANTUML_WINDOW_LOAD_TIMEOUT_MS
-} from '../../shared/constants/render'
+} from '../../shared/constants/app/render'
 import { LRUCache } from '../../shared/utils/lru-cache'
 import { tMain } from '../utils/i18n'
 // 第 2 批契约重构：PlantUML 渲染响应结构已收敛到 src/shared/types/ipc.ts
@@ -71,7 +71,7 @@ import type { PlantumlRenderResponse, PlantumlRenderStatus } from '../../shared/
 
 /**
  * PF-08 本地渲染 IPC 通道（单真源：src/shared/ipc-channels.ts 的 IPC.RENDER.PLANTUML_LOCAL）。
- * 渲染层 src/renderer/src/components/Markdown/hemy-editor-render.ts 引用同一常量。
+ * 渲染层 src/renderer/src/components/Markdown/hemy/hemy-editor-render.ts 引用同一常量。
  */
 export const PLANTUML_LOCAL_RENDER_CHANNEL = IPC.RENDER.PLANTUML_LOCAL
 

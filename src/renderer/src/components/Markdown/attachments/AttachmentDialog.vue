@@ -14,7 +14,7 @@
         tool-window
         :visible="state.visible"
         :title="tOr(UI.title, '附件管理')"
-        width="980px"
+        width-size="complex"
         reset-position-on-open
         @close="handleClose"
     >

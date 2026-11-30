@@ -2,7 +2,7 @@
  * E2E 视觉验收矩阵（视觉升级 1.5.5 P2：T16 验收矩阵 + T17 视觉软门禁）
  *
  * ## 定位
- * 在 jsdom 静态契约测试（`tests/unit/visual-p2-acceptance.test.ts`）之上，用**真实 Electron
+ * 在 jsdom 静态契约测试（`tests/unit/visual/visual-p2-acceptance.test.ts`）之上，用**真实 Electron
  * 进程 + 真实渲染**捕获 4 风格 × 3 密度 × 浅/深主题下 6 类组件区域的截图，并把截图归档到
  * `out/visual-1.5.5-p2/`（不入库，符合 AGENTS.md 产物规范）。
  *
@@ -69,7 +69,7 @@ const VISUAL_OUT_DIR = path.resolve(__dirname, '..', 'out', 'visual-1.5.5-p2')
 const REAL_DIR = path.join(VISUAL_OUT_DIR, 'real')
 const BASELINE_DIR = path.join(VISUAL_OUT_DIR, 'baseline')
 
-/** 4 风格 / 3 密度（与 shared/constants/ui-style.ts 的合法值一致） */
+/** 4 风格 / 3 密度（与 shared/constants/ui/ui-style.ts 的合法值一致） */
 const STYLES = ['paper', 'glass', 'workbench', 'hybrid'] as const
 const DENSITIES = ['compact', 'default', 'spacious'] as const
 
@@ -753,7 +753,7 @@ test.describe('视觉验收矩阵（真实截图软门禁）', () => {
         let darkLaunch: MainViewLaunch | null = null
         try {
             darkSandbox.seed()
-            // 代表深色主题：baize-text（实为深色底，见 shared/constants/theme.ts 归属说明）
+            // 代表深色主题：baize-text（实为深色底，见 shared/constants/ui/theme.ts 归属说明）
             writeJson(path.join(darkSandbox.configDir, 'theme-config.json'), {
                 themeConfig: {
                     currentTheme: 'baize-text',

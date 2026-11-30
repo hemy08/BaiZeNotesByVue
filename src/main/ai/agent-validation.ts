@@ -8,7 +8,7 @@
  * 失败统一抛 `AiProviderError(AI_INVALID_PAYLOAD)`（IPC 层 catch 后转结构化失败，
  * 不向渲染层抛堆栈）；EXECUTE_TOOL 的业务入口另行转换为 `{ ok:false, error }` 形态。
  */
-import { AI_CHAT_MESSAGE_MAX_CHARS } from '../../shared/constants/ai'
+import { AI_CHAT_MESSAGE_MAX_CHARS } from '../../shared/constants/ai/ai'
 import {
     AI_AGENT_CONTEXT_DOCUMENT_MAX_CHARS,
     AI_AGENT_CONTEXT_PATH_MAX_CHARS,
@@ -21,7 +21,7 @@ import {
     AI_TOOL_DESCRIPTION_MAX_CHARS,
     getAiToolById,
     isMcpAgentToolId
-} from '../../shared/constants/ai-tools'
+} from '../../shared/constants/ai/ai-tools'
 import type {
     AiAgentContext,
     AiChatMessage,

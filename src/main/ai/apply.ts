@@ -19,8 +19,8 @@
 import { promises as fs } from 'fs'
 import * as path from 'path'
 import type { AiApplyIngestRequest, AiApplyIngestResult } from '../../shared/types/ai'
-import { AI_WIKI_FILE_EXTENSIONS } from '../../shared/constants/ai'
-import { LLM_WIKI_WIKI_DIR_NAME } from '../../shared/constants/workspace-mode'
+import { AI_WIKI_FILE_EXTENSIONS } from '../../shared/constants/ai/ai'
+import { LLM_WIKI_WIKI_DIR_NAME } from '../../shared/constants/app/workspace-mode'
 import { logger } from '../utils/logger'
 import {
     assertSafePath,
@@ -28,7 +28,7 @@ import {
     isPathAllowed,
     isSameOrWithin,
     PathAccessDeniedError
-} from '../utils/security'
+} from '../utils/security/security'
 import { AiProviderError, sanitizeErrorMessage } from './errors'
 import {
     isRelativePathInChildDir,

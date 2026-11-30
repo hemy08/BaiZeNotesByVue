@@ -9,10 +9,10 @@
              1.5.6 UI 简洁化：两种语义的详细说明由开启后的常显段落改为开关标签旁 ⓘ 提示。 -->
         <div class="editor-theme-toolbar">
             <label class="editor-theme-toggle">
-                <input
+                <UiSwitch
+                    :model-value="separateEditorTheme"
+                    native
                     class="editor-theme-toggle-input"
-                    type="checkbox"
-                    :checked="separateEditorTheme"
                     @change="handleToggleSeparate"
                 />
                 <span class="editor-theme-toggle-label">
@@ -89,6 +89,7 @@
  * 状态、事件与开关可操作性均不变。
  */
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import ThemePreviewCard from './ThemePreviewCard.vue'
 import {

@@ -22,8 +22,8 @@ import {
     AI_AGENT_TERMINAL_OUTPUT_MAX_CHARS,
     AI_AGENT_TERMINAL_READY_TIMEOUT_MS,
     AI_TOOL_EXEC_COMMAND_MAX_CHARS
-} from '../../../../shared/constants/ai-tools'
-import type { LlmAiTerminalExecutionResult } from '../llm-wiki/llm-ai-agent'
+} from '../../../../shared/constants/ai/ai-tools'
+import type { LlmAiTerminalExecutionResult } from '../llm-wiki/ai/llm-ai-agent'
 import { openTerminalPanel } from './terminal-panel-state'
 import {
     waitForActiveTerminalSession,

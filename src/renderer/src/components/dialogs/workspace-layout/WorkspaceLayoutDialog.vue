@@ -115,7 +115,7 @@ import {
     saveCurrentWorkspaceLayout,
     type WorkspaceLayoutProfile,
     type WorkspaceLayoutViewMode
-} from '../../Markdown/workspace-layout'
+} from '../../Markdown/writing/workspace-layout'
 import {
     closeWorkspaceLayoutDialogState,
     workspaceLayoutDialogState

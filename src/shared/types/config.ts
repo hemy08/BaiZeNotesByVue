@@ -26,7 +26,7 @@
  * - 本文件只放纯类型（不 import 任何主进程模块/运行时依赖）；
  * - 写入形状按「主进程 schema 实际接受的字段」定义，允许只传部分字段（浅合并语义）；
  * - 读取形状按「主进程实际返回」定义，**不为了迁就历史渲染层断言而放宽**；
- * - 名称对齐是防回归点：`tests/unit/ipc-payload-contract.test.ts` 会静态解析本文件的
+ * - 名称对齐是防回归点：`tests/unit/contract/ipc-payload-contract.test.ts` 会静态解析本文件的
  *   配置名/读写映射键，与 config-schema.ts 白名单做双向核对。
  */
 import type { SystemSetting } from './system'
@@ -35,7 +35,7 @@ import type { SystemSetting } from './system'
  * 允许经 config:read / config:write 访问的配置名白名单。
  *
  * 与 `src/main/config/config-schema.ts` 的 `ALLOWED_CONFIG_NAMES` 逐项一致
- * （tests/unit/ipc-payload-contract.test.ts 静态断言两集合相等）。
+ * （tests/unit/contract/ipc-payload-contract.test.ts 静态断言两集合相等）。
  * 说明：`quickLinks`（驼峰）是历史渲染层写入路径的遗留配置名，主进程仍保留兼容，
  * 与 `quick-links` 读写的实际 store 数据同源（均路由到 rendererQuickLinks 键）。
  */

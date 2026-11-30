@@ -143,8 +143,8 @@
                       Enter / Tab 提交并移动、Shift+Enter 换行、Esc 取消并还原。
                     - role=grid + aria-activedescendant：读屏可感知当前选区。
                 -->
-                <table
-                    ref="gridRef"
+                <UiEditableTable
+                    editable
                     class="table-editor-grid"
                     role="grid"
                     tabindex="0"
@@ -152,6 +152,7 @@
                     :aria-activedescendant="activeCellId"
                     aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End Enter F2 Delete"
                     :style="{ width: `${tableWidth}px` }"
+                    @ready="handleGridReady"
                     @keydown="handleGridKeydown"
                     @focus="handleGridFocus"
                 >
@@ -344,7 +345,7 @@
                             <td class="add-column-cell body-add-column" aria-hidden="true"></td>
                         </tr>
                     </tbody>
-                </table>
+                </UiEditableTable>
             </div>
 
             <button type="button" class="add-row-btn" @click="addRow">
@@ -421,6 +422,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import BaseDialog from '../../BaseDialog.vue'
 import InfoTip from '../../../common/InfoTip.vue'
+import UiEditableTable from '../../../common/ui/form/UiEditableTable.vue'
 import { t } from '../../../../common/i18n'
 import { useTheme } from '../../../../composables/useTheme'
 import {
@@ -429,7 +431,7 @@ import {
     transposeMarkdownTable,
     type MarkdownTable,
     type TableAlignment
-} from '../../../Markdown/table-markdown'
+} from '../../../Markdown/wiki/table-markdown'
 import { parseTableFile } from './table-import'
 import { buildTableCssVariables, resolveTableDensityTokens } from './table-style'
 import { formatTableCellDisplay, resolveTableCellAlign, type TableCellAlign } from './table-values'
@@ -524,6 +526,16 @@ const editing = ref(false)
 /** 进入编辑态时的原始值（Esc 取消时还原） */
 let editSnapshot = ''
 const gridRef = ref<HTMLElement | null>(null)
+
+/**
+ * 网格挂载后接收真实 <table> 元素。
+ *
+ * 模板表达式里不能直接写 `gridRef.value = el`：`<script setup>` 的 ref 在模板中会被
+ * 自动解包，`gridRef` 已是 HTMLElement | null，赋值会落到 DOM 元素而非 ref 本身。
+ */
+function handleGridReady(el: HTMLElement): void {
+    gridRef.value = el
+}
 
 /** 单元格 DOM id（供 role=grid 的 aria-activedescendant 引用） */
 function cellDomId(rowIndex: number, columnIndex: number): string {
@@ -664,7 +676,7 @@ function clearActiveCell(): void {
 /** 导航态键盘：只处理焦点在 <table> 自身时的按键，表头输入框/下拉保持原生行为 */
 function handleGridKeydown(event: KeyboardEvent): void {
     if (editing.value) return
-    if (event.target !== gridRef.value) return
+    if ((event.target as HTMLElement).closest('input, textarea, select')) return
     if (event.isComposing || event.keyCode === 229) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (rows.length === 0 || headers.length === 0) return

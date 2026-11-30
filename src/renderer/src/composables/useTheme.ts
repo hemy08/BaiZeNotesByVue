@@ -61,7 +61,7 @@ import {
     isDarkThemeType,
     isEyecareThemeType,
     isSaturatedThemeType
-} from '../../../shared/constants/theme'
+} from '../../../shared/constants/ui/theme'
 import { buildSemanticCssVariables, resolveSemanticThemeGroup } from '../../../shared/theme-tokens'
 import {
     DEFAULT_UI_DENSITY,
@@ -71,8 +71,8 @@ import {
     normalizeUiReduceTransparency,
     normalizeUiStyle,
     resolveEffectiveUiStyle
-} from '../../../shared/constants/ui-style'
-import type { GlassMode, UiStyleContext } from '../../../shared/constants/ui-style'
+} from '../../../shared/constants/ui/ui-style'
+import type { GlassMode, UiStyleContext } from '../../../shared/constants/ui/ui-style'
 import { getConfigStore } from '../common/useConfigStore'
 import EventBus from '../common/event-bus/event-bus'
 import { EVENT_BUS } from '../common/event-bus/event-bus-events'
@@ -269,7 +269,7 @@ function isDarkMaterialTheme(themeType: string, styles: ThemeStyles | null): boo
 /**
  * 解析实际生效的界面风格（visual P0 风格层纯函数封装）。
  *
- * 降级规则见 `shared/constants/ui-style.ts` 的 `resolveEffectiveUiStyle`：
+ * 降级规则见 `shared/constants/ui/ui-style.ts` 的 `resolveEffectiveUiStyle`：
  * glass 在「减少透明 / 系统偏好 / 高饱和 / 护眼」时回退 paper 材质，
  * 在深色主题下进入 steady 稳健模式（降透明度 + 关模糊）。
  */

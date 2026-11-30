@@ -15,7 +15,7 @@ import { BrowserWindow, dialog } from 'electron'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { HandleBaiZeMenuAction } from './menu-handle'
+import { HandleBaiZeMenuAction } from './menu/menu-handle'
 import { getMonacoThemeData } from '../config'
 import { getEditorSetting } from '../config'
 // P1-FE-04：快捷链接设置保存（渲染层设置对话框 → 主进程 quickLinks 唯一数据源）
@@ -31,22 +31,22 @@ import {
     ParserFileName
 } from '../utils/file-utils'
 import { ImportCreateNewFile } from '../utils/file-utils'
-import { getRecentFiles, saveLastOpenedDirectory } from '../utils/file-state'
-import { appState } from '../utils/app-state'
+import { getRecentFiles, saveLastOpenedDirectory } from '../utils/storage/file-state'
+import { appState } from '../utils/app/app-state'
 // P2 IPC 注册收口：welcome-state 为纯状态门面，已从 ipc 层迁到 utils 层
-import { isWelcomeScreenVisible, markMainViewEntered } from '../utils/welcome-state'
+import { isWelcomeScreenVisible, markMainViewEntered } from '../utils/app/welcome-state'
 import { ipcListenerManager } from './ipc-listener-manager'
 // P1/N-05：IPC 发送方授权校验（主窗口 webContents 归属判定）
-import { getTrustedMainWindow, setTrustedMainWindow, withSenderCheck } from '../utils/ipc-security'
+import { getTrustedMainWindow, setTrustedMainWindow, withSenderCheck } from '../utils/ipc/ipc-security'
 // AS-2：工作区根目录校验公共实现（P2-6：提取到 utils/workspace-root 供启动恢复复用）
-import { validateWorkspaceRoot } from '../utils/workspace-root'
+import { validateWorkspaceRoot } from '../utils/security/workspace-root'
 // P1-1（工作区受信根来源收敛）：渲染层可触达入口只做「只读判定」，不得自行声明受信根
-import { approveWorkspaceRoot, touchApprovedWorkspaceRoot } from '../utils/workspace-approval'
+import { approveWorkspaceRoot, touchApprovedWorkspaceRoot } from '../utils/security/workspace-approval'
 // FE-01：主界面数据事件投递时序（send WELCOME_ENTER_MAIN 后再于下一 tick 发数据事件）
-import { runAfterMainViewEntered } from '../utils/main-view-timing'
+import { runAfterMainViewEntered } from '../utils/app/main-view-timing'
 // 「文件」菜单 → 最近文件夹：复用启动恢复的目录打开实现（WELCOME_ENTER_MAIN →
 // runAfterMainViewEntered → CLEAR_EDITOR_PREVIEW + ReloadDirFromDisk + 保存工作区记录）
-import { openDirectoryInMainView } from '../utils/startup-restore'
+import { openDirectoryInMainView } from '../utils/app/startup-restore'
 // 「文件」菜单 → 最近列表：最近文件夹存于 recent-folders 裸 JSON 配置（configManager 读取）
 // P1-1（工作区受信根来源收敛）：recent-folders 改为主进程专属写入，打开目录后由主进程
 // 自行置顶维护；启动时由主进程读取持久化历史播种受信根集合（ensureApprovedWorkspaceRootsInitialized）
@@ -64,14 +64,14 @@ import {
     PathAccessDeniedError,
     registerTrustedDirectory,
     registerTrustedPath
-} from '../utils/security'
+} from '../utils/security/security'
 import { IPC } from '../../shared/ipc-channels'
-// 公共接口归位第 2 批：窗口 bounds 安全范围真源迁移到 shared/constants/window
+// 公共接口归位第 2 批：窗口 bounds 安全范围真源迁移到 shared/constants/app/window
 import {
     WINDOW_COORDINATE_LIMIT as SHARED_WINDOW_COORDINATE_LIMIT,
     WINDOW_MAX_SIZE as SHARED_WINDOW_MAX_SIZE,
     WINDOW_MIN_SIZE as SHARED_WINDOW_MIN_SIZE
-} from '../../shared/constants/window'
+} from '../../shared/constants/app/window'
 // ARC-13 / 第 2 批契约重构：FileProperties 与 SelectImageResult 已收敛到
 // src/shared/types（唯一真源）；渲染层 BaiZeNotes.vue 与主进程 selectLocalImageFile
 // 共用同一返回结构，主进程不再本地定义 interface
@@ -86,7 +86,7 @@ import { tMain } from '../utils/i18n'
 import { logger } from '../utils/logger'
 // 4.4（M2）：异步 IPC 异常兜底 / 状态栏发送统一 helper（原本文件与 utils.ts 各一份复制品）
 import { notifyIpcAsyncError } from '../utils/error-report'
-import { notifyStatus, toUserError } from '../utils/status-notify'
+import { notifyStatus, toUserError } from '../utils/ipc/status-notify'
 
 // MEM-10：本模块所有注册均归属的组件 ID（进程级全局注册）
 const GLOBAL_IPC_COMPONENT_ID = 'global-ipc-handlers'
@@ -120,7 +120,7 @@ function withHandleErrorLog<TArgs extends unknown[]>(
  */
 export const WINDOW_COORDINATE_LIMIT = SHARED_WINDOW_COORDINATE_LIMIT
 /** 窗口尺寸上限/下限（下限取 1：真正的可用尺寸由渲染层拖拽约束与系统窗口管理器决定）。
- * 公共接口归位第 2 批：数值真源为 shared/constants/window。 */
+ * 公共接口归位第 2 批：数值真源为 shared/constants/app/window。 */
 export const WINDOW_MIN_SIZE = SHARED_WINDOW_MIN_SIZE
 export const WINDOW_MAX_SIZE = SHARED_WINDOW_MAX_SIZE
 

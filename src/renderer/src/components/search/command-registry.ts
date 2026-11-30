@@ -16,11 +16,11 @@
  * `editorUi.commandPalette.*` 命名空间，最终由词典统一补齐）。
  */
 
-import type { OptionalFeatureFlagId } from '../../../../shared/constants/feature-flags'
-import type { DailyEntryKind } from '../../../../shared/constants/daily-entries'
-import { AI_EDIT_ACTIONS } from '../../../../shared/constants/ai-edit-actions'
+import type { OptionalFeatureFlagId } from '../../../../shared/constants/app/feature-flags'
+import type { DailyEntryKind } from '../../../../shared/constants/app/daily-entries'
+import { AI_EDIT_ACTIONS } from '../../../../shared/constants/ai/ai-edit-actions'
 import { runAiEditActionFromCommandPalette } from '../llm-wiki/ai-edit/ai-edit-command-bridge'
-import { openLlmWikiMaintenanceDialog } from '../llm-wiki/llm-wiki-maintenance-dialog-state'
+import { openLlmWikiMaintenanceDialog } from '../llm-wiki/wiki/llm-wiki-maintenance-dialog-state'
 import { compareCommandUsage, type CommandUsageMap } from './command-palette-storage'
 import { isSubsequenceMatch } from './workspace-search-utils'
 
@@ -238,8 +238,8 @@ export function buildPaletteCommands(
             'insert-mermaid',
             'editorUi.commandPalette.command.insertMermaid',
             'editorUi.commandPalette.category.insert',
-            // 菜单树中 Mermaid 为模板子菜单（无独立「打开对话框」动作），复用基础框架插入动作
-            'baize:menu:insert:mermaid:basic',
+            // 菜单树中 Mermaid 为单个入口：直接打开对话框，模板在对话框内选择
+            'baize:menu:insert:mermaid',
             ['insert', 'mermaid', 'diagram', '插入', '图表']
         ),
         // ========== 搜索（A2/A9 自身能力） ==========

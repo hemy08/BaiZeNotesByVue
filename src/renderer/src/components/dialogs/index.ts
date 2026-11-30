@@ -123,6 +123,7 @@ export const EditorSettingDialog = lazyDialog(() => import('./complex/EditorSett
 export const FontSelectDialog = lazyDialog(() => import('./complex/FontSelectDialog.vue'))
 export const MaterialSyntaxDialog = lazyDialog(() => import('./complex/MaterialSyntaxDialog.vue'))
 export const MermaidEditDialog = lazyDialog(() => import('./complex/MermaidEditDialog.vue'))
+export const PlantUmlEditDialog = lazyDialog(() => import('./complex/PlantUmlEditDialog.vue'))
 export const SystemSettingDialog = lazyDialog(() => import('./complex/SystemSettingDialog.vue'))
 export const ThemeSettingDialog = lazyDialog(() => import('./complex/ThemeSettingDialog.vue'))
 

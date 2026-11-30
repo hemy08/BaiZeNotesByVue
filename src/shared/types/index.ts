@@ -38,7 +38,7 @@
  *                  （AiStoredConfig / AiConfigSnapshot / AiChatRequest / AiIngestResult /
  *                  AiApplyIngestRequest / AiErrorCode 等，见 shared/types/ai.ts）
  *
- * 主题明暗分组清单（非类型）见 src/shared/constants/theme.ts 的 THEME_GROUPS。
+ * 主题明暗分组清单（非类型）见 src/shared/constants/ui/theme.ts 的 THEME_GROUPS。
  *
  * ## 历史遗留说明
  * - 原 src/main/global-types.d.ts 中的 Main/共享类型重复定义已删除，该文件现仅保留

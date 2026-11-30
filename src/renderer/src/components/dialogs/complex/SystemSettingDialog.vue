@@ -14,7 +14,7 @@
         :title="t('dialogRenderer.systemSetting.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="900px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"
@@ -22,19 +22,12 @@
         :footer-style="footerStyle"
         @close="handleClose"
     >
-        <div class="main-container">
-            <div class="sidebar">
-                <div
-                    v-for="item in sidebarItems"
-                    :key="item.id"
-                    :class="['sidebar-item', { active: activePanel === item.id }]"
-                    @click="activePanel = item.id"
-                >
-                    <span class="sidebar-icon">{{ item.icon }}</span>
-                    <span class="sidebar-name">{{ t(item.nameKey) }}</span>
-                </div>
-            </div>
-
+        <UiSettingsShell
+            v-model="activePanel"
+            :items="sidebarUiItems"
+            nav-item-class="sidebar-item"
+            class="main-container"
+        >
             <div class="content-area">
                 <GeneralPanel
                     v-show="activePanel === 'general'"
@@ -63,7 +56,7 @@
                     @reload="handleBackupReload"
                 />
             </div>
-        </div>
+        </UiSettingsShell>
 
         <template #footer>
             <button class="dialog-btn dialog-btn--secondary btn btn-cancel" @click="handleCancel">
@@ -104,10 +97,11 @@
  *   界面风格与密度 / 字体）；因此本对话框不再挂载 AppearancePanel、不再读取主题显示名，
  *   也移除了「打开主题设置」事件（外观字段的唯一编辑入口是外观与主题对话框）。
  */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
+import UiSettingsShell from '../../common/ui/layout/UiSettingsShell.vue'
 import {
     SYSTEM_SETTING_SIDEBAR_ITEMS,
     type SystemDialogSettings,
@@ -159,6 +153,9 @@ const footerStyle: CSSProperties = {
 const activePanel = ref<SystemSettingPanelId>('general')
 /** 左侧页签（纯数据由 ./system-setting/model.ts 提供） */
 const sidebarItems = SYSTEM_SETTING_SIDEBAR_ITEMS
+const sidebarUiItems = computed(() =>
+    sidebarItems.map((item) => ({ value: item.id, label: `${item.icon}${t(item.nameKey)}` }))
+)
 
 /** P2 功能错误处理修复：保存中标志（防重复提交；保存失败时对话框保持打开） */
 const isSaving = ref(false)

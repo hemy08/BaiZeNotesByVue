@@ -22,7 +22,7 @@
         :title="t('dialogRenderer.aiAssistant.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="1000px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"

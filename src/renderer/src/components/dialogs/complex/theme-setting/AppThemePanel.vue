@@ -7,11 +7,11 @@
              开关值由壳层外观草稿持有，保存时随 system 配置写入；取消回滚。 -->
         <div class="app-theme-toolbar">
             <label class="app-theme-toggle">
-                <input
+                <UiSwitch
+                    :model-value="useSystemTheme"
+                    native
                     class="app-theme-toggle-input"
-                    type="checkbox"
                     data-testid="use-system-theme"
-                    :checked="useSystemTheme"
                     @change="handleToggleUseSystemTheme"
                 />
                 <span class="app-theme-toggle-label">
@@ -50,6 +50,7 @@
                         v-for="theme in category.themes"
                         :key="theme.type"
                         :selected="currentTheme === theme.type"
+                        :is-new="theme.type === 'chengzhi' || theme.type === 'chengzhi-dark'"
                         :name="getThemeDisplayName(theme)"
                         :description="getThemeDisplayDesc(theme)"
                         :preview-style="getThemePreviewStyle(theme)"
@@ -81,6 +82,7 @@
  */
 import { computed } from 'vue'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import ThemePreviewCard from './ThemePreviewCard.vue'
 import {

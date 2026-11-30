@@ -8,7 +8,7 @@
     <BaseDialog
         :visible="visible"
         :title="t('dialogMain.updateLog.title')"
-        width="900px"
+        width-size="complex"
         reset-position-on-open
         @close="handleClose"
     >

@@ -56,42 +56,42 @@ import { MainWindowListenDialogsEvent } from '../dialogs/dialogs'
 import { registerIpcHandlers } from './handlers'
 import { ipcListenerManager } from './ipc-listener-manager'
 // P1-1：主题广播实现已迁到中性层 utils（config 不再 import ipc/**，广播语义不变）
-import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/theme-broadcast'
+import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/ipc/theme-broadcast'
 // P1-1：向 config 侧注入 IPC 注册能力（依赖倒置，消除 config → ipc 反向依赖）
-import { setIpcHandleRegistrar } from '../utils/ipc-registration'
+import { setIpcHandleRegistrar } from '../utils/ipc/ipc-registration'
 import { registerPlantumlLocalRenderIpc } from '../renders/plantuml-local'
-import { setTrustedMainWindow, withSenderCheck } from '../utils/ipc-security'
+import { setTrustedMainWindow, withSenderCheck } from '../utils/ipc/ipc-security'
 // P2 IPC 注册收口：原 utils/utils.ts 的 29 处注册已按域拆分到同目录模块，
 // 由 utils-ipc.ts 按拆分前顺序统一编排（本文件只负责阶段与调用位置）
-import { registerUtilsIpcHandlers } from './utils-ipc'
+import { registerUtilsIpcHandlers } from './workspace/utils-ipc'
 // A2（2026-11-21）：全工作区搜索/替换（独立域模块，不并入 utils 侧 29 通道清单）
-import { registerWorkspaceSearchIpc } from './workspace-search-ipc'
+import { registerWorkspaceSearchIpc } from './workspace/workspace-search-ipc'
 // 1.5.1 本地知识库基座：工作区索引（front matter/标签/Wiki 链接）
-import { registerWorkspaceIndexIpc } from './workspace-index-ipc'
+import { registerWorkspaceIndexIpc } from './workspace/workspace-index-ipc'
 // 1.5.1 B5：附件孤儿审计 / 移入回收站 / 附件重命名
-import { registerAttachmentIpc } from './attachment-ipc'
+import { registerAttachmentIpc } from './file/attachment-ipc'
 // 1.5.2 E6：今日日记 / 快速收件箱（工作区 diary/ 与 inbox/ 一键打开或创建）
-import { registerCaptureIpc } from './capture-ipc'
+import { registerCaptureIpc } from './system/capture-ipc'
 // 1.5.2 E2：PDF 标注与摘录（侧车文件读写，能力开关 featurePdfAnnotations 默认关闭）
-import { registerPdfAnnotationsIpc } from './pdf-annotations-ipc'
+import { registerPdfAnnotationsIpc } from './file/pdf-annotations-ipc'
 // 1.5.2 E3：图片 OCR（剪贴板截图识别；本地 wasm，语言包按需下载，能力开关默认关闭）
-import { registerOcrIpc } from './ocr-ipc'
+import { registerOcrIpc } from './file/ocr-ipc'
 // 1.5.7 LLM Wiki L1：工作区初始化（创建 raw/、wiki/ 目录与 schema.md 约定模板）
-import { registerLlmWikiIpc } from './llm-wiki-ipc'
+import { registerLlmWikiIpc } from './llm/llm-wiki-ipc'
 // 1.5.7 LLM Wiki 迁移批次：传统工作区 → LLM Wiki 文件迁移（扫描/复制移动/回滚，3 个 invoke）
-import { registerLlmWikiMigrationIpc } from './llm-wiki-migration-ipc'
-import { registerLlmWikiMaintenanceIpc } from './llm-wiki-maintenance-ipc'
+import { registerLlmWikiMigrationIpc } from './llm/llm-wiki-migration-ipc'
+import { registerLlmWikiMaintenanceIpc } from './llm/llm-wiki-maintenance-ipc'
 // 1.5.7 LLM Wiki L2：MCP 只读桥（设置页状态/开关；HTTP 服务默认关闭、仅 127.0.0.1 + token）
-import { registerMcpIpc } from './mcp-ipc'
+import { registerMcpIpc } from './llm/mcp-ipc'
 // 1.5.8 Wave 3：MCP Client（外部 MCP 服务器：列表/保存/删除/测试连接/刷新工具 5 个 invoke）
-import { registerMcpClientIpc } from './mcp-client-ipc'
+import { registerMcpClientIpc } from './llm/mcp-client-ipc'
 // 1.5.7 LLM Wiki L3 / 1.5.8 Wave 1：AI Provider（本地 + 远程 BYOK）/ AI ingest / diff 审批 /
 // Agent 工具调用（9 个 invoke 通道）
-import { registerAiIpc } from './ai-ipc'
+import { registerAiIpc } from './llm/ai-ipc'
 // 1.5.7 终端工具（阶段 A）：pty 会话创建/写入/尺寸/关闭（4 个 invoke 通道）
-import { registerTerminalIpc } from './terminal-ipc'
+import { registerTerminalIpc } from './system/terminal-ipc'
 // 1.5.7 菜单可配置化（批次 A）：在线 / AI 导航 / GitHub 三个菜单配置（6 个 invoke 通道）
-import { registerMenuConfigIpc } from './menu-config-ipc'
+import { registerMenuConfigIpc } from './menu/menu-config-ipc'
 import { logger } from '../utils/logger'
 import { IPC } from '../../shared/ipc-channels'
 

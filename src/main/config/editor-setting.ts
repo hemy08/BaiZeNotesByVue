@@ -9,7 +9,7 @@
 
 import * as path from 'path'
 import { createSafeConfigModule } from './theme-config'
-import { getUserDataPath } from '../utils/app-paths'
+import { getUserDataPath } from '../utils/app/app-paths'
 // ARC-13：EditorSetting 已收敛到 src/shared/types/editor.ts（唯一真源），此处仅 import type
 import type { EditorSetting } from '../../shared/types'
 import { tMain } from '../utils/i18n'

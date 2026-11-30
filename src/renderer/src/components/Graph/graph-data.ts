@@ -19,7 +19,7 @@
  *   的 Windows 大小写不敏感口径一致）。
  */
 import type { WorkspaceIndexSnapshot } from '../../../../shared/types/workspace-index'
-import { LLM_WIKI_WIKI_DIR_NAME } from '../../../../shared/constants/workspace-mode'
+import { LLM_WIKI_WIKI_DIR_NAME } from '../../../../shared/constants/app/workspace-mode'
 
 /** 图谱节点展示上限（超出时按链接度截断并提示；纯前端渲染性能护栏） */
 export const GRAPH_MAX_NODES = 200

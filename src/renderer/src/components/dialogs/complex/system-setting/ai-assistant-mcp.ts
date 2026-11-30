@@ -9,7 +9,7 @@
  *   Antigravity CLI / Kiro / Hermes Agent）：id 与显示名的**渲染层真源**，id 必须与
  *   `src/shared/types/ai.ts` 的 `LocalAgentId` 联合、主进程检测表
  *   `src/main/ai/local-agents.ts#LOCAL_AGENT_DEFINITIONS` 完全一致
- *   （`tests/unit/local-agents.test.ts` 做三处对齐校验）；
+ *   （`tests/unit/ai/local-agents.test.ts` 做三处对齐校验）；
  * - 检测状态纯函数：把 `AI.DETECT_LOCAL_AGENTS` 返回的检测结果映射为卡片状态
  *   （installed / missing / error / undetected + 版本/失败原因）；运行期对主进程返回值
  *   做结构归一化（非法项丢弃、未知 id 忽略，不因脏数据抛异常）；
@@ -22,7 +22,7 @@
  * 与可选错误文案，不持有任何可执行命令。
  */
 import type { LocalAgentDetection, LocalAgentId } from '../../../../../../shared/types/ai'
-import { AI_MCP_CLIENT_LIMITS } from '../../../../../../shared/constants/ai-tools'
+import { AI_MCP_CLIENT_LIMITS } from '../../../../../../shared/constants/ai/ai-tools'
 import type {
     McpClientServerConfig,
     McpClientServerInfo,

@@ -21,7 +21,7 @@ import {
     LLM_WIKI_RAW_DIR_NAME,
     normalizeWorkspaceMode,
     type WorkspaceMode
-} from '../../../../../shared/constants/workspace-mode'
+} from '../../../../../shared/constants/app/workspace-mode'
 import { useWorkspaceMode } from '../../../composables/useWorkspaceMode'
 
 /** raw 判定选项（缺省读取运行时工作区模式） */

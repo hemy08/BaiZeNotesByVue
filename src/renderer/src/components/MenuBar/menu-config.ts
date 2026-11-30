@@ -3,21 +3,17 @@ import { ref, markRaw } from 'vue'
 import type { BaiZeMenuItem } from '../../../../shared/types'
 import * as Templates from '../../common/templates'
 // 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub 三个菜单的条目改为从配置默认值投影
-//（唯一数据源 `shared/constants/default-menu-configs.ts`；用户配置在 MenuBar.vue 运行时覆盖）。
-import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/default-menu-configs'
+//（唯一数据源 `shared/constants/ui/default-menu-configs.ts`；用户配置在 MenuBar.vue 运行时覆盖）。
+import { DEFAULT_MENU_CONFIGS } from '../../../../shared/constants/ui/default-menu-configs'
 import { buildMenuBarConfigSubmenu } from './menu-bar-config-to-menu'
 // M3（结构优化第 5 批）：Material 15 项扩展语法收敛为 shared 单一 manifest，菜单项由 manifest 生成。
-import {
-    MATERIAL_SYNTAX_FEATURES,
-    getMaterialSyntaxMenuAction
-} from '../../../../shared/constants/material-syntax'
 // M3（结构优化收尾）：38 项插件工具的菜单树/懒加载注册表收敛为 shared 单一 manifest。
 import {
     PLUGIN_TOOL_MENU,
     getPluginToolGroupLabelKey,
     getPluginToolMenuAction
-} from '../../../../shared/constants/plugin-tools-manifest'
-import type { PluginToolMenuNode } from '../../../../shared/constants/plugin-tools-manifest'
+} from '../../../../shared/constants/app/plugin-tools-manifest'
+import type { PluginToolMenuNode } from '../../../../shared/constants/app/plugin-tools-manifest'
 // 1.5.7 LLM Wiki L4：关系图谱入口动作 id 与图谱对话框状态模块同源（菜单数据/渲染层拦截共用）；
 // 该动作不转发主进程 IPC.MENU.ACTION（纯渲染层对话框）。
 import { GRAPH_DIALOG_MENU_ACTION } from '../Graph/graph-dialog-state'
@@ -49,9 +45,9 @@ export interface BaiZeMenuEntry extends BaiZeMenuItem {
      * 可选能力开关（1.5.1）：设置项关闭时 MenuBar 运行时过滤该菜单项。
      * 只用于 UI 可见性，动作 handler 仍需自行防守（命令面板/快捷键可绕过菜单）。
      */
-    featureFlag?: import('../../../../shared/constants/feature-flags').OptionalFeatureFlagId
+    featureFlag?: import('../../../../shared/constants/app/feature-flags').OptionalFeatureFlagId
     /** 写作体验开关（P0）：关闭时 MenuBar 运行时隐藏该菜单项 */
-    writingFlag?: import('../../../../shared/constants/feature-flags').WritingExperienceFlagId
+    writingFlag?: import('../../../../shared/constants/app/feature-flags').WritingExperienceFlagId
     /**
      * 菜单项稳定标识（可选）。用于 MenuBar.vue 在运行时定位并注入动态子菜单
      * （当前为「最近文件」/「最近文件夹」两个占位项）。
@@ -65,7 +61,7 @@ export interface BaiZeMenuEntry extends BaiZeMenuItem {
      * 提示（`:data-mnemonic` + `::after`，不改变菜单 DOM 文案与可访问名称）。
      *
      * 映射表真源：导出后由 `TOP_MENU_ACCESS_KEYS` 从本字段派生，交互/测试/帮助文档
-     * 共用一份数据；同一菜单栏内字母必须唯一（`tests/unit/vue/menubar-keyboard.test.ts`）。
+     * 共用一份数据；同一菜单栏内字母必须唯一（`tests/unit/vue/menubar/menubar-keyboard.test.ts`）。
      */
     accessKey?: string
     /**
@@ -339,19 +335,48 @@ const viewMenu: BaiZeMenuEntry = {
         },
         { type: 'separator' },
         {
-            labelKey: 'menu.view.fold.label',
+            labelKey: 'menu.view.fold.foldLabel',
             submenu: [
                 { labelKey: 'menu.view.fold.allFold', menuAction: 'baize:menu:view:fold:all-fold' },
-                {
-                    labelKey: 'menu.view.fold.allExpand',
-                    menuAction: 'baize:menu:view:fold:all-expand'
-                },
                 { labelKey: 'menu.view.fold.level1', menuAction: 'baize:menu:view:fold:level1' },
                 { labelKey: 'menu.view.fold.level2', menuAction: 'baize:menu:view:fold:level2' },
                 { labelKey: 'menu.view.fold.level3', menuAction: 'baize:menu:view:fold:level3' },
                 { labelKey: 'menu.view.fold.level4', menuAction: 'baize:menu:view:fold:level4' },
                 { labelKey: 'menu.view.fold.level5', menuAction: 'baize:menu:view:fold:level5' },
                 { labelKey: 'menu.view.fold.level6', menuAction: 'baize:menu:view:fold:level6' }
+            ]
+        },
+        {
+            labelKey: 'menu.view.fold.expandLabel',
+            submenu: [
+                {
+                    labelKey: 'menu.view.fold.allExpand',
+                    menuAction: 'baize:menu:view:fold:all-expand'
+                },
+                {
+                    labelKey: 'menu.view.fold.level1',
+                    menuAction: 'baize:menu:view:fold:unfold-level1'
+                },
+                {
+                    labelKey: 'menu.view.fold.level2',
+                    menuAction: 'baize:menu:view:fold:unfold-level2'
+                },
+                {
+                    labelKey: 'menu.view.fold.level3',
+                    menuAction: 'baize:menu:view:fold:unfold-level3'
+                },
+                {
+                    labelKey: 'menu.view.fold.level4',
+                    menuAction: 'baize:menu:view:fold:unfold-level4'
+                },
+                {
+                    labelKey: 'menu.view.fold.level5',
+                    menuAction: 'baize:menu:view:fold:unfold-level5'
+                },
+                {
+                    labelKey: 'menu.view.fold.level6',
+                    menuAction: 'baize:menu:view:fold:unfold-level6'
+                }
             ]
         }
     ]
@@ -413,36 +438,21 @@ const codingMenu: BaiZeMenuEntry = {
 // 定义列表/网格卡片/代码块增强/Material 图标/块语法/文件片段/标签页深链。
 // 现有 material:admonition 保持原有链路（主进程 Vue 对话框）不变。
 // M3（结构优化第 5 批）：15 项扩展语法的 labelKey/menuAction 不再手写，统一由
-// shared/constants/material-syntax.ts 的 MATERIAL_SYNTAX_FEATURES 生成（单一真源）；
+// shared/constants/ui/material-syntax.ts 的 MATERIAL_SYNTAX_FEATURES 生成（单一真源）；
 // 菜单顺序即 manifest 顺序。
 const insertMaterial: BaiZeMenuEntry = {
     labelKey: 'menu.insert.material.label',
-    submenu: [
-        {
-            labelKey: 'menu.insert.material.admonition',
-            menuAction: 'baize:menu:insert:material:admonition'
-        },
-        ...MATERIAL_SYNTAX_FEATURES.map((feature) => ({
-            labelKey: feature.menuLabelKey,
-            menuAction: getMaterialSyntaxMenuAction(feature.id)
-        }))
-    ]
+    menuAction: 'baize:menu:insert:material'
 }
 
 const insertMermaid: BaiZeMenuEntry = {
     labelKey: 'menu.insert.mermaid.label',
-    submenu: [
-        { labelKey: 'menu.insert.mermaid.part1', submenu: Templates.MermaidPart1 },
-        { labelKey: 'menu.insert.mermaid.part2', submenu: Templates.MermaidPart2 }
-    ]
+    menuAction: 'baize:menu:insert:mermaid'
 }
 
 const insertPlantUML: BaiZeMenuEntry = {
     labelKey: 'menu.insert.plantuml.label',
-    submenu: [
-        { labelKey: 'menu.insert.plantuml.part1', submenu: Templates.PlantUMLPart1 },
-        { labelKey: 'menu.insert.plantuml.part2', submenu: Templates.PlantUMLPart2 }
-    ]
+    menuAction: 'baize:menu:insert:plantuml'
 }
 
 const insertMenu: BaiZeMenuEntry = {
@@ -482,15 +492,6 @@ const insertMenu: BaiZeMenuEntry = {
  * 快速链接设置 / 菜单栏配置两个「配置类」入口收进子菜单，减少设置顶层条目；
  * 动作 id 保持不变（menu-actions.ts 既有拦截逻辑与测试无需迁移）。
  */
-const interfaceCustomizeMenu: BaiZeMenuEntry = {
-    labelKey: 'menu.setting.interfaceCustomize',
-    submenu: [
-        { labelKey: 'menu.setting.quickLink', menuAction: 'baize:menu:setting:quick-link' },
-        // 1.5.7 菜单可配置化批次 C：在线 / AI 导航 / GitHub 三个菜单的可视化配置对话框。
-        // 动作 id 为纯渲染层菜单动作（menu-actions.ts 精确拦截 → 打开对话框状态），不转发主进程。
-        { labelKey: 'menu.setting.menuBarConfig', menuAction: MENU_BAR_CONFIG_DIALOG_MENU_ACTION }
-    ]
-}
 
 // 1.5.7 设置菜单分类重组（方案 B，用户确认）后的「设置」菜单结构：
 //   系统设置 → 外观与主题 → 编辑器设置 → 界面定制 ▸（快速链接设置 / 菜单栏配置）
@@ -512,7 +513,8 @@ const settingMenu: BaiZeMenuEntry = {
             menuAction: APPEARANCE_THEME_DIALOG_MENU_ACTION
         },
         { labelKey: 'menu.setting.editor', menuAction: 'baize:menu:setting:monaco-editor' },
-        interfaceCustomizeMenu,
+        { labelKey: 'menu.setting.quickLink', menuAction: 'baize:menu:setting:quick-link' },
+        { labelKey: 'menu.setting.menuBarConfig', menuAction: MENU_BAR_CONFIG_DIALOG_MENU_ACTION },
         // 1.5.7 设置菜单分类重组：原「AI 助手」改名「AI 设置」；配置对话框仍为独立入口
         //（动作 id 不变：纯渲染层菜单动作，menu-actions.ts 精确拦截 → 切对话框状态）。
         { labelKey: 'menu.setting.aiSettings', menuAction: AI_ASSISTANT_DIALOG_MENU_ACTION },
@@ -557,7 +559,7 @@ const toolsMenu: BaiZeMenuEntry = {
 // FE-16/FE-17：插件菜单数据与「注册表 ↔ 菜单」一致性
 //
 // 三跳链路现状（task-23 核对结论）：
-//   1) menu-config.ts（本文件 pluginsMenu，数据主源为 shared/constants/plugin-tools-manifest.ts）
+//   1) menu-config.ts（本文件 pluginsMenu，数据主源为 shared/constants/app/plugin-tools-manifest.ts）
 //      —— 渲染层菜单树，MenuBar.vue 按 submenu.length > 0 决定是否有子菜单/箭头；
 //   2) menu-actions.ts —— 对所有 'baize:menu:plugins:*' 动作统一拦截并
 //      EventBus.$emit(PLUGIN_TOOL_SHOW, action)，由 PluginTools.vue 展示组件；
@@ -570,9 +572,9 @@ const toolsMenu: BaiZeMenuEntry = {
 // ---------------------------------------------------------------------------------------------
 
 // M3（结构优化收尾）：38 项插件工具的分区/顺序/i18n key 统一由
-// shared/constants/plugin-tools-manifest.ts 的 PLUGIN_TOOL_MENU 维护（唯一真源）。
+// shared/constants/app/plugin-tools-manifest.ts 的 PLUGIN_TOOL_MENU 维护（唯一真源）。
 // 本文件只做「manifest 节点 → 菜单项」的纯数据投影；plugin-tools-const.ts 的懒加载
-// 注册表由同一份 manifest 生成，菜单与注册表天然一致（tests/unit/plugin_tools_manifest.test.ts
+// 注册表由同一份 manifest 生成，菜单与注册表天然一致（tests/unit/plugin/plugin_tools_manifest.test.ts
 // 守护 38 项覆盖/无重复/顺序一致）。FE-17 的 4 个补入口（HTTP 状态码/子网掩码/数字大小写/
 // 常见字体）已并入 manifest 原位保留。
 //
@@ -664,7 +666,7 @@ export function pruneEmptySubmenus(items: BaiZeMenuEntry[]): BaiZeMenuEntry[] {
 // ============ 可配置菜单（1.5.7 批次 B） ============
 //
 // 在线 / AI 导航 / GitHub 三个菜单的条目（id、labelKey/label、顺序）唯一数据源是
-// `shared/constants/default-menu-configs.ts`（批次 A 真源；主进程把同一份默认值落盘到
+// `shared/constants/ui/default-menu-configs.ts`（批次 A 真源；主进程把同一份默认值落盘到
 // `~/.baizenotes/config/*-menu-config.json` 供用户编辑）。本文件只保留三个顶层菜单的
 // 静态骨架（labelKey/label/accessKey，与顶层顺序 / Alt+字母助记符契约绑定）：
 // - 这里的 submenu = 默认配置投影（首帧与配置未加载时渲染，避免菜单空窗）；
@@ -785,7 +787,7 @@ export const menuMap = ref<BaiZeMenuEntry[]>(
 // 冲突约定：字母取英文语义首字母（文件 File→F、编辑 Edit→E、视图 View→V、编码 Coding→C、
 // 插入 Insert→I、设置 Settings→S、工具 Tools→T、插件 Plugins→P、在线 Online→O、
 // AI 导航→A、GitHub→G、帮助 Help→H），当前 12 个字母无冲突；若未来新增顶层菜单发生
-// 冲突，必须在菜单定义处重新分配，并由 tests/unit/vue/menubar-keyboard.test.ts 的
+// 冲突，必须在菜单定义处重新分配，并由 tests/unit/vue/menubar/menubar-keyboard.test.ts 的
 // 「映射表」用例拦截（覆盖全部顶层菜单 + 字母唯一）。
 // ---------------------------------------------------------------------------------------------
 

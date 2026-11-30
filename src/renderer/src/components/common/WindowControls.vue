@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
 */
 .window-btn {
     width: 46px;
-    height: 30px;
+    height: calc(var(--ui-titlebar-shell-height, 30px) - 2px);
     border: none;
     background: transparent;
     cursor: pointer;

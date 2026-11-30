@@ -22,9 +22,9 @@
  */
 import { isKnownThemeType } from './theme-config'
 // 视觉升级（P0）：界面风格/密度枚举白名单唯一真源在 shared 常量（CFG-10 白名单归一化）。
-import { UI_DENSITY_VALUES, UI_STYLE_VALUES } from '../../shared/constants/ui-style'
+import { UI_DENSITY_VALUES, UI_STYLE_VALUES } from '../../shared/constants/ui/ui-style'
 // 1.5.7 LLM Wiki L1：工作区模式枚举白名单唯一真源在 shared 常量（CFG-10 白名单归一化）。
-import { WORKSPACE_MODE_VALUES } from '../../shared/constants/workspace-mode'
+import { WORKSPACE_MODE_VALUES } from '../../shared/constants/app/workspace-mode'
 // 1.5.7 体验升级批次 C：MCP 首选端口范围单一真源（与 mcp-ipc/server 校验同口径）
 import { MCP_PORT_MAX, MCP_PORT_MIN } from '../mcp/constants'
 // 公共接口归位第 2 批：纯校验函数统一引用 shared/utils/validate 真源
@@ -186,7 +186,7 @@ const SYSTEM_BOOLEAN_FIELDS: ReadonlySet<string> = new Set([
     'quickLinkSettingModal',
     'techStackModal',
     'webUrlModal',
-    // 可选能力开关（A1/A3/A4/A6/A7/A10；默认 false，见 shared/constants/feature-flags.ts）
+    // 可选能力开关（A1/A3/A4/A6/A7/A10；默认 false，见 shared/constants/app/feature-flags.ts）
     'featureTabs',
     'featureDocumentHistory',
     'featureMarkdownLint',

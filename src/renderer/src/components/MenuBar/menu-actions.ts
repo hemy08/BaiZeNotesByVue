@@ -20,7 +20,7 @@ import {
     ocrClipboardToEditor,
     showImageOcrFeatureDisabled
 } from '../../common/ocr-actions'
-import { toggleWritingMode } from '../Markdown/useWritingMode'
+import { toggleWritingMode } from '../Markdown/writing/useWritingMode'
 import { useFeatureFlags } from '../../composables/useFeatureFlags'
 import {
     openCommandPalette,
@@ -32,9 +32,9 @@ import {
 import {
     MATERIAL_SYNTAX_FEATURE_IDS,
     getMaterialSyntaxMenuAction
-} from '../../../../shared/constants/material-syntax'
+} from '../../../../shared/constants/ui/material-syntax'
 // M3（结构优化收尾）：插件工具动作前缀与 38 项 id 由 shared 单一 manifest 派生。
-import { PLUGIN_TOOL_ACTION_PREFIX } from '../../../../shared/constants/plugin-tools-manifest'
+import { PLUGIN_TOOL_ACTION_PREFIX } from '../../../../shared/constants/app/plugin-tools-manifest'
 // 1.5.6：「插件 → 插件搜索」入口动作 id 与菜单数据同源（menu-config.ts 声明并导出）
 import { INITIALIZE_LLM_WIKI_MENU_ACTION, PLUGIN_SEARCH_MENU_ACTION } from './menu-config'
 // 1.5.7 LLM Wiki L1：初始化工作区（raw/ 与 wiki/）渲染层入口动作（菜单/命令面板/设置页共用）
@@ -71,7 +71,7 @@ import {
  * configStore.showDialog('materialSyntax', { preset: <featureId> })，
  * 由 MaterialSyntaxDialog 按 preset 展示对应语法的说明与插入操作。
  *
- * M3（结构优化第 5 批）：featureId 清单与动作 id 均由 shared/constants/material-syntax.ts
+ * M3（结构优化第 5 批）：featureId 清单与动作 id 均由 shared/constants/ui/material-syntax.ts
  * 单一 manifest 派生（原「本数组 + menu-config + i18n 三处同步」收敛为 manifest 一处新增）。
  */
 
@@ -232,9 +232,21 @@ export function HandleMenuAction(action: string) {
         return
     }
 
-    // 插入 Mermaid 图表
+    // 插入 Mermaid 图表：直接打开对话框，模板选择在对话框内完成
     if (action === 'baize:menu:insert:mermaid') {
         configStore.showDialog('mermaidEdit')
+        return
+    }
+
+    // 插入 PlantUML 图表：直接打开对话框，模板选择在对话框内完成
+    if (action === 'baize:menu:insert:plantuml') {
+        configStore.showDialog('plantumlEdit')
+        return
+    }
+
+    // 插入 Material 语法：直接打开对话框（默认选中第一项），不经过子菜单
+    if (action === 'baize:menu:insert:material') {
+        configStore.showDialog('materialSyntax')
         return
     }
 
@@ -348,14 +360,14 @@ export function HandleMenuAction(action: string) {
 
     // 插件菜单
     // FE-16/FE-17（task-23）三跳链路核对结论：
-    //   menu-config.ts（pluginsMenu 由 shared/constants/plugin-tools-manifest.ts 的 manifest
+    //   menu-config.ts（pluginsMenu 由 shared/constants/app/plugin-tools-manifest.ts 的 manifest
     //   生成，空组已由 pruneEmptySubmenus 剔除，4 个已注册但缺入口的工具已并入 manifest）→
     //   本分支统一拦截所有 'baize:menu:plugins:*' 动作 →
     //   EventBus(PLUGIN_TOOL_SHOW) → PluginTools.vue 按 plugin-tools-const.ts 注册表渲染组件。
     // 主进程 menu-tools.ts 的 pluginsMenuHandlers 已在 P2 死代码清理中删除（唯一实现是向
     // 零监听的 OPEN_PLUGIN_TOOL 通道 send，属双死路径），因此本渲染层分支即最终落点，
     // 无需再转发主进程。M3：前缀常量与注册表均由同一 manifest 派生，一致性由
-    // tests/unit/plugin_tools_manifest.test.ts 守护。
+    // tests/unit/plugin/plugin_tools_manifest.test.ts 守护。
     if (action.startsWith(PLUGIN_TOOL_ACTION_PREFIX)) {
         EventBus.$emit(EVENT_BUS.PLUGIN_TOOL_SHOW, action)
         return
@@ -400,12 +412,12 @@ export function HandleMenuAction(action: string) {
         } else if (level === 'all-expand') {
             EventBus.$emit(EVENT_BUS.EDITOR_TOGGLE_FOLD, { mode: 'expand-all' })
         } else {
-            // 'level1' ~ 'level6' → 按标题级别折叠
-            const match = level?.match(/^level([1-6])$/)
+            // 'level1' ~ 'level6' → 按标题级别折叠；'unfold-level1' ~ 'unfold-level6' → 按级别展开
+            const match = level?.match(/^(unfold-)?level([1-6])$/)
             if (match) {
                 EventBus.$emit(EVENT_BUS.EDITOR_TOGGLE_FOLD, {
-                    mode: 'fold-level',
-                    level: Number(match[1])
+                    mode: match[1] ? 'unfold-level' : 'fold-level',
+                    level: Number(match[2])
                 })
             }
         }

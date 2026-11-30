@@ -23,7 +23,7 @@ name: CI
 # 2026-11-19（P0 安装包瘦身 + CI 体积预算）：新增独立 `bundle-budget` job（与 quality-gate/e2e 并行）
 # - 体积预算断言的是真实安装包产物（NSIS/portable/asar），不能只跑 electron-vite build，
 #   因此该 job 先执行完整 `npm run build:win:all`，再运行 `npm run budget:check`
-#   （阈值与断言逻辑见 build/check-bundle-budget.js，基线数据见 out/tool-results/p0-size.md）
+#   （阈值与断言逻辑见 build/checks/check-bundle-budget.js，基线数据见 out/tool-results/p0-size.md）
 # - 与 e2e job 的 build:unpack 相互独立（各自 runner，不共享工作区）
 #
 # 2026-11-20（发布/CI 门禁修复批次）：
@@ -53,10 +53,10 @@ name: CI
 #   `build:unpack` 后运行 `npm run perf:ci:startup`——采集 bundle 指标（首屏/入口/壳/预览/
 #   主进程/preload/asar/解包/locales/安装包）并触发开发构建 + 打包版各 1 次冷启动采样
 #   （performance marks + 外部窗口可见探测），与仓库内基线快照
-#   `build/perf-baseline.snapshot.json` 对比；
+#   `build/perf/perf-baseline.snapshot.json` 对比；
 # - 软门禁：偏离基线 >20% 只输出 warning annotation（::warning）并写 JSON/Markdown artifact，
 #   job 级 `continue-on-error: true`，任何回归都不阻塞 PR；采集逻辑与阈值依据见
-#   build/perf-ci.js 头部注释、README「性能基线 CI（软门禁）」；
+#   build/perf/perf-ci.js 头部注释、README「性能基线 CI（软门禁）」；
 # - 与 bundle-budget 分工：后者是体积硬门禁；本 job 记录性能趋势并做回归提示；
 # - 与 e2e-startup-stability 分工：后者测启动链恢复率/零进程重启（稳定性），本 job 测启动耗时基线。
 #
@@ -163,7 +163,7 @@ jobs:
             # README / docs/wiki/README.md / docs/reports/README.md 三处「当前基线」口径
             # （版本 / IPC / 测试文件数 / 用例数 / preload 白名单 / 报告页数），不一致即失败
             - name: Quality baseline check
-              run: node build/generate-quality-baseline.js --check --test-json=out/test-results/vitest.json
+              run: node build/generate/generate-quality-baseline.js --check --test-json=out/test-results/vitest.json
 
             # P1 / P2-1 文档链接检查：扫描仓库根 README.md、SECURITY.md + docs/**/*.md 的相对链接
             # （忽略外链/锚点/代码块，HTML 生成物不扫描），断链即失败
@@ -206,9 +206,9 @@ jobs:
             # - out/build/dist/win-unpacked：打包启动用例（asar / extraResources / 单文件 preload 真实链路）
             # 2026-11-20（Fuses 余项）：打包 E2E 改用 build:unpack:e2e，与发布硬化矩阵的关系为：
             #  1) 先按发布配置（electron-builder.yml）构建全硬化产物；
-            #  2) build/verify-packaged-fuses.js 读取 exe 实际 fuse 位断言发布矩阵，
+            #  2) build/checks/verify-packaged-fuses.js 读取 exe 实际 fuse 位断言发布矩阵，
             #     并以 BAIZE_PERF 诊断模式启动硬化产物（不依赖 --inspect）验证可启动/渲染就绪；
-            #  3) build/e2e-enable-inspect.js 仅放开 enableNodeCliInspectArguments（Playwright
+            #  3) build/e2e/e2e-enable-inspect.js 仅放开 enableNodeCliInspectArguments（Playwright
             #     `_electron.launch` 需要 --inspect 连接主进程），产物仅供测试、禁止发布。
             # 需显式 ELECTRON_BUILDER_E2E=1 才会执行第 3 步（发布流水线不设置该变量）。
             - name: Build dev + unpacked app (hardened fuses + E2E inspect exception)
@@ -331,7 +331,7 @@ jobs:
               run: npm run budget:check
 
     # 性能基线软门禁（2026-11-20：scan-perf P1「性能基线只记录、不能防回归」）
-    # - 构建后采集 bundle 指标 + 冷启动采样，与仓库内基线快照 build/perf-baseline.snapshot.json 对比；
+    # - 构建后采集 bundle 指标 + 冷启动采样，与仓库内基线快照 build/perf/perf-baseline.snapshot.json 对比；
     # - 偏离 >20% 只输出 warning annotation + 报告 artifact，不 fail（job continue-on-error）；
     # - 与 bundle-budget（体积硬门禁）/ e2e-startup-stability（启动链稳定性）职责互补。
     perf-baseline:

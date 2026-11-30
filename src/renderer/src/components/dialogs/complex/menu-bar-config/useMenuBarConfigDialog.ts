@@ -25,8 +25,8 @@ import type {
     MenuBarConfigKey,
     MenuGroupConfig,
     MenuItemConfig
-} from '../../../../../../shared/constants/default-menu-configs'
-import { DEFAULT_MENU_CONFIGS } from '../../../../../../shared/constants/default-menu-configs'
+} from '../../../../../../shared/constants/ui/default-menu-configs'
+import { DEFAULT_MENU_CONFIGS } from '../../../../../../shared/constants/ui/default-menu-configs'
 import { t } from '../../../../common/i18n'
 import { showToast } from '../../../../common/toast'
 import {

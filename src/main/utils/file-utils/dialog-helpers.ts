@@ -7,7 +7,7 @@
  * file-utils / dialogs 广泛使用的三个「经主窗口转发到渲染层 Vue 对话框」的消息框。
  */
 
-import { sendToMainWindow } from '../app-state'
+import { sendToMainWindow } from '../app/app-state'
 import { IPC } from '../../../shared/ipc-channels'
 import { tMain } from '../i18n'
 

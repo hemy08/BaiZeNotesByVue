@@ -8,7 +8,7 @@
  *   前缀，domain 限定 23 个白名单（1.5.2 E3 新增 ocr 域、1.5.7 L2 新增 mcp 域、
  *   1.5.7 L3 新增 ai 域、1.5.7 迁移批次新增 llm-wiki 域、1.5.7 终端工具新增 terminal 域、
  *   1.5.7 菜单可配置化新增 menu-config 域），
- *   见 tests/unit/ipc-channel-naming.test.ts）；
+ *   见 tests/unit/ipc/ipc-channel-naming.test.ts）；
  * - 常量分组与通道 domain 一一对应（2026-11-18 遗留清单 #3/#7 修复：原 CQ-13 的
  *   10 个「域错配」通道已归位——编码类 4 通道并入 FILE 组、系统类 3 通道新建 SYSTEM 组、
  *   设置类 2 通道新建 SETTING 组、Monaco 类 2 通道并入 MONACO 组）；
@@ -16,7 +16,7 @@
  *   属方向性分组而非 domain 分组（2026-11-19 注释澄清）；
  * - 同名通道只定义一份（如 get-quick-links 统一放 QUICK_LINKS 组）。
  *
- * 防回归：tests/unit/ipc-channel-constants.test.ts 用 fs 解析本文件与
+ * 防回归：tests/unit/ipc/ipc-channel-constants.test.ts 用 fs 解析本文件与
  * src 下全部 IPC 调用点做交叉核对。
  */
 export const IPC = {
@@ -55,7 +55,7 @@ export const IPC = {
 
     // ============ 1.5.7 菜单可配置化：在线 / AI 导航 / GitHub 菜单配置（domain=menu-config） ============
     // 三个菜单的配置存储在主进程 `~/.baizenotes/config/<key>-menu-config.json`
-    // （默认值真源 src/shared/constants/default-menu-configs.ts，首次启动复制默认、不覆盖）。
+    // （默认值真源 src/shared/constants/ui/default-menu-configs.ts，首次启动复制默认、不覆盖）。
     // 七个 invoke 通道全部仅主窗口可信（withSenderCheck），载荷只接受固定菜单键
     // （online / ai-nav / github），主进程不接受任何外部路径：
     // - GET：读取配置（用户文件缺失/损坏时回退默认 + error 提示）；
@@ -295,7 +295,7 @@ export const IPC = {
     // - PREPARE_LANG：下载/校验语言包到 userData/ocr/tessdata（幂等，失败结构化返回）；
     // - RECOGNIZE_IMAGE：本地 worker_threads + tesseract.js wasm 识别 PNG 字节（图片不上传）。
     // 渲染层只能传「白名单语言 + 图片字节」，不能传任意路径/URL；语言白名单与下载源
-    // 均在 shared/constants/ocr.ts 唯一维护。
+    // 均在 shared/constants/ai/ocr.ts 唯一维护。
     OCR: {
         PREPARE_LANG: 'baize:ocr:prepare-lang',
         RECOGNIZE_IMAGE: 'baize:ocr:recognize-image'

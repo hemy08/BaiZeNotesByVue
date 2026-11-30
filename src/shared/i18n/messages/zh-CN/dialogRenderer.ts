@@ -173,9 +173,9 @@ const dialogRenderer = {
     },
     editorSetting: {
         title: '编辑器设置',
-        sidebarBasic: '基础设置',
-        sidebarAppearance: '外观设置',
-        sidebarAdvanced: '高级设置',
+        sidebarBasic: '基本',
+        sidebarAppearance: '外观',
+        sidebarAdvanced: '高级',
         markdown: 'Markdown',
         panelBasicTitle: '基础设置',
         panelBasicDesc: '编辑器的基本配置选项',
@@ -246,6 +246,17 @@ const dialogRenderer = {
         preview: '效果预览：',
         previewText: '这是一段预览文字。'
     },
+    plantumlEdit: {
+        title: '插入 PlantUML 图表',
+        type: '图表类型',
+        code: '图表源码',
+        placeholder: '选择图类型后可在此编辑 PlantUML 源码',
+        preview: '渲染预览',
+        rendering: '正在渲染…',
+        previewEmpty: '输入或选择模板后显示渲染结果',
+        previewUnavailable: '本地 PlantUML 渲染不可用，仍可编辑并插入源码',
+        previewFailed: 'PlantUML 渲染失败，请检查语法'
+    },
     mermaidEdit: {
         title: 'Mermaid 图表编辑',
         definition: '图表定义',
@@ -268,12 +279,12 @@ const dialogRenderer = {
     },
     systemSetting: {
         title: '系统设置',
-        sidebarGeneral: '通用设置',
-        sidebarFile: '文件设置',
+        sidebarGeneral: '常规',
+        sidebarFile: '文件',
         sidebarAppearance: '外观设置',
-        sidebarBackup: '备份与恢复',
+        sidebarBackup: '备份',
         sidebarFeatures: '功能',
-        sidebarWriting: '编写体验',
+        sidebarWriting: '写作',
         panelWritingTitle: '编写体验',
         panelWritingDesc:
             '用于提升写作过程体验的辅助能力，默认全部关闭；开启后可在状态栏/菜单中使用。',
@@ -853,6 +864,8 @@ const dialogRenderer = {
     // defaults.* 为各表单的预填示例值（打开即点「插入」也能产出合法片段）。
     materialSyntax: {
         title: 'Material 语法插入',
+        markdownSource: 'Markdown 源码',
+        renderedResult: '渲染结果',
         previewEmptyHint: '填写上方内容后，此处实时预览将要插入的 Markdown',
         iconNameRequired: '请先填写图标名（如 pencil、github）',
         features: {
@@ -1028,6 +1041,9 @@ const dialogRenderer = {
     migrationWizard: {
         title: '切换到 LLM Wiki',
         subtitle: '请选择现有文件的迁移方式与范围；迁移会写入操作日志，可随时回滚。',
+        stepSettings: '设置',
+        stepRunning: '执行',
+        stepDone: '完成',
         loading: '正在扫描可迁移文件…',
         scanFailed: '扫描可迁移文件失败：{error}',
         noFiles: '未检测到可迁移文件，可直接完成初始化。',

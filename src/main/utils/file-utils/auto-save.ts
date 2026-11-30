@@ -4,7 +4,7 @@
  * ARC-11：循环依赖已解除（file-operations 改依赖 file-state-store），
  * 此处恢复静态 import，不再使用 require 延迟加载。
  */
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 import { SaveActiveFile } from './file-operations'
 import { logger } from '../logger'
 import { IPC } from '../../../shared/ipc-channels'

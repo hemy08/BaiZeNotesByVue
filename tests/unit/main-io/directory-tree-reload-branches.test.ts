@@ -80,8 +80,8 @@ const securityMocks = vi.hoisted(() => ({
         return true
     })
 }))
-vi.mock('../../../src/main/utils/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security')>()
+vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, ...securityMocks }
 })
 
@@ -99,10 +99,10 @@ import {
     ReloadDirFromDisk,
     ScheduleReloadFromDisk
 } from '../../../src/main/utils/file-utils/directory-tree-reload'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { logger } from '../../../src/main/utils/logger'
 import { IPC } from '../../../src/shared/ipc-channels'
-import { PathAccessDeniedError } from '../../../src/main/utils/security'
+import { PathAccessDeniedError } from '../../../src/main/utils/security/security'
 
 const mainSend = vi.fn()
 const ROOT = 'E:/workspace'

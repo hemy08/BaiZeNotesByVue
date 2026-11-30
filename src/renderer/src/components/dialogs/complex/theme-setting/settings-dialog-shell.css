@@ -87,8 +87,10 @@
 /* 正文骨架：左侧页签 + 右侧内容区（BaseDialog 只承载外壳 title-bar/footer） */
 .main-container {
     flex: 1;
-    display: flex;
+    min-height: 0;
+    height: 100%;
     overflow: hidden;
+    --ui-settings-nav-width: 180px;
 }
 
 /* 左侧页签栏 */

@@ -28,7 +28,7 @@ vi.mock('../../../src/main/utils/logger', () => ({
 }))
 
 const notifyMocks = vi.hoisted(() => ({ notifyStatus: vi.fn() }))
-vi.mock('../../../src/main/utils/status-notify', () => ({
+vi.mock('../../../src/main/utils/ipc/status-notify', () => ({
     notifyStatus: notifyMocks.notifyStatus,
     toUserError: (error: unknown) => String(error)
 }))
@@ -38,7 +38,7 @@ const storeMocks = vi.hoisted(() => ({
     getRecentFiles: vi.fn<() => string[]>(() => []),
     getLastOpenedDirectory: vi.fn<() => string | null>(() => null)
 }))
-vi.mock('../../../src/main/utils/file-state-store', () => ({
+vi.mock('../../../src/main/utils/storage/file-state-store', () => ({
     getLastOpenedFile: () => storeMocks.getLastOpenedFile(),
     getRecentFiles: () => storeMocks.getRecentFiles(),
     getLastOpenedDirectory: () => storeMocks.getLastOpenedDirectory()
@@ -57,14 +57,14 @@ import {
     rememberActiveFileDiskStamp,
     resetSelfWriteWindow
 } from '../../../src/main/utils/file-utils/shared'
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 import { logger } from '../../../src/main/utils/logger'
-import { isPathAllowed, PathAccessDeniedError } from '../../../src/main/utils/security'
+import { isPathAllowed, PathAccessDeniedError } from '../../../src/main/utils/security/security'
 // 1.5.7 LLM Wiki L1（T1.3）：守卫异常分支需要 spying 安全模块导出
-import * as securityModule from '../../../src/main/utils/security'
+import * as securityModule from '../../../src/main/utils/security/security'
 // 1.5.7 LLM Wiki L1（T1.3）：注入工作区模式，验证 raw/ 只读守卫 helper
 import { setSystemSettingProvider } from '../../../src/main/utils/providers'
-import { SYSTEM_SETTING_FALLBACK } from '../../../src/shared/constants/system-defaults'
+import { SYSTEM_SETTING_FALLBACK } from '../../../src/shared/constants/app/system-defaults'
 import type { SystemSetting } from '../../../src/shared/types/system'
 
 let tmpDir = ''

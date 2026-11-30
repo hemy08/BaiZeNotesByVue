@@ -23,7 +23,7 @@
         :title="t('dialogRenderer.themeSetting.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="900px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :footer-style="footerStyle"
@@ -48,19 +48,12 @@
             <div class="resize-handle resize-sw" @mousedown="startResize('sw')($event)"></div>
         </template>
 
-        <div class="main-container">
-            <div class="sidebar">
-                <div
-                    v-for="item in sidebarItems"
-                    :key="item.id"
-                    :class="['sidebar-item', { active: activePanel === item.id }]"
-                    @click="activePanel = item.id"
-                >
-                    <span class="sidebar-icon">{{ item.icon }}</span>
-                    <span class="sidebar-name">{{ t(item.nameKey) }}</span>
-                </div>
-            </div>
-
+        <UiSettingsShell
+            v-model="activePanel"
+            :items="sidebarUiItems"
+            nav-item-class="sidebar-item"
+            class="main-container"
+        >
             <div class="content-area">
                 <AppThemePanel
                     v-if="activePanel === 'app-theme'"
@@ -98,7 +91,7 @@
                     @update-system="form.updateAppearance"
                 />
             </div>
-        </div>
+        </UiSettingsShell>
 
         <template #footer>
             <button class="dialog-btn dialog-btn--secondary btn btn-cancel" @click="handleCancel">
@@ -131,6 +124,7 @@ import type { CSSProperties } from 'vue'
 import { useDialogResize } from '../../../composables/useDialogResize'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
+import UiSettingsShell from '../../common/ui/layout/UiSettingsShell.vue'
 import {
     THEME_SETTING_SIDEBAR_ITEMS,
     type ThemeFontSettings,
@@ -156,7 +150,7 @@ const emit = defineEmits<{
 const { width, height, startResize } = useDialogResize({
     minWidth: 700,
     minHeight: 500,
-    initialWidth: 900,
+    initialWidth: 960,
     initialHeight: 600
 })
 
@@ -181,6 +175,9 @@ const footerStyle: CSSProperties = { padding: '15px 24px', gap: '12px', flexShri
 const activePanel = ref<ThemeSettingPanelId>('app-theme')
 /** 左侧页签（纯数据由 ./theme-setting/model.ts 提供） */
 const sidebarItems = THEME_SETTING_SIDEBAR_ITEMS
+const sidebarUiItems = computed(() =>
+    sidebarItems.map((item) => ({ value: item.id, label: `${item.icon}${t(item.nameKey)}` }))
+)
 
 /** 保存中标志（防重复提交；1.5.7 起「应用/确定」还会写 system 外观字段，需异步等待） */
 const isSaving = ref(false)

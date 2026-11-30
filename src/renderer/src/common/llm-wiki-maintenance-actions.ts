@@ -314,7 +314,7 @@ export function normalizeLlmWikiManageRawResult(raw: unknown): LlmWikiManageRawR
  * 三、通道调用
  *
  * 说明：每个通道在本模块内都有一个**直接的** `invoke(IPC.LLM_WIKI.X, ...)` 调用点，
- * 供 `tests/unit/preload-whitelist.test.ts` 的「渲染层实际使用通道」静态扫描识别，
+ * 供 `tests/unit/preload/preload-whitelist.test.ts` 的「渲染层实际使用通道」静态扫描识别，
  * 避免新增通道被误判为「白名单多余放行」（与附件管理等既有通道调用口径一致）。
  * ========================================================================== */
 

@@ -14,7 +14,7 @@
  * - **不写入磁盘**：本模块只做纯字符串处理（便于单测）。
  */
 import type { AiChatMessage } from '../../shared/types/ai'
-import { AI_INGEST_PROMPT_MAX_CHARS, AI_WIKI_DIR_NAME } from '../../shared/constants/ai'
+import { AI_INGEST_PROMPT_MAX_CHARS, AI_WIKI_DIR_NAME } from '../../shared/constants/ai/ai'
 
 /** ingest 提示词输入 */
 export interface IngestPromptInput {

@@ -103,9 +103,9 @@ import type { StatusBarMessageType, StatusBarUpdatePayload } from '../../../shar
 import { EVENT_BUS } from '../common/event-bus/event-bus-events'
 import { useEventBus } from '../composables/useEventBus'
 import { t } from '../common/i18n'
-import { toggleWritingMode, writingModeState } from './Markdown/useWritingMode'
+import { toggleWritingMode, writingModeState } from './Markdown/writing/useWritingMode'
 import { useFeatureFlags } from '../composables/useFeatureFlags'
-import { writingSessionState } from './Markdown/useWritingSession'
+import { writingSessionState } from './Markdown/writing/useWritingSession'
 
 // M5：状态栏 3 个进程内事件统一经 useEventBus 注册，组件卸载时自动清理
 const { on: onEventBus } = useEventBus({ componentIdPrefix: 'StatusBar' })

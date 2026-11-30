@@ -16,7 +16,7 @@
  * 本模块只接收已解密的密钥字符串，不感知存储细节。
  */
 import type { AiModelConfig, AiStoredConfig } from '../../../shared/types/ai'
-import { normalizeAiStoredConfig, resolveAiBaseUrl } from '../../../shared/constants/ai'
+import { normalizeAiStoredConfig, resolveAiBaseUrl } from '../../../shared/constants/ai/ai'
 import { AiProviderError } from '../errors'
 import type { AiFetchLike, AiProvider } from './types'
 import { createOllamaProvider } from './ollama'

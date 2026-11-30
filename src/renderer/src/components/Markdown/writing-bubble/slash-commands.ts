@@ -14,7 +14,7 @@
  */
 
 import type * as monaco from 'monaco-editor'
-import { UpdateContextFormat, type EventHandleMaps } from '../hemy-editor-common'
+import { UpdateContextFormat, type EventHandleMaps } from '../hemy/hemy-editor-common'
 import { HandleMenuAction } from '../../MenuBar/menu-actions'
 import { filterPaletteCommands, type PaletteCommand } from '../../search/command-registry'
 

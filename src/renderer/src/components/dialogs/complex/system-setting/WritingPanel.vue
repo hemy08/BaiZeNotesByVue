@@ -25,10 +25,10 @@
                     <!-- 1.5.6 UI 简洁化：各写作能力详细解释 → 标签旁 ⓘ 悬停提示（行高不再被 Desc 撑开） -->
                     <InfoTip :text="t(item.descKey)" />
                 </div>
-                <input
+                <UiSwitch
                     :id="`writing-${item.id}`"
                     v-model="item.model.value"
-                    type="checkbox"
+                    native
                     class="setting-checkbox"
                 />
             </div>
@@ -40,16 +40,17 @@
 /**
  * 编写体验设置页签（P0）：
  * - 所有写作体验能力默认关闭，用户按需逐项开启；
- * - 开关定义真源：shared/constants/feature-flags.ts#WRITING_EXPERIENCE_FLAGS；
+ * - 开关定义真源：shared/constants/app/feature-flags.ts#WRITING_EXPERIENCE_FLAGS；
  * - 与其它 panel 一致：settings 只读，修改经 emit('update') 回壳层共享草稿。
  */
 import { computed } from 'vue'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import {
     WRITING_EXPERIENCE_FLAGS,
     WRITING_EXPERIENCE_FLAG_IDS
-} from '../../../../../../shared/constants/feature-flags'
+} from '../../../../../../shared/constants/app/feature-flags'
 import type { SystemDialogSettings } from './model'
 import { usePanelFields } from './panel-model'
 

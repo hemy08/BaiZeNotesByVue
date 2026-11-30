@@ -804,8 +804,8 @@ const toolWindowStateStyle = computed<CSSProperties | null>(() => {
     if (!isNonModal.value) return null
     if (toolWindowState.value === 'minimized') {
         return {
-            height: 'var(--ui-titlebar-height, 40px)',
-            minHeight: 'var(--ui-titlebar-height, 40px)'
+            height: 'var(--ui-dialog-head-height, 44px)',
+            minHeight: 'var(--ui-dialog-head-height, 44px)'
         }
     }
     if (toolWindowState.value === 'maximized') {
@@ -970,7 +970,7 @@ function handleContainerMouseDown(event: MouseEvent): void {
  * 自身无内边距的工具窗上逐个启用；启用后 padding 统一消费 `--ui-pad`（8/12/16）。
  */
 .dialog-body {
-    padding: var(--ui-pad, 12px);
+    padding: 16px;
     min-height: 0;
     overflow: auto;
 }
@@ -984,7 +984,7 @@ function handleContainerMouseDown(event: MouseEvent): void {
     cursor: move;
     user-select: none;
     /* 密度令牌：标题栏高 36/40/44（compact/default/spacious），默认 = T9/T6 规格 40 */
-    height: var(--ui-titlebar-height, 40px);
+    height: var(--ui-dialog-head-height, 44px);
     /* 标题栏背景为深色渐变：白色文字/描边属 UI-01 明文例外 */
     color: #fff;
 }

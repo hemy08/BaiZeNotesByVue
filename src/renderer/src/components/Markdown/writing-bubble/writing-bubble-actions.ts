@@ -10,7 +10,7 @@
  */
 
 import type * as monaco from 'monaco-editor'
-import { UpdateContextFormat, type EventHandleMaps } from '../hemy-editor-common'
+import { UpdateContextFormat, type EventHandleMaps } from '../hemy/hemy-editor-common'
 import { HandleMenuAction } from '../../MenuBar/menu-actions'
 
 /** 文本格式化样式名（真源：hemy-editor-common 的 EventHandleMaps 键） */

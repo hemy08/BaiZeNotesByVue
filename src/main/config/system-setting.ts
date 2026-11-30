@@ -13,7 +13,7 @@
 
 import Store from 'electron-store'
 import * as path from 'path'
-import { getUserDataPath } from '../utils/app-paths'
+import { getUserDataPath } from '../utils/app/app-paths'
 import { createSafeConfigModule } from './theme-config'
 // ARC-13：SystemSetting 已收敛到 src/shared/types/system.ts（唯一真源）
 import type { SystemSetting } from '../../shared/types'
@@ -21,10 +21,10 @@ import type { SystemSetting } from '../../shared/types'
 import { clampFontSize, DEFAULT_FONT_FAMILY, sanitizeFontFamily } from './config-schema'
 // 最近文件列表数量：把本 store 的 recentFilesCount 注入 file-state-store 的保留条数提供者
 // （file-state-store 是叶子模块，不能反向 import 本模块，故采用注入方向）
-import { setRecentFilesLimitProvider } from '../utils/file-state-store'
-import { clampRecentFilesLimit } from '../../shared/constants/recent-files'
+import { setRecentFilesLimitProvider } from '../utils/storage/file-state-store'
+import { clampRecentFilesLimit } from '../../shared/constants/files/recent-files'
 // 1.5.7 LLM Wiki L1：工作区模式默认值单一真源（shared 常量）
-import { DEFAULT_WORKSPACE_MODE } from '../../shared/constants/workspace-mode'
+import { DEFAULT_WORKSPACE_MODE } from '../../shared/constants/app/workspace-mode'
 
 // D-6/FUN-11：Store 读取损坏时备份原文件并重建默认值
 const systemSettingDefaults: SystemSetting = {
@@ -83,13 +83,13 @@ const systemSettingDefaults: SystemSetting = {
     useSystemTheme: false,
     // 视觉升级（P0）：界面风格 / 界面密度 / 减少透明效果。
     // 默认 workbench + default 与升级前观感完全一致（默认观感零变化是硬约束）；
-    // 真源同 shared/constants/system-defaults.ts 的 SYSTEM_SETTING_FALLBACK（两处必须一致）。
+    // 真源同 shared/constants/app/system-defaults.ts 的 SYSTEM_SETTING_FALLBACK（两处必须一致）。
     uiStyle: 'workbench',
     uiDensity: 'default',
     uiReduceTransparency: false,
     // 1.5.7 LLM Wiki L1：工作区模式（默认 traditional = 对既有工作区零影响；
     // llm-wiki 由用户在系统设置「功能」页签显式选择后，主进程启用 raw/ 只读写入守卫）。
-    // 默认值真源：shared/constants/workspace-mode.ts 的 DEFAULT_WORKSPACE_MODE。
+    // 默认值真源：shared/constants/app/workspace-mode.ts 的 DEFAULT_WORKSPACE_MODE。
     workspaceMode: DEFAULT_WORKSPACE_MODE,
     // 1.5.7 LLM Wiki L2：MCP 只读桥启用偏好（默认关闭 = 不监听任何端口）。
     // 仅记录用户上次显式启用的偏好：Bearer token 不落盘，服务不跨重启自动启动，

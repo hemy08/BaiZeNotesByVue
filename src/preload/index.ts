@@ -80,21 +80,21 @@ const api = {
 // send/invoke/on 一律丢弃并告警。
 //
 // 单一来源（2026-11-19，结构优化第 1 批 H2）：三份手工白名单改为由
-// `src/shared/types/ipc.ts` 契约驱动、`build/generate-preload-whitelist.js` 统一生成：
+// `src/shared/types/ipc.ts` 契约驱动、`build/generate/generate-preload-whitelist.js` 统一生成：
 //   1. 生成模块 `src/preload/allowed-channels.generated.ts`：带字面量类型与编译期
 //      穷尽性断言，由 `dialog.ts` 运行时引用，并供 `preload-whitelist.test.ts` 双向核对；
 //   2. 本文件下方两个带「生成标记」的白名单块：入口镜像。既有
-//      `tests/unit/ipc-payload-contract.test.ts`（本批不修改）从入口文件静态解析
+//      `tests/unit/contract/ipc-payload-contract.test.ts`（本批不修改）从入口文件静态解析
 //      `ALLOWED_RENDERER_SEND_CHANNELS` / `ALLOWED_RENDERER_RECEIVE_CHANNELS`，故镜像
 //      必须保留在入口文件；镜像与生成模块由同一份数据一次产出，`preload-whitelist.test.ts`
 //      校验两者完全一致（防两处生成产物漂移）。
 //
 // 维护约定：渲染层新增 IPC 调用时先更新 `src/shared/types/ipc.ts` 契约，再执行
-//   `node build/generate-preload-whitelist.js`
+//   `node build/generate/generate-preload-whitelist.js`
 // 生成器 `--check` 未通过（契约已改但产物未重新生成）会让测试直接失败，不再出现
 // 「新增通道漏登记 → 调用被静默丢弃」。白名单运行时拦截行为由
-// `tests/unit/preload-index.test.ts` 覆盖；生成产物/契约核对由
-// `tests/unit/preload-whitelist.test.ts` 覆盖。
+// `tests/unit/preload/preload-index.test.ts` 覆盖；生成产物/契约核对由
+// `tests/unit/preload/preload-whitelist.test.ts` 覆盖。
 //
 // 边界说明（2026-11-19）：本白名单只约束 `window.electron.ipcRenderer`（渲染层直接
 // 调用面）；`window.api`（config/app/file 三个高层受限 API）在 preload 闭包内使用原始
@@ -107,7 +107,7 @@ const api = {
 // <preload-whitelist:renderer-send>
 /**
  * 渲染层 → 主进程（send / invoke）允许通道：113 个。
- * 由 build/generate-preload-whitelist.js 从 shared/types/ipc.ts 的 IpcRequests 生成，禁止手改。
+ * 由 build/generate/generate-preload-whitelist.js 从 shared/types/ipc.ts 的 IpcRequests 生成，禁止手改。
  */
 const ALLOWED_RENDERER_SEND_CHANNELS = new Set<string>([
     IPC.WINDOW.MINIMIZE,
@@ -229,7 +229,7 @@ const ALLOWED_RENDERER_SEND_CHANNELS = new Set<string>([
 // <preload-whitelist:renderer-receive>
 /**
  * 主进程 → 渲染层（on / once）允许通道：30 个。
- * 由 build/generate-preload-whitelist.js 从 shared/types/ipc.ts 的 IpcEvents 生成，禁止手改。
+ * 由 build/generate/generate-preload-whitelist.js 从 shared/types/ipc.ts 的 IpcEvents 生成，禁止手改。
  */
 const ALLOWED_RENDERER_RECEIVE_CHANNELS = new Set<string>([
     IPC.DIALOG.OPEN_VUE_DIALOG,

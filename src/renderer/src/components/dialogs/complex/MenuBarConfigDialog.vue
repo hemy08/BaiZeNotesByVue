@@ -19,7 +19,7 @@
         :title="t('dialogRenderer.menuBarConfig.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="1000px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"
@@ -241,9 +241,9 @@
                                         data-testid="mbc-group-default-name"
                                     >
                                         {{ displayGroupName(selectedGroup) }}
-                                        <span class="mbc-badge">{{
+                                        <UiBadge class="mbc-badge" variant="info">{{
                                             t('dialogRenderer.menuBarConfig.defaultBadge')
-                                        }}</span>
+                                        }}</UiBadge>
                                     </span>
                                     <input
                                         v-else
@@ -380,9 +380,9 @@
                                             data-testid="mbc-item-default-name"
                                         >
                                             {{ itemNameText }}
-                                            <span class="mbc-badge">{{
+                                            <UiBadge class="mbc-badge" variant="info">{{
                                                 t('dialogRenderer.menuBarConfig.defaultBadge')
-                                            }}</span>
+                                            }}</UiBadge>
                                         </span>
                                         <input
                                             v-else
@@ -497,12 +497,13 @@
                                             <span class="mbc-item-name">{{
                                                 displayItemName(item)
                                             }}</span>
-                                            <span
+                                            <UiBadge
                                                 v-if="isBuiltinItem(item)"
                                                 class="mbc-badge mbc-item-default-badge"
+                                                variant="info"
                                                 >{{
                                                     t('dialogRenderer.menuBarConfig.defaultBadge')
-                                                }}</span
+                                                }}</UiBadge
                                             >
                                         </div>
                                         <span class="mbc-item-url" :title="item.url">{{
@@ -670,6 +671,7 @@ import { computed, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
+import UiBadge from '../../common/ui/display/UiBadge.vue'
 import {
     MENU_BAR_CONFIG_LIMITS,
     MENU_BAR_CONFIG_TABS,

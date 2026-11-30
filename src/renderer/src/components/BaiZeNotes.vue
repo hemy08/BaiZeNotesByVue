@@ -123,6 +123,11 @@
             @close="configStore.hideDialog('mermaidEdit')"
             @insert="handleDialogInsert"
         />
+        <BaiZeDialogs.PlantUmlEditDialog
+            :visible="configStore.dialogs.plantumlEdit.visible"
+            @close="configStore.hideDialog('plantumlEdit')"
+            @insert="handleDialogInsert"
+        />
         <BaiZeDialogs.AdmonitionDialog
             :visible="configStore.dialogs.admonition.visible"
             @close="configStore.hideDialog('admonition')"
@@ -275,7 +280,7 @@ import AppMessageBoxHost from './dialogs/AppMessageBoxHost.vue'
 // 2026-11-21（A2/A9 默认开启）：工作区搜索/替换 + 命令面板/Quick Open 宿主
 // （快捷键监听与浮层显隐内聚在宿主；本组件只负责挂载与跟随主界面卸载）
 import SearchOverlayHost from './search/SearchOverlayHost.vue'
-import WritingModeHost from './Markdown/WritingModeHost.vue'
+import WritingModeHost from './Markdown/writing/WritingModeHost.vue'
 // 1.5.7 体验优化（减少弹窗）：轻量 Toast 宿主（消息队列真源在 common/toast.ts 模块单例）
 import ToastHost from './common/ToastHost.vue'
 import { dismissAllToasts } from '../common/toast'
@@ -326,7 +331,7 @@ const {
 const electronMenu = ref(true)
 
 // 标题栏 logo 明暗：第 4 批 4.2 起统一由 useTheme.isDarkTheme 提供（内部仍走
-// shared/constants/theme 的 isDarkThemeType 唯一口径，含 baize-text / baize-starry /
+// shared/constants/ui/theme 的 isDarkThemeType 唯一口径，含 baize-text / baize-starry /
 // forest 三处历史归属差异，口径以主题设置对话框 UI 分类为准）。
 const logoSrc = computed(() => (theme.isDarkTheme.value ? logoLightLarge : logoDarkUltra))
 
@@ -656,7 +661,7 @@ onBeforeUnmount(() => {
         #fff
     );
     font-size: 13px;
-    height: 30px;
+    height: var(--ui-titlebar-shell-height, 30px);
     flex-shrink: 0;
     user-select: none;
     -webkit-app-region: drag;
@@ -745,8 +750,9 @@ onBeforeUnmount(() => {
 }
 
 .status-bar {
-    height: 24px;
+    height: var(--ui-statusbar-height, 24px);
     flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
     display: flex;
     align-items: center;
     padding: 0 12px;
@@ -765,15 +771,10 @@ onBeforeUnmount(() => {
 }
 
 #file-bar {
-    height: 2px;
+    height: var(--ui-hairline-width, 1px);
     flex-shrink: 0;
-    /* 视觉升级（主窗口可见性修复）：paper / glass 收为主题分区线色，workbench / hybrid
-       保持 --ui-accent 分隔条（与既有 --theme-accent-color 同值，默认观感零变化）。 */
-    background: color-mix(
-        in srgb,
-        var(--ui-accent, var(--theme-accent-color)) calc(100% - var(--bz-style-on, 0) * 100%),
-        var(--ui-border, var(--theme-border-color))
-    );
+    /* 2.0：2px 强调条收敛为 1px 语义分隔线（UI-only，功能不变）。 */
+    background: var(--ui-border, var(--theme-border-color));
 }
 
 @supports (width: calc(1px / 1px * 1px)) and

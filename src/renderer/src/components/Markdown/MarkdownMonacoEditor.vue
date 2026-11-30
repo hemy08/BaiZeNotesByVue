@@ -52,13 +52,13 @@ let markdownFoldingProviderRegistered = false
 // 引入 Monaco Editor
 // PF-03/CMP-28：先于一切 Monaco 使用引入 worker 注册与按需语言贡献
 //（self.MonacoEnvironment.getWorker + editor.api 的 contributions/语言补齐）
-import './monaco-worker-setup'
-import { registerCustomLanguages } from './register-languages'
+import './editor/monaco-worker-setup'
+import { registerCustomLanguages } from './editor/register-languages'
 import * as monaco from 'monaco-editor'
 import { ref, onMounted, watch, onBeforeUnmount, computed, nextTick, shallowRef } from 'vue'
 import EventBus from '../../common/event-bus/event-bus'
-import * as editor from './hemy-editor'
-import { GetInlineMarkdownFormats } from './hemy-editor-common'
+import * as editor from './hemy/hemy-editor'
+import { GetInlineMarkdownFormats } from './hemy/hemy-editor-common'
 import type { MarkdownTOC } from '../../../../shared/types'
 import { IPC } from '../../../../shared/ipc-channels'
 import { t } from '../../common/i18n'
@@ -72,22 +72,22 @@ import {
     OUTLINE_PLUS_DEFAULT_LIMITS,
     extractOutlinePlus,
     filterOutlineItems
-} from './editor-outline-plus'
-import { applyEditorSpellcheck, resolveSpellcheckLanguage } from './editor-spellcheck'
-import { writingModeState } from './useWritingMode'
+} from './editor/editor-outline-plus'
+import { applyEditorSpellcheck, resolveSpellcheckLanguage } from './editor/editor-spellcheck'
+import { writingModeState } from './writing/useWritingMode'
 import { EditorBubbleToolbar } from './writing-bubble'
 import {
     loadCursorSession,
     saveCursorSession,
     type EditorCursorSession
-} from './editor-cursor-session'
+} from './editor/editor-cursor-session'
 import {
     recordSelectionStats,
     recordWritingStats,
     resetWritingStatsBaselineForFile
-} from './useWritingSession'
+} from './writing/useWritingSession'
 // 1.5.0（编辑器 → 预览滚动同步）：锚点归一化纯函数（与预览侧同一模块，口径唯一）
-import { ComputeEditorScrollAnchor, type EditorScrollAnchor } from './preview-scroll-sync'
+import { ComputeEditorScrollAnchor, type EditorScrollAnchor } from './preview/preview-scroll-sync'
 // P1 性能基线：Monaco 编辑器就绪阶段标记（默认关闭，诊断开关下才输出）
 import { PERF_MARK, perfMark, perfMeasure } from '../../common/perf'
 // 1.5.2 E1：登记当前活动编辑器，供命令面板/工具菜单「剪藏并插入当前笔记」使用
@@ -608,7 +608,7 @@ async function setupWikiLinkHover(): Promise<void> {
         return
     }
     try {
-        const { registerWikiLinkHover } = await import('./wiki-link-hover')
+        const { registerWikiLinkHover } = await import('./wiki/wiki-link-hover')
         if (wikiLinkHoverUnmounted || !editorInstance) {
             return
         }
@@ -642,7 +642,7 @@ async function setupWikiLinkActionsFeature(): Promise<void> {
         return
     }
     try {
-        const { setupWikiLinkActions } = await import('./wiki-link-actions.index')
+        const { setupWikiLinkActions } = await import('./wiki/wiki-link-actions.index')
         if (wikiLinkActionsUnmounted || !editorInstance) {
             return
         }
@@ -980,7 +980,7 @@ function registerMarkdownFoldingProvider(): void {
 //   { mode: 'fold-all' } 全部折叠；{ mode: 'expand-all' } 全部展开；
 //   { mode: 'fold-level', level: 1~6 } 折叠到指定标题层级；无 payload 时做整体切换
 interface EditorFoldPayload {
-    mode?: 'fold-all' | 'expand-all' | 'fold-level'
+    mode?: 'fold-all' | 'expand-all' | 'fold-level' | 'unfold-level'
     level?: number
 }
 // 内部轻量访问：折叠控制器（editor.contrib.folding）暴露 getFoldingModel()，
@@ -1027,6 +1027,26 @@ async function hasAnyCollapsedRegion(): Promise<boolean> {
     return false
 }
 
+async function toggleHeadingsAtLevel(level: number, collapse: boolean): Promise<void> {
+    if (!editorInstance) return
+    const model = editorInstance.getModel()
+    if (!model) return
+    const targets: number[] = []
+    const lineCount = Math.min(model.getLineCount(), FOLD_SCAN_LINE_LIMIT)
+    for (let line = 1; line <= lineCount; line++) {
+        const match = model.getLineContent(line).match(FOLD_HEADING_REGEX)
+        if (match && match[2].length === level) {
+            targets.push(line)
+        }
+    }
+    // 自下而上处理，避免折叠导致上方行号变化影响后续定位
+    for (const line of targets.reverse()) {
+        if (!editorInstance) return
+        editorInstance.setPosition({ lineNumber: line, column: 1 })
+        editorInstance.trigger('menu', collapse ? 'editor.fold' : 'editor.unfold', null)
+    }
+}
+
 const handleToggleFold = async (payload?: EditorFoldPayload) => {
     if (!editorInstance) {
         return
@@ -1036,10 +1056,14 @@ const handleToggleFold = async (payload?: EditorFoldPayload) => {
         editorInstance.trigger('menu', 'editor.foldAll', null)
     } else if (mode === 'expand-all') {
         editorInstance.trigger('menu', 'editor.unfoldAll', null)
-    } else if (mode === 'fold-level') {
-        // Monaco 内建 editor.foldLevel1..7，菜单契约取值 1~6，这里钳制防御
-        const level = Math.min(Math.max(Math.trunc(payload?.level ?? 1), 1), 7)
-        editorInstance.trigger('menu', `editor.foldLevel${level}`, null)
+    } else if (mode === 'fold-level' || mode === 'unfold-level') {
+        // 标题层级折叠：Monaco 的 foldLevelN 依据缩进层级而非 Markdown 标题层级，
+        // 所有 ATX 标题都在第 0 列，直接调用会把整篇折叠。这里按标题行逐一定位，
+        // 再用 editor.fold / editor.unfold 折叠或展开该标题对应的区域。
+        await toggleHeadingsAtLevel(
+            Math.min(Math.max(Math.trunc(payload?.level ?? 1), 1), 6),
+            mode === 'fold-level'
+        )
     } else {
         // 无 payload：整体切换——已有折叠区则全部展开，否则全部折叠
         const hasCollapsed = await hasAnyCollapsedRegion()
@@ -1224,17 +1248,6 @@ function handleOutlineItemClick(item: OutlineItem) {
     editorInstance.focus()
 }
 
-// 点击大纲下拉以外区域关闭大纲
-function handleOutlineOutsideClick(event: MouseEvent) {
-    if (!isOutlineVisible.value) {
-        return
-    }
-    const target = event.target as HTMLElement | null
-    if (target && !target.closest('.monaco-outline-popup')) {
-        isOutlineVisible.value = false
-    }
-}
-
 // Esc 关闭大纲
 function handleOutlineEscape(event: KeyboardEvent) {
     if (event.key === 'Escape' && isOutlineVisible.value) {
@@ -1384,7 +1397,6 @@ onMounted(async () => {
     onEventBus(EVENT_BUS.EDITOR_JUMP_LINE, handleJumpToLine)
     onEventBus(EVENT_BUS.EDITOR_TOGGLE_OUTLINE, handleToggleOutline)
     // FUN-09（editor-toggle-outline）配套：点击外部/Esc 关闭大纲下拉
-    document.addEventListener('click', handleOutlineOutsideClick)
     document.addEventListener('keydown', handleOutlineEscape)
 
     // 注册 IPC 监听器
@@ -1401,7 +1413,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
     // 1. EventBus 监听器已由 useEventBus 在 onBeforeUnmount 自动清理；
     //    这里只清理 DOM 监听与大纲关闭监听
-    document.removeEventListener('click', handleOutlineOutsideClick)
     document.removeEventListener('keydown', handleOutlineEscape)
 
     // 2. 清理 IPC 监听器 - 使用具体的监听器函数引用

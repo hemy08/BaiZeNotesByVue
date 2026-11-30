@@ -24,6 +24,10 @@
                 {{ t('dialogRenderer.migrationWizard.subtitle') }}
             </p>
 
+            <div class="migration-stepper">
+                <UiStepper :steps="wizardSteps" :current="wizardStep" />
+            </div>
+
             <!-- 移动到 raw/ 的顶部警告条（仅选中移动时显示） -->
             <div
                 v-if="view === 'form' && migrationMode === 'move'"
@@ -703,7 +707,7 @@
  *
  * ## 测试锚点
  * 关键交互元素带 `data-testid` / `data-action`；结果/错误区带 role=status/alert，
- * 组件测试据此断言（见 tests/unit/vue/migration-wizard-dialog.test.ts）。
+ * 组件测试据此断言（见 tests/unit/vue/dialog/migration-wizard-dialog.test.ts）。
  */
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { t } from '@renderer/common/i18n'
@@ -711,9 +715,10 @@ import { logger } from '@renderer/common/logger'
 import EventBus from '@renderer/common/event-bus/event-bus'
 import { EVENT_BUS } from '@renderer/common/event-bus/event-bus-events'
 import BaseDialog from '../BaseDialog.vue'
+import UiStepper from '../../common/ui/form/UiStepper.vue'
 import { openAiAssistantDialogState } from '../complex/ai-assistant-dialog-state'
 // 1.5.8 Wave 4b：结果页「修复断链」入口（维护对话框显隐真源为模块单例）
-import { openLlmWikiMaintenanceDialog } from '../../llm-wiki/llm-wiki-maintenance-dialog-state'
+import { openLlmWikiMaintenanceDialog } from '../../llm-wiki/wiki/llm-wiki-maintenance-dialog-state'
 import {
     formatLlmWikiMigrationBytes,
     normalizeCompileBatchSize,
@@ -793,6 +798,12 @@ const directoryInputId = useId()
 const batchSizeInputId = useId()
 
 const view = ref<DialogView>('form')
+const wizardSteps = computed(() => [
+    { id: 'settings', label: t('dialogRenderer.migrationWizard.stepSettings') },
+    { id: 'running', label: t('dialogRenderer.migrationWizard.stepRunning') },
+    { id: 'done', label: t('dialogRenderer.migrationWizard.stepDone') }
+])
+const wizardStep = computed(() => (view.value === 'form' ? 0 : view.value === 'submitting' ? 1 : 2))
 const scanLoading = ref(true)
 const scanError = ref<string | null>(null)
 const scanResult = ref<LlmWikiScanResult | null>(null)
@@ -1458,5 +1469,9 @@ watch(aiConfigured, (configured) => {
 .migration-result-summary {
     margin: 0;
     line-height: 1.6;
+}
+
+.migration-stepper {
+    margin: 4px 0 12px;
 }
 </style>

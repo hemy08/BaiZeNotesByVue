@@ -14,7 +14,7 @@
         :title="t('dialogRenderer.fontSelect.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="1280px"
+        width-size="full"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :title-text-style="titleTextStyle"

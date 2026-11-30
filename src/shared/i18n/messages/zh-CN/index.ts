@@ -7,7 +7,7 @@
  * 另一语言在语言切换时按需加载（见 shared/i18n/index.ts 的 loadLocale）。
  *
  * 维护约定：新增命名空间时，本文件与 `../en-US/index.ts` 必须同步补充 import 与键值；
- * `tests/unit/i18n-dict.test.ts` 的「语言聚合入口覆盖全部命名空间文件」用例守护该约定。
+ * `tests/unit/i18n/i18n-dict.test.ts` 的「语言聚合入口覆盖全部命名空间文件」用例守护该约定。
  */
 import common from './common'
 import menu from './menu'

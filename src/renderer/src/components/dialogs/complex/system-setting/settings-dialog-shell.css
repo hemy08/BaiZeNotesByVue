@@ -14,13 +14,15 @@
 /* 正文骨架：左侧页签 + 右侧内容区（BaseDialog 只承载外壳 title-bar/footer） */
 .main-container {
     flex: 1;
-    display: flex;
+    min-height: 0;
+    height: 100%;
     overflow: hidden;
+    --ui-settings-nav-width: 150px;
 }
 
 /* 左侧页签栏 */
 .sidebar {
-    width: 200px;
+    width: 150px;
     background: var(--card-bg);
     border-right: 1px solid var(--border-color);
     padding: 16px 0;
@@ -29,15 +31,17 @@
 
 /* 页签项（图标 + 名称） */
 .sidebar-item {
-    height: 44px;
+    height: 30px;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 20px;
+    padding: 0 10px;
     cursor: pointer;
     color: var(--text-color);
-    transition: all 0.2s;
-    border-left: 3px solid transparent;
+    transition:
+        background-color var(--ui-duration-fast, 120ms) var(--ui-ease-standard, ease),
+        color var(--ui-duration-fast, 120ms) var(--ui-ease-standard, ease);
+    border-left: 2px solid transparent;
 }
 
 .sidebar-item:hover {

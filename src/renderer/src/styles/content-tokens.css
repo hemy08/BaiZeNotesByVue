@@ -8,7 +8,7 @@
  *
  * ## 引入方式
  * 渲染层入口 `src/renderer/src/main.ts` 在 `styles/ui-style.css` 之后引入一次；
- * `tests/unit/visual-t15b-cleanup.test.ts` 锁定唯一引入点与顺序（只允许 main.ts 引用）。
+ * `tests/unit/visual/visual-t15b-cleanup.test.ts` 锁定唯一引入点与顺序（只允许 main.ts 引用）。
  *
  * ## 内容
  * 1. 玻璃高光边令牌（2 个）：P2 glass 材质的高光边写法
@@ -27,11 +27,23 @@
  * - 本文件是**令牌定义真源**（与 theme.css / ui-style.css 同性质），是颜色字面量唯一
  *   允许出现的位置；消费组件只允许 `var(--令牌)`，不得保留字面量或颜色兜底。
  * - 只允许在 `:root` 声明 CSS 变量，不得声明任何组件/元素样式选择器。
- * - 等值前提由 `tests/unit/visual-t15b-cleanup.test.ts` 逐项锁定（值漂移立即报警），
+ * - 等值前提由 `tests/unit/visual/visual-t15b-cleanup.test.ts` 逐项锁定（值漂移立即报警），
  *   并对 `--ui-highlight-color` / 历史令牌的消费点做「禁止回退字面量」断言。
  * ========================================================================== */
 
 :root {
+    /* ---------- 插件工具彩色图标底板（2.0） ---------- */
+    --plugin-icon-color-1: #5b8def;
+    --plugin-icon-color-2: #8b5cf6;
+    --plugin-icon-color-3: #ec4899;
+    --plugin-icon-color-4: #f59e0b;
+    --plugin-icon-color-5: #10b981;
+    --plugin-icon-color-6: #06b6d4;
+    --plugin-icon-color-7: #ef4444;
+    --plugin-icon-color-8: #6366f1;
+    --plugin-icon-color-9: #14b8a6;
+    --plugin-icon-color-10: #f97316;
+
     /* ---------- 玻璃高光边（P2 glass 材质） ---------- */
     /* 高光边基色：固定白 #ffffff（glass 的「玻璃高光」语义，不随主题明暗变化） */
     --ui-highlight-color: #ffffff;

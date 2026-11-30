@@ -18,7 +18,7 @@ import { dialog, BrowserWindow, app, shell } from 'electron'
 // P1-7：markdown-it 改为首次 HTML/PDF 导出时惰性 require，这里只保留类型导入（编译期擦除）
 import type MarkdownItType from 'markdown-it'
 import { showErrorMessageBox, showInfoMessageBox } from './dialog-helpers'
-import { appState } from '../app-state'
+import { appState } from '../app/app-state'
 import { tMain } from '../i18n'
 import { logger } from '../logger'
 // P1-AS-1：导出目标来自系统保存对话框（用户显式选择），返回后登记为受信精确文件；
@@ -30,7 +30,7 @@ import {
     isSameOrWithin,
     PathAccessDeniedError,
     registerTrustedPath
-} from '../security'
+} from '../security/security'
 import { getThemeApiFromProvider } from '../providers'
 // P2-2：Word 重计算改由 worker 线程执行；基础设施不可用时降级为进程内导出
 import {

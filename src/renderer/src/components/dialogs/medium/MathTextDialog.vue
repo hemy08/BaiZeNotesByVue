@@ -12,7 +12,7 @@
         :title="t('dialogRenderer.mathText.title')"
         title-bar-variant="regular"
         close-button-variant="circle"
-        width="1280px"
+        width-size="full"
         :title-bar-style="titleBarStyle"
         :close-button-style="closeButtonStyle"
         reset-position-on-open
@@ -67,7 +67,7 @@ import type { CSSProperties } from 'vue'
 import katex from 'katex'
 // P1-8 后续（KaTeX CSS 按需）：KaTeX 样式表已从 main.ts 首屏静态样式移出，改为与预览管线
 // 同一会话级加载器按需加载（katex.css 与 katex.min.css 内容等价，原两处静态引入已删除）。
-import { EnsurePreviewKatexCssLoaded } from '../../Markdown/preview-katex-assets'
+import { EnsurePreviewKatexCssLoaded } from '../../Markdown/preview/preview-katex-assets'
 import { t } from '../../../common/i18n'
 import BaseDialog from '../BaseDialog.vue'
 
@@ -139,24 +139,29 @@ function handleCancel() {
     emit('close')
 }
 
+function insertAndClose(markdown: string) {
+    emit('insert', markdown)
+    emit('close')
+}
+
 function handleInsertLine() {
-    emit('insert', '$' + latexData.value + '$' + '\n')
+    insertAndClose('$' + latexData.value + '$' + '\n')
 }
 
 function handleInsertBlock() {
-    emit('insert', '$$\r\n' + latexData.value + '\r\n$$\r\n')
+    insertAndClose('$$\r\n' + latexData.value + '\r\n$$\r\n')
 }
 
 function handleInsertMath() {
-    emit('insert', '~~~math\r\n' + latexData.value + '\r\n~~~')
+    insertAndClose('~~~math\r\n' + latexData.value + '\r\n~~~')
 }
 
 function handleInsertKatex() {
-    emit('insert', '~~~katex\r\n' + latexData.value + '\r\n~~~')
+    insertAndClose('~~~katex\r\n' + latexData.value + '\r\n~~~')
 }
 
 function handleInsertLatex() {
-    emit('insert', '~~~latex\r\n' + latexData.value + '\r\n~~~')
+    insertAndClose('~~~latex\r\n' + latexData.value + '\r\n~~~')
 }
 </script>
 

@@ -13,7 +13,7 @@
         :visible="visible"
         :title="title"
         :aria-describedby="messageId"
-        width="480px"
+        width-size="form"
         reset-position-on-open
         :close-on-overlay="false"
         :container-class="['app-message-dialog', `app-message-dialog--${kind}`]"

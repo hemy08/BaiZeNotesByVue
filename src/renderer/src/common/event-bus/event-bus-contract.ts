@@ -7,7 +7,7 @@
  * - 新增发射点未登记，排查链路时漏看。
  *
  * 本文件把 EVENT_BUS 全部事件的收发关系写成机器可读契约（当前 27 个），由
- * `tests/unit/event-bus-contract.test.ts` 静态扫描 `src/renderer/src` 交叉核对：
+ * `tests/unit/contract/event-bus-contract.test.ts` 静态扫描 `src/renderer/src` 交叉核对：
  * 1. 常量表与契约表键集合必须完全一致（新增事件必须补契约）；
  * 2. 契约中每个 emitters / receivers 文件必须真实存在且确实出现对应事件名；
  * 3. 源码中每处 `EventBus.$emit(EVENT_BUS.X)` / `onEventBus(EVENT_BUS.X)` /
@@ -47,7 +47,7 @@ export interface EventBusContractEntry {
  */
 export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry> = {
     PLUGIN_TOOL_SHOW: {
-        payload: '插件工具 id（shared/constants/plugin-tools-manifest.ts 的动作 id）',
+        payload: '插件工具 id（shared/constants/app/plugin-tools-manifest.ts 的动作 id）',
         emitters: ['components/MenuBar/menu-actions.ts'],
         receivers: ['components/PluginTools/PluginTools.vue']
     },
@@ -77,9 +77,9 @@ export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry>
         emitters: [
             'components/MenuBar/menu-actions.ts',
             'components/Markdown/MarkdownEditComponent.vue',
-            'components/Markdown/hemy-editor-quick-access.ts',
-            'components/Markdown/hemy-quick-access-emojis.ts',
-            'components/Markdown/hemy-quick-access-symbols.ts',
+            'components/Markdown/hemy/hemy-editor-quick-access.ts',
+            'components/Markdown/hemy/hemy-quick-access-emojis.ts',
+            'components/Markdown/hemy/hemy-quick-access-symbols.ts',
             'components/BaiZeNotes.vue'
         ],
         receivers: ['components/Markdown/MarkdownMonacoEditor.vue']
@@ -117,7 +117,7 @@ export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry>
     },
     STATUS_BAR_CURSOR_POSITION: {
         payload: 'monaco Position：光标行列位置',
-        emitters: ['components/Markdown/hemy-editor-shortcut.ts'],
+        emitters: ['components/Markdown/hemy/hemy-editor-shortcut.ts'],
         receivers: ['components/StatusBar.vue']
     },
     MONACO_USE_TEMPLATE: {
@@ -169,7 +169,7 @@ export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry>
     },
     MONACO_CHAPTERS: {
         payload: 'MarkdownTOC[]：章节大纲数据回传',
-        emitters: ['components/Markdown/hemy-editor-render.ts'],
+        emitters: ['components/Markdown/hemy/hemy-editor-render.ts'],
         receivers: ['components/ResourceManager/ResourceManager.vue']
     },
     HTML_FILE_SELECTED: {
@@ -192,12 +192,12 @@ export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry>
     },
     MONACO_UPDATE_HEADER_FORMAT: {
         payload: 'string：标题格式更新',
-        emitters: ['components/Markdown/hemy-editor-quick-access.ts'],
+        emitters: ['components/Markdown/hemy/hemy-editor-quick-access.ts'],
         receivers: ['components/Markdown/MarkdownMonacoEditor.vue']
     },
     MONACO_UPDATE_FONT_FORMAT: {
         payload: 'string：字体格式更新',
-        emitters: ['components/Markdown/hemy-editor-quick-access.ts'],
+        emitters: ['components/Markdown/hemy/hemy-editor-quick-access.ts'],
         receivers: ['components/Markdown/MarkdownMonacoEditor.vue']
     },
     MONACO_FORMAT_STATE_CHANGED: {
@@ -207,7 +207,7 @@ export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry>
     },
     MONACO_SAVE_FILE_CONTENT_TO_DISK: {
         payload: 'true：请求保存文件内容到磁盘（编辑器内部触发）',
-        emitters: ['components/Markdown/hemy-editor-shortcut.ts'],
+        emitters: ['components/Markdown/hemy/hemy-editor-shortcut.ts'],
         receivers: ['components/Markdown/MarkdownEditComponent.vue']
     },
     LLM_WIKI_COMPILE_REQUEST: {
@@ -215,7 +215,7 @@ export const EVENT_BUS_CONTRACT: Record<EventBusEventKey, EventBusContractEntry>
             "{ scope: 'all' | 'directory' | 'batch'; directory?: string; batchSize?: number }：" +
             '迁移弹窗把用户的编译选择交接给批量编译队列（M2 起由 BatchCompileHost 消费）',
         emitters: ['components/dialogs/simple/MigrationWizardDialog.vue'],
-        receivers: ['components/llm-wiki/BatchCompileHost.vue'],
+        receivers: ['components/llm-wiki/batch/BatchCompileHost.vue'],
         note:
             'BatchCompileHost 收到后先等迁移弹窗关闭（迁移结果页），再打开批量编译对话框；' +
             '编译执行只经既有 AI.INGEST / AI.APPLY_INGEST，不新增 IPC'

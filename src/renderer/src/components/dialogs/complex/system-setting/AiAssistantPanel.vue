@@ -27,17 +27,19 @@
             >
                 <span class="ai-assistant-nav-icon" aria-hidden="true">{{ item.icon }}</span>
                 <span class="ai-assistant-nav-label">{{ t(item.labelKey) }}</span>
-                <span
+                <UiBadge
                     v-if="item.id === 'models'"
                     class="ai-assistant-nav-badge"
+                    variant="default"
                     data-testid="ai-nav-badge-models"
                 >
                     {{ aiConfig.models.length }}
-                </span>
-                <span
+                </UiBadge>
+                <UiBadge
                     v-else-if="item.id === 'mcp'"
                     class="ai-assistant-nav-badge"
                     :class="mcpRunning ? 'is-running' : 'is-stopped'"
+                    :variant="mcpRunning ? 'ok' : 'default'"
                     data-testid="ai-nav-badge-mcp"
                 >
                     {{
@@ -45,7 +47,7 @@
                             ? t('dialogRenderer.aiAssistant.mcpRunning')
                             : t('dialogRenderer.aiAssistant.mcpStopped')
                     }}
-                </span>
+                </UiBadge>
             </div>
         </nav>
 
@@ -83,11 +85,11 @@
                                 {{ t('dialogRenderer.aiAssistant.enabledLabel') }}
                             </label>
                         </div>
-                        <input
+                        <UiSwitch
                             id="ai-assistant-enabled"
-                            type="checkbox"
+                            :model-value="aiConfig.enabled"
+                            native
                             class="setting-checkbox ai-enabled-checkbox"
-                            :checked="aiConfig.enabled"
                             :disabled="aiBusy || !aiAvailable"
                             @change="handleAiEnabledChange"
                         />
@@ -899,11 +901,11 @@
                                 {{ t('dialogRenderer.aiAssistant.mcpEnabled') }}
                             </label>
                         </div>
-                        <input
+                        <UiSwitch
                             id="mcp-server-enabled"
-                            type="checkbox"
+                            :model-value="mcpRunning"
+                            native
                             class="setting-checkbox"
-                            :checked="mcpRunning"
                             :disabled="mcpBusy || !mcpAvailable"
                             @change="handleMcpToggle"
                         />
@@ -943,10 +945,10 @@
                         </div>
                         <div class="mcp-port-controls">
                             <label class="mcp-port-auto-label" for="mcp-port-auto">
-                                <input
+                                <UiSwitch
                                     id="mcp-port-auto"
                                     v-model="mcpPortAuto"
-                                    type="checkbox"
+                                    native
                                     class="setting-checkbox"
                                     :disabled="mcpBusy || !mcpAvailable"
                                 />
@@ -1528,7 +1530,7 @@ import type {
     AiRunningModelEntry,
     AiSaveConfigRequest
 } from '../../../../../../shared/types/ai'
-import { AI_STATUS_COMMAND_MAX_CHARS } from '../../../../../../shared/constants/ai'
+import { AI_STATUS_COMMAND_MAX_CHARS } from '../../../../../../shared/constants/ai/ai'
 import type {
     McpClientDeleteResult,
     McpClientListResult,
@@ -1539,7 +1541,9 @@ import type {
     McpServerStatus
 } from '../../../../../../shared/types/ipc'
 import { describeActionError } from '../../../../common/action-feedback'
+import UiBadge from '../../../common/ui/display/UiBadge.vue'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import { logger } from '../../../../common/logger'
 import BaseDialog from '../../BaseDialog.vue'
 import InfoTip from '../../../common/InfoTip.vue'

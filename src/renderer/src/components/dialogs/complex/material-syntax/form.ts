@@ -11,7 +11,7 @@ import { t } from '../../../../common/i18n'
 import {
     MATERIAL_SYNTAX_FEATURE_IDS,
     type MaterialSyntaxFeatureId
-} from '../../../../../../shared/constants/material-syntax'
+} from '../../../../../../shared/constants/ui/material-syntax'
 
 /** material 语法功能项 id（类型与顺序来自 shared manifest，顺序即左侧列表顺序，与菜单 15 项一一对应） */
 export const MATERIAL_FEATURE_IDS: readonly MaterialSyntaxFeatureId[] = MATERIAL_SYNTAX_FEATURE_IDS

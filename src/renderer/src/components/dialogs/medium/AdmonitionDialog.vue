@@ -10,7 +10,7 @@
         :title="t('dialogRenderer.admonition.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="650px"
+        width-size="medium"
         @close="handleCancel"
     >
         <div class="content">
@@ -116,7 +116,7 @@ const selectedTypeName = computed(
 /**
  * Admonition 类型图标（P2 T14 遗留项 5）：12 个 emoji 功能图标 → MDI fill 型 SVG。
  *
- * - 数据来自项目 MDI 子集 `components/Markdown/mdi-icons-data.ts`（上游 `@mdi/js` 7.4.47，
+ * - 数据来自项目 MDI 子集 `components/Markdown/hemy/mdi-icons-data.ts`（上游 `@mdi/js` 7.4.47，
  *   Apache-2.0 / MIT），此处只内联本对话框所需的 12 条 path，不整包 import 图标数据，
  *   避免把 95KB 图标库打进懒加载对话框 chunk；
  * - fill 型图形库与「24 网格 / stroke 1.5 / currentColor」线框功能图标并存的口径见
@@ -191,6 +191,7 @@ function handleInsert() {
     }
 
     emit('insert', markdown)
+    emit('close')
 }
 </script>
 

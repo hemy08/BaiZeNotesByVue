@@ -128,12 +128,57 @@
     cursor: pointer;
 }
 
-/* 复选框 */
+/* 复选框 → 2.0 开关外观（保留原生 checkbox 语义与既有 label 关联；不删任何设置项） */
 .setting-checkbox {
-    width: 20px;
-    height: 20px;
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 34px;
+    height: 19px;
+    flex: none;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ui-border-strong, var(--border-color));
     cursor: pointer;
-    accent-color: var(--accent-color);
+    transition: background-color var(--ui-duration-fast, 120ms) var(--ui-ease-standard, ease);
+}
+
+.setting-checkbox::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--ui-bg-elevated);
+    transition: transform var(--ui-duration-fast, 120ms) var(--ui-ease-standard, ease);
+}
+
+.setting-checkbox:checked {
+    background: var(--ui-accent, var(--accent-color));
+}
+
+.setting-checkbox:checked::before {
+    transform: translateX(15px);
+}
+
+.setting-checkbox:focus-visible {
+    outline: none;
+    box-shadow: var(--ui-focus-shadow, 0 0 0 3px var(--ui-focus-ring));
+}
+
+.setting-checkbox:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setting-checkbox,
+    .setting-checkbox::before {
+        transition: none;
+    }
 }
 
 /* 次要操作按钮（浏览目录；1.5.7 设置菜单分类重组后外观页签已迁出，本样式只剩文件页签使用） */

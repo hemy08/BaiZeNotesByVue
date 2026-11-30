@@ -50,7 +50,7 @@
 import { reactive } from 'vue'
 import type { SystemSetting } from '../../../shared/types'
 import type { LlmWikiMigratableFormatId, LlmWikiMigrateResult } from '../../../shared/types/ipc'
-import { WORKSPACE_MODE, type WorkspaceMode } from '../../../shared/constants/workspace-mode'
+import { WORKSPACE_MODE, type WorkspaceMode } from '../../../shared/constants/app/workspace-mode'
 import { initializeLlmWiki } from '../common/llm-wiki-actions'
 import {
     getLlmWikiWorkspaceStatus,
@@ -60,7 +60,7 @@ import { describeActionError, reportActionFailure } from '../common/action-feedb
 import { showToast } from '../common/toast'
 import { t } from '../common/i18n'
 import { logger } from '../common/logger'
-import { ensureLlmWikiAiPanelExpanded } from '../components/llm-wiki/llm-wiki-workbench'
+import { ensureLlmWikiAiPanelExpanded } from '../components/llm-wiki/wiki/llm-wiki-workbench'
 
 /** 迁移方式（不迁移 / 复制到 raw / 移动到 raw） */
 export type LlmWikiMigrationChoice = 'none' | 'copy' | 'move'

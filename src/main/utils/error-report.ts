@@ -13,7 +13,7 @@
  */
 import { tMain } from './i18n'
 import { logger } from './logger'
-import { notifyStatus, toUserError, type StatusNotifyTarget } from './status-notify'
+import { notifyStatus, toUserError, type StatusNotifyTarget } from './ipc/status-notify'
 
 /**
  * CQ-05：异步 ipcMain.on 回调异常兜底——主进程留错误日志，并经状态栏通道

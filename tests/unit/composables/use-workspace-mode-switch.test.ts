@@ -32,7 +32,7 @@ import {
     llmWikiWorkbenchState,
     resetLlmWikiWorkbenchStateForTesting,
     setLlmWikiAiPanelCollapsed
-} from '../../../src/renderer/src/components/llm-wiki/llm-wiki-workbench'
+} from '../../../src/renderer/src/components/llm-wiki/wiki/llm-wiki-workbench'
 import { getConfigStore } from '../../../src/renderer/src/common/useConfigStore'
 import { t } from '../../../src/renderer/src/common/i18n'
 

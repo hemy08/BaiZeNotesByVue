@@ -12,7 +12,7 @@
         :title="t('dialogRenderer.mermaidEdit.title')"
         title-bar-variant="large"
         close-button-variant="rounded"
-        width="1400px"
+        width-size="full"
         :container-style="containerStyle"
         tool-window
         :title-bar-style="titleBarStyle"
@@ -51,28 +51,17 @@
                         />
                     </div>
                     <div class="toolbar">
-                        <select v-model="chartType" class="chart-select">
-                            <option value="graph">
-                                {{ t('dialogRenderer.mermaidEdit.chartGraph') }}
-                            </option>
-                            <option value="flowchart">flowchart</option>
-                            <option value="sequence">
-                                {{ t('dialogRenderer.mermaidEdit.chartSequence') }}
-                            </option>
-                            <option value="class">
-                                {{ t('dialogRenderer.mermaidEdit.chartClass') }}
-                            </option>
-                            <option value="state">
-                                {{ t('dialogRenderer.mermaidEdit.chartState') }}
-                            </option>
-                            <option value="er">
-                                {{ t('dialogRenderer.mermaidEdit.chartEr') }}
-                            </option>
-                            <option value="pie">
-                                {{ t('dialogRenderer.mermaidEdit.chartPie') }}
-                            </option>
-                            <option value="gantt">
-                                {{ t('dialogRenderer.mermaidEdit.chartGantt') }}
+                        <select
+                            v-model="selectedTemplate"
+                            class="chart-select"
+                            @change="onTemplateChange"
+                        >
+                            <option
+                                v-for="item in mermaidTemplates"
+                                :key="item.menuAction"
+                                :value="item.menuAction"
+                            >
+                                {{ mermaidTemplateLabel(item) }}
                             </option>
                         </select>
                     </div>
@@ -122,8 +111,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { t } from '../../../common/i18n'
 import InfoTip from '../../common/InfoTip.vue'
+import * as Templates from '../../../common/templates'
 import BaseDialog from '../BaseDialog.vue'
-import { SanitizePreviewHtml } from '../../Markdown/preview-sanitize'
+import { SanitizePreviewHtml } from '../../Markdown/preview/preview-sanitize'
 
 interface Props {
     visible: boolean
@@ -201,7 +191,29 @@ const mermaidCode = ref(`graph TD
     C --> E[End]
     D --> E`)
 
-const chartType = ref('graph')
+const mermaidTemplates = computed(() => [
+    ...(Templates.MermaidPart1 as MermaidTemplate[]),
+    ...(Templates.MermaidPart2 as MermaidTemplate[])
+])
+const selectedTemplate = ref('baize:menu:insert:mermaid:flowchart')
+
+interface MermaidTemplate {
+    labelKey?: string
+    label?: string
+    context: string
+    menuAction: string
+}
+
+function mermaidTemplateLabel(item: MermaidTemplate): string {
+    return item.labelKey ? t(item.labelKey) : (item.label ?? '')
+}
+
+function onTemplateChange(): void {
+    const selected = mermaidTemplates.value.find(
+        (item) => item.menuAction === selectedTemplate.value
+    )
+    if (selected) mermaidCode.value = selected.context
+}
 const PREVIEW_DEBOUNCE_MS = 260
 const MERMAID_PREVIEW_INIT = {
     startOnLoad: false,

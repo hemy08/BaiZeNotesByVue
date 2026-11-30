@@ -239,7 +239,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import BaseDialog from '../dialogs/BaseDialog.vue'
-import EmptyState from '../common/ui/EmptyState.vue'
+import EmptyState from '../common/ui/display/EmptyState.vue'
 import { t } from '../../common/i18n'
 import { openOrCreateCaptureEntry } from '../../common/capture-actions'
 import { captureClipToEditor, captureClipToNote } from '../../common/clip-capture-actions'

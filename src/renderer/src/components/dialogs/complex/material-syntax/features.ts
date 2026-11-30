@@ -3,7 +3,7 @@
  * （结构优化第 5 批 5.5：从 MaterialSyntaxDialog.vue 抽出的纯数据目录）。
  *
  * 字段标签/占位符复用 dialogRenderer.common.* 与 materialSyntax.labels/placeholders；
- * 新增/调整扩展语法时只需改本文件 + shared/constants/material-syntax.ts（id 类型真源）。
+ * 新增/调整扩展语法时只需改本文件 + shared/constants/ui/material-syntax.ts（id 类型真源）。
  */
 
 import {

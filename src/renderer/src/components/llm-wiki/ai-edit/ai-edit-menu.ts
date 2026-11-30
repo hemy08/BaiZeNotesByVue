@@ -3,7 +3,7 @@
  *
  * ## 结构（需求 §2.6 风险缓解：不做 30 项平铺）
  * ```
- * AI 编辑（Monaco 原生右键菜单入口，见 components/Markdown/ai-edit-editor-action.ts）
+ * AI 编辑（Monaco 原生右键菜单入口，见 components/Markdown/editor/ai-edit-editor-action.ts）
  *   ├─ 改写 ▸ 改写 / 润色 / 纠错 / 缩写 / 扩写 / 语气调整 / 去重精简
  *   ├─ 翻译 ▸ 翻译为英文 / 翻译为中文 / 双语对照 / 术语表提取
  *   ├─ 结构 ▸ 转表格 / 转 Mermaid 流程图 / 转 Mermaid 时序图·思维导图 / 转列表·待办 /
@@ -27,7 +27,7 @@ import {
     type AiEditActionCategory,
     type AiEditActionDefinition,
     type AiEditPriority
-} from '../../../../../shared/constants/ai-edit-actions'
+} from '../../../../../shared/constants/ai/ai-edit-actions'
 import { t } from '../../../common/i18n'
 
 /** 菜单可用性上下文（由宿主读取：raw 守卫 / 模型配置 / 执行中状态） */

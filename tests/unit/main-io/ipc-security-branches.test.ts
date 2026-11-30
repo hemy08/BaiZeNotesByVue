@@ -30,7 +30,7 @@ import {
     UNTRUSTED_SENDER_RESULT,
     unregisterTrustedDialogWindow,
     withSenderCheck
-} from '../../../src/main/utils/ipc-security'
+} from '../../../src/main/utils/ipc/ipc-security'
 
 const mainContents = { id: 1, send: vi.fn(), isDestroyed: () => false }
 const aliveMainWindow = { webContents: mainContents, isDestroyed: () => false }

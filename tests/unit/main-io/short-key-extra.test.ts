@@ -45,7 +45,7 @@ const fileUtilsMocks = vi.hoisted(() => ({
 vi.mock('../../../src/main/utils/file-utils', () => fileUtilsMocks)
 
 const relaunchMocks = vi.hoisted(() => ({ requestRelaunch: vi.fn() }))
-vi.mock('../../../src/main/utils/app-relaunch', () => relaunchMocks)
+vi.mock('../../../src/main/utils/app/app-relaunch', () => relaunchMocks)
 
 import {
     RegisterShortKeys,

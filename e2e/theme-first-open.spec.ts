@@ -14,7 +14,7 @@
  *   写盘，取消只 resetSettings 本地草稿」，即取消**不回滚**已应用/已落盘的应用主题
  *   （扫描报告 P2 #17 / F-11 遗留缺陷）。E2E 不把该缺陷断言成通过，留给产品修复后补测。
  * - 主题列表加载失败错误态/重试按钮需要注入主进程 IPC 故障，E2E 不 mock 产品行为，
- *   由既有单测覆盖（tests/unit/vue2/complex-dialogs.test.ts）。
+ *   由既有单测覆盖（tests/unit/vue2/ai-dialogs/complex-dialogs.test.ts）。
  *
  * 隔离：Electron userData 重定向到临时目录；home 下真实配置目录（theme-config.json 等）
  * 由 ConfigSandbox 备份 → 清空默认值 → finally 恢复。
@@ -42,7 +42,7 @@ test.skip(
     '缺少 out/build/main/index.js：请先执行 npx electron-vite build'
 )
 
-/** 应用主题分类（与 shared/constants/theme.ts 的 THEME_GROUPS 单一真源一致：13 / 8 / 7） */
+/** 应用主题分类（与 shared/constants/ui/theme.ts 的 THEME_GROUPS 单一真源一致：13 / 8 / 7） */
 const EXPECTED_CATEGORY_TITLES = ['浅色主题', '深色主题', '护眼主题']
 const EXPECTED_CATEGORY_CARD_COUNTS = [13, 8, 7]
 const EXPECTED_APP_THEME_CARD_TOTAL = 28

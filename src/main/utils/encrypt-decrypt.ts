@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import type { Cipheriv, Decipheriv } from 'crypto'
-import { sendToMainWindow } from './app-state'
+import { sendToMainWindow } from './app/app-state'
 import { logger } from './logger'
 import { IPC } from '../../shared/ipc-channels'
 // ARC-13 / 第 2 批契约重构：CryptoData / CryptoResult 已收敛到 src/shared/types/crypto.ts，

@@ -29,7 +29,7 @@ import type { ThemeType } from './theme-config'
 // 发送统一经 broadcastThemeToAllWindows（主进程唯一广播实现）
 // 2026-11-20（P1-1）：广播实现已从 ipc/theme-broadcast 迁到中性层 utils/theme-broadcast，
 // config 层不再静态 import ipc/**（消除 config → ipc 反向依赖）
-import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/theme-broadcast'
+import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/ipc/theme-broadcast'
 import { logger } from '../utils/logger'
 
 /** 系统深色对应的应用主题（theme-config 注册表中的「深邃夜空」） */

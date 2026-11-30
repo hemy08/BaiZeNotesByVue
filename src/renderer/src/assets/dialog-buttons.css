@@ -154,3 +154,14 @@
     border-color: var(--ui-accent, var(--accent-color));
     color: var(--button-text-color);
 }
+
+/* ==================== 2.0 补充变体：loading / block ==================== */
+.dialog-container .dialog-btn.is-loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.dialog-container .dialog-btn.is-block {
+    width: 100%;
+    flex: 1 1 auto;
+}

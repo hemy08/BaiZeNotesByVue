@@ -10,7 +10,7 @@
         tool-window
         :visible="state.visible"
         :title="dialogTitle"
-        width="860px"
+        width-size="complex"
         reset-position-on-open
         @close="handleClose"
     >

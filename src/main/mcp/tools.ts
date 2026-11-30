@@ -34,16 +34,16 @@ import {
     LLM_WIKI_RAW_DIR_NAME,
     LLM_WIKI_SCHEMA_FILE_NAME,
     LLM_WIKI_WIKI_DIR_NAME
-} from '../../shared/constants/workspace-mode'
+} from '../../shared/constants/app/workspace-mode'
 import type { WorkspaceIndexSnapshot } from '../../shared/types/workspace-index'
 import { parseFrontMatter } from '../../shared/utils/front-matter'
 import { isPathWithin, normalizeSlashes } from '../../shared/utils/path'
-import { appState } from '../utils/app-state'
+import { appState } from '../utils/app/app-state'
 import { decodeFileContent } from '../utils/file-utils/file-encoding'
 import { logger } from '../utils/logger'
-import { isPathAllowed, normalizeLocalPath } from '../utils/security'
-import { buildWorkspaceIndex, findBacklinks } from '../utils/workspace-index'
-import { searchWorkspace } from '../utils/workspace-search'
+import { isPathAllowed, normalizeLocalPath } from '../utils/security/security'
+import { buildWorkspaceIndex, findBacklinks } from '../utils/llm-wiki/workspace-index'
+import { searchWorkspace } from '../utils/llm-wiki/workspace-search'
 import {
     MCP_DEFAULT_PAGE_LIMIT,
     MCP_DEFAULT_TAG_LIMIT,

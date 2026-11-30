@@ -55,9 +55,9 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.editorSetting.labelEnableExperimental')
                 }}</label>
-                <input
+                <UiSwitch
                     v-model="enableExperimental"
-                    type="checkbox"
+                    native
                     class="setting-checkbox"
                     disabled
                     :title="t('dialogRenderer.editorSetting.hintNotImplemented')"
@@ -75,6 +75,7 @@
  * 本页签 3 项无消费方，保持拆分前的 disabled + 「暂未实现」标注。
  */
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import type { EditorDialogSettings } from './model'
 import { usePanelFields } from './panel-model'
 

@@ -13,7 +13,10 @@ export default {
     },
     navi: {
         fileManager: 'File Explorer',
-        outline: 'Outline'
+        outline: 'Outline',
+        search: 'Search',
+        graph: 'Graph',
+        settings: 'Settings'
     },
     welcome: {
         title: 'BaiZeNotes',

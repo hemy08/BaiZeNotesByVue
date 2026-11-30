@@ -15,7 +15,7 @@
         :aria-label="t('dialogRenderer.helpAbout.windowTitle')"
         title-bar-variant="compact"
         close-button-variant="circle"
-        width="750px"
+        width-size="medium"
         :draggable="false"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"

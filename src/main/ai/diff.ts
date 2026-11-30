@@ -11,7 +11,7 @@
  * - 返回行数上限 {@link AI_DIFF_MAX_LINES}，超出截断并置 `truncated=true`（UI 需提示）。
  */
 import type { AiDiffLine } from '../../shared/types/ai'
-import { AI_DIFF_COMPUTE_MAX_LINES, AI_DIFF_MAX_LINES } from '../../shared/constants/ai'
+import { AI_DIFF_COMPUTE_MAX_LINES, AI_DIFF_MAX_LINES } from '../../shared/constants/ai/ai'
 
 /** LCS 动态规划最大单元格数（行数乘积；超出降级为粗略 diff） */
 const MAX_DIFF_CELLS = 2_000_000

@@ -120,6 +120,14 @@ export default {
         'baize-mirror-dark': {
             name: 'Baize Mirror Dark',
             description: 'Tech insight theme with lens glow on a deep night sky'
+        },
+        chengzhi: {
+            name: 'Chengzhi Light',
+            description: 'Low-contrast, hairline, three-layer Chengzhi light'
+        },
+        'chengzhi-dark': {
+            name: 'Chengzhi Dark',
+            description: 'Low-contrast, hairline, three-layer Chengzhi dark'
         }
     },
     monaco: {

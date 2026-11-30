@@ -2,7 +2,7 @@
  * 跨进程共享的并发控制纯函数（第 1 批公共接口归位：src/shared/utils/concurrency.ts）。
  *
  * 来源：
- * - `limitConcurrency`：`src/renderer/src/components/Markdown/hemy-editor-render.ts:159-190`
+ * - `limitConcurrency`：`src/renderer/src/components/Markdown/hemy/hemy-editor-render.ts:159-190`
  *   （mermaid / PlantUML 批量渲染使用，限制并发数 3，避免图表库内部全局状态竞争）；
  * - `createSemaphore`：`src/main/utils/file-utils/directory-tree.ts:476-518` 的目录扫描
  *   并发闸门（activeScanSlots / scanSlotWaiters / acquireScanSlot / releaseScanSlot：
@@ -12,7 +12,7 @@
 /**
  * 按并发上限批量执行任务，并保持结果顺序与任务数组下标一致。
  *
- * **逐字迁移**自 `src/renderer/src/components/Markdown/hemy-editor-render.ts:159-190`，
+ * **逐字迁移**自 `src/renderer/src/components/Markdown/hemy/hemy-editor-render.ts:159-190`，
  * 行为语义（迁移时不得改变，调用方迁移阶段需要依赖）：
  * - 按任务数组顺序依次启动任务，已启动未完成数达到 `concurrency` 时 `await Promise.race`
  *   等待任一完成后再启动下一个；

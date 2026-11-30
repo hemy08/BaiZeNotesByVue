@@ -3,10 +3,10 @@ import { defineConfig } from 'electron-vite'
 // import { copy } from 'vite-plugin-copy'
 // PF-03/CMP-28：vite-plugin-monaco-editor@1.1.0（2022 年发布，面向 vite 2.x）与 vite 8 / electron-vite 6
 // 不兼容（writeBundle 钩子与旧版 transformIndexHtml 返回结构已失效），弃用插件，改为手动 worker 注册：
-// 见 src/renderer/src/components/Markdown/monaco-worker-setup.ts（?worker 导入 + MonacoEnvironment.getWorker）。
+// 见 src/renderer/src/components/Markdown/editor/monaco-worker-setup.ts（?worker 导入 + MonacoEnvironment.getWorker）。
 import vue from '@vitejs/plugin-vue'
 // P2-4：构建期把渲染层 CSP 从「开发口径」改写为「生产口径」（移除 unsafe-eval 与 localhost 放行）
-import { applyProductionCsp } from './build/renderer-csp'
+import { applyProductionCsp } from './build/config/renderer-csp'
 
 export default defineConfig({
     main: {

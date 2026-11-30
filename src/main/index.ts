@@ -8,7 +8,7 @@ import { buildAppRendererUrl } from '../shared/protocol/app-protocol'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import * as utils from './utils/utils'
 import * as dialogs from './dialogs/dialogs'
-import { restoreLastOpenedFile } from './utils/file-state'
+import { restoreLastOpenedFile } from './utils/storage/file-state'
 import {
     getCurrentThemeStyles,
     getThemeStylesByType,
@@ -41,19 +41,19 @@ import { disposeAllTerminalSessions } from './terminal/pty-manager'
 // 2026-11-20（关闭确认应用内对话框）：原生 dialog.showMessageBox → 渲染层 BaseDialog。
 // 本入口只负责「何时请求确认 + 拿到结果后放行/中止」；保存动作与超时/兜底均在
 // utils/close-confirm 内完成（含渲染层不可用时的原生回退）。
-import { confirmUnsavedChangesClose } from './utils/close-confirm'
+import { confirmUnsavedChangesClose } from './utils/app/close-confirm'
 // PF-05：目录树 fs.watch 监听的退出清理（仅新增生命周期管理，不改变原有落盘/清理逻辑）
 import { CleanupDirectoryWatch } from './utils/file-utils/file-operations'
 import { RegisterShortKeys } from './config'
 import { logger } from './utils/logger'
 import { ipcListenerManager } from './ipc/ipc-listener-manager'
 // P2 IPC 注册收口：welcome-state 为纯状态门面，已从 ipc 层迁到 utils 层
-import { resetWelcomeState } from './utils/welcome-state'
-import { markMainViewEntered } from './utils/welcome-state'
+import { resetWelcomeState } from './utils/app/welcome-state'
+import { markMainViewEntered } from './utils/app/welcome-state'
 // P1/N-05：IPC 发送方授权校验（关闭落盘回执通道的发送方包装）
-import { withSenderCheck } from './utils/ipc-security'
-import { initUserDataDirectory, getIconPath } from './utils/app-paths'
-import { appState } from './utils/app-state'
+import { withSenderCheck } from './utils/ipc/ipc-security'
+import { initUserDataDirectory, getIconPath } from './utils/app/app-paths'
+import { appState } from './utils/app/app-state'
 // 结构优化第 2 批 2.4（M1）：主进程全局状态上下文（主窗口引用/退出标志/握手状态等）
 import { getAppContext } from './app-context'
 // 结构优化第 2 批 2.4（M2）：IPC 注册清单——whenReady 后的注册调用集中到 registry，
@@ -72,31 +72,31 @@ import {
     isPathAllowed,
     isSafeExternalUrl,
     openExternalSafely
-} from './utils/security'
+} from './utils/security/security'
 // AS-9：远程图表外发阻断（PlantUML 本地渲染不可用时的 plantuml.com 远程降级请求）
-import { registerRemoteResourceGuard } from './utils/remote-resource-guard'
+import { registerRemoteResourceGuard } from './utils/security/remote-resource-guard'
 // P2-1：Web 权限请求处理器（默认拒绝；仅主窗口本地受信页面按需放行）
-import { registerPermissionHandlers } from './utils/permission-handler'
+import { registerPermissionHandlers } from './utils/security/permission-handler'
 // 系统设置补充实现批次 A：
 // - 启动恢复上次文件/目录（autoOpenLastFile / autoOpenLastFolder）
-import { restoreLastOpenedAtStartup } from './utils/startup-restore'
+import { restoreLastOpenedAtStartup } from './utils/app/startup-restore'
 // - 记住窗口位置和大小（rememberWindowSize / windowBounds）
-import { attachWindowBoundsPersistence, resolveInitialWindowOptions } from './utils/window-bounds'
+import { attachWindowBoundsPersistence, resolveInitialWindowOptions } from './utils/app/window-bounds'
 // 系统设置补充实现批次 B：
 // - 关闭时最小化到系统托盘（minimizeToTray）
 //   （showMainWindow 复用为单实例锁 second-instance 的窗口恢复路径）
-import { disposeTray, ensureTrayCreated, notifyMinimizedToTray, showMainWindow } from './utils/tray'
+import { disposeTray, ensureTrayCreated, notifyMinimizedToTray, showMainWindow } from './utils/app/tray'
 // D2：文件关联 / second-instance 打开文件（单实例链路）
 import {
     getStartupAssociationFile,
     openAssociatedFile,
     resolveFileAssociationArg
-} from './utils/file-open-args'
+} from './utils/ipc/file-open-args'
 // - 跟随系统主题（useSystemTheme）：nativeTheme 监听 + 应用/广播
 import { startSystemThemeWatcher, stopSystemThemeWatcher } from './config/system-theme'
 // 系统设置补充实现批次 C：
 // - 自动备份（enableAutoBackup + backupInterval）：启动定时器（whenReady）+ 退出清理
-import { stopAutoBackupTimer, syncAutoBackupTimer } from './utils/auto-backup'
+import { stopAutoBackupTimer, syncAutoBackupTimer } from './utils/storage/auto-backup'
 // 结构优化 1.1（H1）：utils 侧配置读取提供者——由本入口注入 config 真实实现，
 // 使 src/main/utils/** 不再静态 import src/main/config/**（依赖倒置，方向单向 config → utils）
 import {
@@ -112,8 +112,8 @@ import {
     perfMeasure,
     setupPerfDiagnostics,
     withPerfQueryParam
-} from './utils/perf'
-import { PERF_MARK, PERF_QUERY_PARAM, PERF_SEGMENT_MEASURE } from '../shared/constants/perf'
+} from './utils/app/perf'
+import { PERF_MARK, PERF_QUERY_PARAM, PERF_SEGMENT_MEASURE } from '../shared/constants/app/perf'
 
 /* ============================================================================
  * 结构优化 1.1（H1）：utils 配置读取提供者注入

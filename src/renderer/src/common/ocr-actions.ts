@@ -7,7 +7,7 @@
  * - 识别经主进程两个 IPC 通道完成：`OCR.PREPARE_LANG`（首次使用下载语言包到本机，
  *   主进程经状态栏显示下载进度）→ `OCR.RECOGNIZE_IMAGE`（本地 tesseract.js wasm 识别，
  *   图片不上传）；
- * - 文本归一化与插入格式复用 `shared/constants/ocr.ts` 纯函数（normalizeOcrText /
+ * - 文本归一化与插入格式复用 `shared/constants/ai/ocr.ts` 纯函数（normalizeOcrText /
  *   buildOcrInsertMarkdown），插入当前笔记复用 A8 `insertMarkdownAtSelection`（动态 import，
  *   避免 Turndown/Monaco 进入首屏静态闭包）；
  * - 两个动作：识别并插入当前笔记（无活动编辑器时回退复制到剪贴板）/ 识别并复制到剪贴板；
@@ -26,7 +26,7 @@ import {
     isPngImageBytes,
     normalizeOcrText,
     type OcrLanguageId
-} from '../../../shared/constants/ocr'
+} from '../../../shared/constants/ai/ocr'
 import { IPC } from '../../../shared/ipc-channels'
 import type {
     OcrErrorCode,
@@ -40,7 +40,7 @@ import { logger } from './logger'
 import { getConfigStore } from './useConfigStore'
 
 /** A8 粘贴增强模块类型（仅类型引用；运行时按需动态加载，不进入首屏静态依赖图） */
-type PasteEnhanceModule = typeof import('../components/Markdown/editor-paste-enhance')
+type PasteEnhanceModule = typeof import('../components/Markdown/editor/editor-paste-enhance')
 
 /** A8 模块动态加载 Promise（同一会话只加载一次；失败后保持失败缓存，避免重复请求坏 chunk） */
 let pasteEnhancePromise: Promise<PasteEnhanceModule> | null = null
@@ -49,7 +49,7 @@ let pasteEnhancePromise: Promise<PasteEnhanceModule> | null = null
  * 按需加载 A8 插入实现（把 Monaco 编辑器模块从命令面板/菜单首屏静态依赖图中移出）。
  */
 async function loadPasteEnhance(): Promise<PasteEnhanceModule> {
-    pasteEnhancePromise ??= import('../components/Markdown/editor-paste-enhance')
+    pasteEnhancePromise ??= import('../components/Markdown/editor/editor-paste-enhance')
     return pasteEnhancePromise
 }
 

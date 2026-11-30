@@ -25,7 +25,7 @@ import * as path from 'path'
 import { app, BrowserWindow } from 'electron'
 import { IPC } from '../../shared/ipc-channels'
 // 公共接口归位第 2 批：单文件日志大小上限引用 shared 真源（数值逐字对齐 10MB）
-import { MAX_LOG_FILE_SIZE } from '../../shared/constants/limits'
+import { MAX_LOG_FILE_SIZE } from '../../shared/constants/files/limits'
 
 // 日志级别
 export enum LogLevel {

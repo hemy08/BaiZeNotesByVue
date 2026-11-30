@@ -54,14 +54,14 @@ export default defineConfig({
         // P1-3（首屏 i18n 拆包）：shared/i18n 改为按语言动态加载后，单测在模块顶层就要能
         // 同步读取中英两套词典（词典一致性用例构建 zh/en 键值映射、组件用例断言具体文案）。
         // 该 setup 用静态 import + 同步 register 预载双语——只影响测试进程，不进入构建产物；
-        // 渲染层的首屏单语言行为由 tests/unit/i18n-lazy.test.ts 与 budget 门禁守护。
+        // 渲染层的首屏单语言行为由 tests/unit/i18n/i18n-lazy.test.ts 与 budget 门禁守护。
         setupFiles: [resolve(__dirname, 'tests/unit/helpers/i18n-preload.ts')],
         // ET-18：用例级 mock 隔离。restoreMocks 在每个用例前恢复 vi.spyOn 的原始实现，
         // 避免同一文件内跨用例共享 spy 状态造成顺序依赖；全量 118 文件 / 1896 用例实测全绿。
         restoreMocks: true,
         // clearMocks 保持关闭（评估后按需关闭）：开启后会在每个用例前清空 mock.calls，
         // 破坏「模块级一次性 import 触发、后续用例断言调用记录」的测试。
-        // 例如 tests/unit/preload-index.test.ts 在 import 时调用 contextBridge.exposeInMainWorld，
+        // 例如 tests/unit/preload/preload-index.test.ts 在 import 时调用 contextBridge.exposeInMainWorld，
         // 用例只断言这次调用的参数；clearMocks 会把记录清掉导致 7 个用例全红。
         // 需要清调用记录的文件请继续使用局部 vi.clearAllMocks()/mockClear()（原有 17 个文件如此）。
         clearMocks: false,
@@ -85,7 +85,7 @@ export default defineConfig({
             //    编译产物为空模块，不存在可执行的语句/分支/函数；
             // 2) `src/shared/i18n/messages/**`：纯 i18n 词典数据（24 个常量表约 3,600 行），
             //    模块被 static import 时整体执行，纳入统计等于用「数据被执行」抬高百分比；
-            //    其质量由 tests/unit/i18n-dict.test.ts 的键集合对齐用例守护。
+            //    其质量由 tests/unit/i18n/i18n-dict.test.ts 的键集合对齐用例守护。
             // 注意：shared/types（跨进程契约类型）、shared/ipc-channels（通道唯一真源）
             // 与 shared/i18n/index.ts（回退/翻译逻辑）均保留在统计内。
             exclude: ['**/*.d.ts', 'src/shared/i18n/messages/**'],

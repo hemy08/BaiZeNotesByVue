@@ -6,7 +6,7 @@
  *   → 断言编辑器视口/光标行都位于状态栏上方（不再被 `.workspace-area` 裁剪）
  *
  * 说明：本用例锁定的是「布局几何」，jsdom/单测无法验证真实视口裁剪；
- * 源码级契约见 tests/unit/viewer-layout-contract.test.ts。
+ * 源码级契约见 tests/unit/contract/viewer-layout-contract.test.ts。
  */
 import { test, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'

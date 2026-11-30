@@ -6,11 +6,11 @@ import { t } from '../../common/i18n'
 import { getConfigStore } from '../../common/useConfigStore'
 import { logger } from '../../common/logger'
 import { FNV_OFFSET_BASIS, fnv1a32Mix } from '../../../../shared/utils/hash'
-import { requestOpenFile } from '../Markdown/request-open-file'
+import { requestOpenFile } from '../Markdown/wiki/request-open-file'
 import {
     MARKDOWN_EXTENSIONS,
     TREE_IMAGE_EXTENSIONS
-} from '../../../../shared/constants/file-extensions'
+} from '../../../../shared/constants/files/file-extensions'
 
 /**
  * 渲染层文件树节点（UI 类型）。
@@ -127,7 +127,7 @@ type MappingTable = {
 }
 
 /**
- * 文件图标映射使用的扩展名（键名真源：`shared/constants/file-extensions`）。
+ * 文件图标映射使用的扩展名（键名真源：`shared/constants/files/file-extensions`）。
  *
  * 迁移（渲染层公共接口归位）：图标映射结构（className/style/viewBox/path）仍保留在本文件，
  * 仅扩展名键名改为引用共享清单——`.md` 取 `MARKDOWN_EXTENSIONS` 首项，

@@ -6,7 +6,7 @@
  * - 主进程返回快照的运行时归一化（结构非法返回 null，组件不渲染脏数据）；
  * - 保存载荷模型列表构造（剔除仅快照字段 `apiKeyConfigured`，密钥状态由主进程唯一维护）。
  *
- * 契约真源：`src/shared/types/ai.ts`；白名单/类型守卫真源：`src/shared/constants/ai.ts`
+ * 契约真源：`src/shared/types/ai.ts`；白名单/类型守卫真源：`src/shared/constants/ai/ai.ts`
  * （GEN-03：渲染层不另写一份枚举判断）。
  */
 import type {
@@ -20,7 +20,7 @@ import {
     isAiKeyStorage,
     isAiLocalProviderId,
     isAiProviderKind
-} from '../../../../../../shared/constants/ai'
+} from '../../../../../../shared/constants/ai/ai'
 
 /** 模型表单草稿（新增与编辑共用；`apiKey` 仅远程模型可填，保存后清空不回显） */
 export interface AiModelFormDraft {

@@ -33,7 +33,7 @@ export interface WindowBounds {
  * - `workbench`：高密度工作台（默认，与视觉升级前观感一致）；
  * - `hybrid`：混合（正文/预览走纸感，外壳/工具区走工作台密度）。
  *
- * 取值白名单唯一真源：`src/shared/constants/ui-style.ts` 的 `UI_STYLE_VALUES`
+ * 取值白名单唯一真源：`src/shared/constants/ui/ui-style.ts` 的 `UI_STYLE_VALUES`
  * （主进程 config-schema 校验与渲染层下拉共用）。
  */
 export type UiStyle = 'paper' | 'glass' | 'workbench' | 'hybrid'
@@ -41,7 +41,7 @@ export type UiStyle = 'paper' | 'glass' | 'workbench' | 'hybrid'
 /**
  * 界面密度标识（独立于风格）：只改变行高/控件高/内边距等尺寸节奏。
  *
- * 取值白名单唯一真源：`src/shared/constants/ui-style.ts` 的 `UI_DENSITY_VALUES`。
+ * 取值白名单唯一真源：`src/shared/constants/ui/ui-style.ts` 的 `UI_DENSITY_VALUES`。
  */
 export type UiDensity = 'compact' | 'default' | 'spacious'
 
@@ -51,7 +51,7 @@ export type UiDensity = 'compact' | 'default' | 'spacious'
  * - `traditional`：传统笔记工作区（默认，行为与 1.5.6 一致）；
  * - `llm-wiki`：LLM Wiki 工作区（`raw/` 原始资料只读、`wiki/` 编译态知识可写）。
  *
- * 取值白名单唯一真源：`src/shared/constants/workspace-mode.ts` 的 `WORKSPACE_MODE_VALUES`。
+ * 取值白名单唯一真源：`src/shared/constants/app/workspace-mode.ts` 的 `WORKSPACE_MODE_VALUES`。
  */
 export type WorkspaceMode = 'traditional' | 'llm-wiki'
 
@@ -123,20 +123,20 @@ export interface SystemSetting {
     // 本地相对路径、绝对路径与 data:/blob: 图片不受影响。
     allowRemoteImages?: boolean
     // 可选能力开关（2026-11-21，用户选定）：全部 opt-in、默认关闭；
-    // 定义/默认值/i18n 键见 shared/constants/feature-flags.ts。
+    // 定义/默认值/i18n 键见 shared/constants/app/feature-flags.ts。
     featureTabs?: boolean // A1 多标签 / 会话恢复
     featureDocumentHistory?: boolean // A3 文档历史 / diff / 回滚
     featureMarkdownLint?: boolean // A4 Markdown lint / 格式化
     featureSpellcheck?: boolean // A6 拼写检查
     featureSmartInput?: boolean // A7 Markdown 智能输入
     featureOutlinePlus?: boolean // A10 大纲增强
-    // 1.5.2 E6：今日日记 / 快速收件箱（默认关闭；定义见 shared/constants/feature-flags.ts）
+    // 1.5.2 E6：今日日记 / 快速收件箱（默认关闭；定义见 shared/constants/app/feature-flags.ts）
     featureDailyNotes?: boolean
-    // 1.5.2 E1：剪贴板剪藏（默认关闭；定义见 shared/constants/feature-flags.ts）
+    // 1.5.2 E1：剪贴板剪藏（默认关闭；定义见 shared/constants/app/feature-flags.ts）
     featureClipCapture?: boolean
-    // 1.5.2 E2：PDF 标注与摘录（第 9 项，默认关闭；定义见 shared/constants/feature-flags.ts）
+    // 1.5.2 E2：PDF 标注与摘录（第 9 项，默认关闭；定义见 shared/constants/app/feature-flags.ts）
     featurePdfAnnotations?: boolean
-    // 1.5.2 E3：图片 OCR（第 10 项，默认关闭；定义见 shared/constants/feature-flags.ts）
+    // 1.5.2 E3：图片 OCR（第 10 项，默认关闭；定义见 shared/constants/app/feature-flags.ts）
     featureImageOcr?: boolean
     // 1.5.3：插入/编辑工具对话框使用非模态窗口（默认开启）
     featureNonModalDialogs?: boolean

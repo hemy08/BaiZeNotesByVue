@@ -10,7 +10,7 @@
         :visible="visible"
         :title="t('mainMsg.closeConfirm.title')"
         :aria-describedby="messageId"
-        width="480px"
+        width-size="form"
         reset-position-on-open
         :close-on-overlay="false"
         container-class="unsaved-close-dialog"

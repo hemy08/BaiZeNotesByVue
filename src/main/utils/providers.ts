@@ -22,7 +22,7 @@
  * 本文件是叶子模块：禁止 import `../config`、`../ipc` 或任何 utils 业务模块
  * （由 tests/architecture/dependency-boundaries.test.ts 守护）。
  */
-import { SYSTEM_SETTING_FALLBACK } from '../../shared/constants/system-defaults'
+import { SYSTEM_SETTING_FALLBACK } from '../../shared/constants/app/system-defaults'
 import type {
     MonacoThemeListItem,
     QuickLinkItem,

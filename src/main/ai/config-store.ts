@@ -52,7 +52,7 @@ import {
     isAiProviderKind,
     normalizeAiModelConfig,
     normalizeAiStoredConfig
-} from '../../shared/constants/ai'
+} from '../../shared/constants/ai/ai'
 import { logger } from '../utils/logger'
 import { AiProviderError, sanitizeErrorMessage } from './errors'
 

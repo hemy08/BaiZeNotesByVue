@@ -1,5 +1,5 @@
 /**
- * ⚠️ 本文件由 build/generate-preload-whitelist.js 自动生成，禁止手工编辑。
+ * ⚠️ 本文件由 build/generate/generate-preload-whitelist.js 自动生成，禁止手工编辑。
  *
  * 真源：
  * - 主窗口 send/invoke：src/shared/types/ipc.ts 的 IpcRequests 键集合；
@@ -7,8 +7,8 @@
  * - window.api.* 直连通道：同文件 IpcPreloadApiRequests 键集合（不经窗口白名单）；
  * - 对话框 preload：src/main/dialogs 内 `ipcRenderer.send/on('${IPC.X.Y}')` 实际调用。
  *
- * 生成命令：node build/generate-preload-whitelist.js
- * 一致性守护：tests/unit/preload-whitelist.test.ts（--check 模式，产物漂移即失败）。
+ * 生成命令：node build/generate/generate-preload-whitelist.js
+ * 一致性守护：tests/unit/preload/preload-whitelist.test.ts（--check 模式，产物漂移即失败）。
  */
 import { IPC } from '../shared/ipc-channels'
 import type { IpcEventChannel, IpcPreloadApiRequests, IpcSendChannel } from '../shared/types/ipc'
@@ -196,7 +196,7 @@ export const DIALOG_RECEIVE_CHANNELS = [] as const satisfies readonly AllIpcChan
  *
  * 契约新增通道但未重新执行生成器时，下面的 Exclude<契约通道, 已生成通道> 不为 never，
  * 断言类型解析为 never，= true 赋值会让 tsc 直接编译失败。
- * 运行期兜底：tests/unit/preload-whitelist.test.ts 的「生成产物 ↔ 契约」双向核对。
+ * 运行期兜底：tests/unit/preload/preload-whitelist.test.ts 的「生成产物 ↔ 契约」双向核对。
  * ========================================================================== */
 
 type AssertRendererSendExhaustive =

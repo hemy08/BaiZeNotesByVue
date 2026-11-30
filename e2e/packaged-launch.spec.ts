@@ -13,7 +13,7 @@
  *   （保证启动显示欢迎页的确定性场景）→ finally 恢复；测试期间新建的 `.baizenotes`
  *   顶层条目与 win-unpacked/log 日志文件一并清理。
  *
- * 运行的构建前提：`npm run build:unpack`（或 `node build/prepare-build-dirs.js` +
+ * 运行的构建前提：`npm run build:unpack`（或 `node build/generate/prepare-build-dirs.js` +
  * `npx electron-builder --dir`），缺产物时整文件跳过。
  */
 import { test, expect } from '@playwright/test'

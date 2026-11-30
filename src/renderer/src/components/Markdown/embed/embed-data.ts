@@ -22,8 +22,8 @@
  *   清单上限由主进程扫描决定，本模块不再额外截断；
  * - 路径比较统一 `/` 分隔；Windows 盘符大小写不敏感。
  */
-import { LLM_WIKI_RAW_DIR_NAME } from '../../../../../shared/constants/workspace-mode'
-import { TREE_IMAGE_EXTENSIONS } from '../../../../../shared/constants/file-extensions'
+import { LLM_WIKI_RAW_DIR_NAME } from '../../../../../shared/constants/app/workspace-mode'
+import { TREE_IMAGE_EXTENSIONS } from '../../../../../shared/constants/files/file-extensions'
 import type { FileItem } from '../../../../../shared/types'
 
 /** 可在对话框内直接只读预览正文的文本扩展名（经既有 `FILE.READ_HTML` 文本通道读取） */

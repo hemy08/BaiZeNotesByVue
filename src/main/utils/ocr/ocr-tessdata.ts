@@ -13,7 +13,7 @@
  * 由 tesseract.js 内部用 node:zlib 解压，不产生第二份未压缩缓存文件。
  *
  * ## 安全与健壮性（硬性约束）
- * - 下载地址只来自 `shared/constants/ocr.ts` 的固定 https 官方源白名单，渲染层不可覆盖；
+ * - 下载地址只来自 `shared/constants/ai/ocr.ts` 的固定 https 官方源白名单，渲染层不可覆盖；
  *   按「jsdelivr @tesseract.js-data（主，LSTM-only 2.8 MiB）→ projectnaptha tessdata（备，
  *   全量 10.4 MiB）」顺序尝试，单源失败自动回退，全部失败才报错；
  * - 只接受 https（含重定向后的最终 URL），拒绝 http/自定义协议/带凭据地址；
@@ -36,8 +36,8 @@ import {
     buildOcrTessdataUrl,
     isValidOcrTessdataBytes,
     type OcrLanguageId
-} from '../../../shared/constants/ocr'
-import { getUserDataPath } from '../app-paths'
+} from '../../../shared/constants/ai/ocr'
+import { getUserDataPath } from '../app/app-paths'
 import { logger } from '../logger'
 
 /** 用户数据目录下 OCR 缓存目录（`<userData>/ocr/tessdata`） */

@@ -37,7 +37,7 @@ vi.mock('electron', () => ({
 }))
 
 // 轮转阈值降到 100 字节，便于在少量日志后触发轮转
-vi.mock('../../../src/shared/constants/limits', () => ({
+vi.mock('../../../src/shared/constants/files/limits', () => ({
     MAX_LOG_FILE_SIZE: 100
 }))
 

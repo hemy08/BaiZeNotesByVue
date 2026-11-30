@@ -7,10 +7,10 @@ import {
     DEFAULT_GITHUB,
     DEFAULT_GOOGLE,
     DEFAULT_STACKOVERFLOW
-} from '../../../shared/constants/urls'
-// 第 2 批契约重构：主题明暗归属统一引用 shared/constants/theme（唯一真源），
+} from '../../../shared/constants/app/urls'
+// 第 2 批契约重构：主题明暗归属统一引用 shared/constants/ui/theme（唯一真源），
 // 不再按主题 id 是否含 'dark' / '深' 猜明暗（与标题栏 logo、主题设置对话框分组共用同一清单）。
-import { isDarkThemeType } from '../../../shared/constants/theme'
+import { isDarkThemeType } from '../../../shared/constants/ui/theme'
 // 第 2 批契约重构：配置读取/写入形状以 shared/types/config.ts 为唯一真源——
 // window.api.config.read 的类型重载据此按配置名字面量推断主进程实际返回形状，
 // 本模块无需再手写泛型断言（下方 loadAllConfigs 的注释记录了两处历史形状漂移）。
@@ -116,6 +116,7 @@ export interface DialogState {
     editorSettings: { visible: boolean }
     systemSettings: { visible: boolean }
     mermaidEdit: { visible: boolean }
+    plantumlEdit: { visible: boolean }
     // 第 4 批 P3：删除主进程从不发送、零消费方的 data 死字段（保留 visible 开关）。
     admonition: { visible: boolean }
     mathText: { visible: boolean }
@@ -150,6 +151,7 @@ const defaultDialogState: DialogState = {
     editorSettings: { visible: false },
     systemSettings: { visible: false },
     mermaidEdit: { visible: false },
+    plantumlEdit: { visible: false },
     admonition: { visible: false },
     mathText: { visible: false },
     insertImage: { visible: false },
@@ -180,7 +182,7 @@ const isLoading = ref(false)
  * P2 功能错误处理修复：消息对话框的「重试」动作（非 DialogState 字段）。
  *
  * 说明：DialogState 的 messageDialog 只允许 title/type/message 三个 data 字段
- * （tests/unit/dialog-contract.test.ts 静态护栏锁定），因此可重试动作单独以模块级
+ * （tests/unit/contract/dialog-contract.test.ts 静态护栏锁定），因此可重试动作单独以模块级
  * ref 保存，不进 DialogState；MessageDialog 通过 #footer-extra 插槽渲染重试按钮
  * （BaiZeNotes.vue 接线）。新消息 / 关闭消息框时清空，避免旧重试挂到新消息上。
  */
@@ -515,7 +517,7 @@ export const useConfigStore = () => ({
     currentTheme: computed(() => themeConfig.value.currentTheme),
     /**
      * 是否为深色系主题。
-     * 第 2 批契约重构：判定口径统一为 shared/constants/theme 的 DARK_THEME_TYPES
+     * 第 2 批契约重构：判定口径统一为 shared/constants/ui/theme 的 DARK_THEME_TYPES
      * （与主题设置对话框分组、标题栏 logo 明暗切换同一清单）；未知主题值按非深色处理。
      */
     isDarkTheme: computed(() => isDarkThemeType(themeConfig.value.currentTheme)),

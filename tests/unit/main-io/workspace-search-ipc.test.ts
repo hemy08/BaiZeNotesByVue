@@ -18,7 +18,7 @@ const serviceMocks = vi.hoisted(() => ({
     replaceWorkspace: vi.fn()
 }))
 
-vi.mock('../../../src/main/utils/workspace-search', () => ({
+vi.mock('../../../src/main/utils/llm-wiki/workspace-search', () => ({
     searchWorkspace: serviceMocks.searchWorkspace,
     replaceWorkspace: serviceMocks.replaceWorkspace
 }))
@@ -52,12 +52,12 @@ vi.mock('../../../src/main/ipc/ipc-listener-manager', () => ({
 }))
 
 import { IPC } from '../../../src/shared/ipc-channels'
-import { registerWorkspaceSearchIpc } from '../../../src/main/ipc/workspace-search-ipc'
+import { registerWorkspaceSearchIpc } from '../../../src/main/ipc/workspace/workspace-search-ipc'
 import {
     isUntrustedSenderResult,
     resetTrustedSenderRegistry,
     setTrustedMainWindow
-} from '../../../src/main/utils/ipc-security'
+} from '../../../src/main/utils/ipc/ipc-security'
 
 const mainWindow = {
     webContents: { id: 42, send: vi.fn(), isDestroyed: () => false },

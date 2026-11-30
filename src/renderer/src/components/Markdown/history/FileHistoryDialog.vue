@@ -98,37 +98,21 @@
                     <div v-else-if="!diff.stats.changed" class="diff-placeholder">
                         {{ tOr(UI.noDiff, '该版本与当前编辑内容一致') }}
                     </div>
-                    <div
+                    <UiDiffView
                         v-else
-                        class="diff-view"
-                        role="table"
-                        :aria-label="tOr(UI.diffTitle, '行级差异')"
-                    >
-                        <div
-                            v-for="(row, rowIndex) in diff.rows"
-                            :key="rowIndex"
-                            class="diff-row"
-                            :class="row.kind === 'line' ? `diff-row--${row.type}` : 'diff-row--gap'"
-                        >
-                            <template v-if="row.kind === 'line'">
-                                <span class="diff-lineno">{{ row.oldLine ?? '' }}</span>
-                                <span class="diff-lineno">{{ row.newLine ?? '' }}</span>
-                                <span class="diff-mark" aria-hidden="true">{{
-                                    diffMark(row.type)
-                                }}</span>
-                                <span class="diff-text">{{ row.text }}</span>
-                            </template>
-                            <template v-else>
-                                <span class="diff-gap">
-                                    {{
-                                        tOr(UI.gapLines, '… 省略 {count} 行', {
-                                            count: row.hiddenLines
-                                        })
-                                    }}
-                                </span>
-                            </template>
-                        </div>
-                    </div>
+                        :lines="uiDiffRows"
+                        :show-line-numbers="true"
+                        :hide-summary="true"
+                        line-class="diff-row"
+                        line-no-class="diff-lineno"
+                        mark-class="diff-mark"
+                        text-class="diff-text"
+                        gap-class="diff-row--gap"
+                        gap-text-class="diff-gap"
+                        type-prefix="is-"
+                        :type-class="diffRowClass"
+                        :format-gap="formatGap"
+                    />
 
                     <div class="detail-actions">
                         <button
@@ -223,6 +207,7 @@
 import { computed, ref, watch } from 'vue'
 import { t } from '../../../common/i18n'
 import { formatFileSize } from '../../../../../shared/utils/format'
+import UiDiffView from '../../common/ui/display/UiDiffView.vue'
 import { useFeatureFlags } from '../../../composables/useFeatureFlags'
 import {
     clearActiveFileHistory,
@@ -232,7 +217,7 @@ import {
     restoreHistoryVersion
 } from '../../../composables/useDocumentHistory'
 import { DOCUMENT_HISTORY_MAX_TOTAL_BYTES, type DocumentHistoryVersion } from './history-storage'
-import { computeHistoryDiff, type HistoryDiffLineRow, type HistoryDiffResult } from './history-diff'
+import { computeHistoryDiff, type HistoryDiffResult } from './history-diff'
 import BaseDialog from '../../dialogs/BaseDialog.vue'
 import type { DialogWidthSize } from '../../dialogs/dialog-metrics'
 
@@ -300,7 +285,34 @@ const selectedVersion = computed<DocumentHistoryVersion | null>(() => {
     return matched ?? state.versions[0]
 })
 
-/** 选中版本与当前编辑器内容的行级 diff */
+/** 选中版本与当前编辑器内容的行级 diff（适配 UiDiffView：无行号一侧由 null 归一为缺省属性） */
+const uiDiffRows = computed(() =>
+    (diff.value?.rows ?? []).map((row) =>
+        row.kind === 'line'
+            ? {
+                  kind: 'line' as const,
+                  type: row.type === 'remove' ? ('del' as const) : row.type,
+                  text: row.text,
+                  oldLine: row.oldLine ?? undefined,
+                  newLine: row.newLine ?? undefined
+              }
+            : {
+                  kind: 'gap' as const,
+                  type: 'context' as const,
+                  text: '',
+                  hiddenLines: row.hiddenLines
+              }
+    )
+)
+
+function diffRowClass(type: string): string {
+    return `diff-row--${type === 'del' ? 'remove' : type}`
+}
+
+function formatGap(line: { hiddenLines?: number }): string {
+    return tOr(UI.gapLines, '… 省略 {count} 行', { count: line.hiddenLines ?? 0 })
+}
+
 const diff = computed<HistoryDiffResult | null>(() => {
     const version = selectedVersion.value
     if (version === null) {
@@ -358,16 +370,6 @@ function formatTimestamp(savedAt: number): string {
 }
 
 /** diff 行前缀符号（+ 新增 / - 删除 / 空行无符号） */
-function diffMark(type: HistoryDiffLineRow['type']): string {
-    if (type === 'add') {
-        return '+'
-    }
-    if (type === 'remove') {
-        return '-'
-    }
-    return ''
-}
-
 /** 选中历史版本 */
 function selectVersion(versionId: string): void {
     selectedId.value = versionId

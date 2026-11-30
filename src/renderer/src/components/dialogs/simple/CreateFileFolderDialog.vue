@@ -2,7 +2,7 @@
     <BaseDialog
         :visible="visible"
         :title="title || t('dialogRenderer.createFileFolder.defaultTitle')"
-        width="500px"
+        width-size="form"
         reset-position-on-open
         @close="handleCancel"
     >

@@ -9,7 +9,7 @@
         :title="t('dialogRenderer.mdSheet.title')"
         title-bar-variant="regular"
         close-button-variant="rounded"
-        width="530px"
+        width-size="form"
         :title-text-style="titleTextStyle"
         @close="handleCancel"
     >
@@ -132,6 +132,7 @@ function handleCancel() {
 function handleInsert() {
     const markdown = generateMarkdown()
     emit('insert', markdown)
+    emit('close')
 }
 </script>
 

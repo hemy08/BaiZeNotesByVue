@@ -17,7 +17,7 @@
  * - AS-7 / P3-2 可执行文件扩展名与敏感目录判定；
  * - file-utils / crypto 门面 re-export（保持既有公开 API 不变）。
  */
-import { globalInitialize } from './global'
+import { globalInitialize } from './app/global'
 import * as FileUtils from './file-utils/index'
 import {
     CreateHash,

@@ -174,10 +174,10 @@ import { t } from '../../../common/i18n'
 import {
     AI_EDIT_INPUT_MAX_CHARS,
     getAiEditActionById
-} from '../../../../../shared/constants/ai-edit-actions'
+} from '../../../../../shared/constants/ai/ai-edit-actions'
 import { openAiAssistantDialogState } from '../../dialogs/complex/ai-assistant-dialog-state'
 import BaseDialog from '../../dialogs/BaseDialog.vue'
-import AiToolDiffView from '../AiToolDiffView.vue'
+import AiToolDiffView from '../ai/AiToolDiffView.vue'
 import {
     aiEditDialogState,
     closeAiEditDialogState,

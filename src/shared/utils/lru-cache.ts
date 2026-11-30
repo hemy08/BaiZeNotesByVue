@@ -4,10 +4,10 @@
  * 背景：项目内原有 4 份「Map 实现的手写 LRU」，逻辑同构（命中 delete+set 提升、
  * 写入前判断 size >= 上限并淘汰 keys().next() 最旧条目），仅容量上限不同：
  * - `src/main/renders/plantuml-local.ts:71,88,176-200`（PlantUML SVG 缓存，上限 50）；
- * - `src/renderer/src/components/Markdown/hemy-editor-render.ts:70-71,118-144`
+ * - `src/renderer/src/components/Markdown/hemy/hemy-editor-render.ts:70-71,118-144`
  *   （mermaid SVG 缓存，上限 50）；
  * - `hemy-editor-render.ts:237,267-289`（PlantUML HTML 缓存，上限 50）；
- * - `src/renderer/src/components/Markdown/preview-local-render.ts:50-77`
+ * - `src/renderer/src/components/Markdown/preview/preview-local-render.ts:50-77`
  *   （KaTeX 渲染结果缓存，上限 200）。
  *
  * 与原实现的差异（以本类为准，原因如下）：

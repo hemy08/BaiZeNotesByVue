@@ -30,7 +30,7 @@ import type {
     LlmWikiScanResult,
     LlmWikiWorkspaceStatus
 } from '../../../shared/types/ipc'
-import { readLlmAiModelCatalog } from '../components/llm-wiki/llm-ai-config'
+import { readLlmAiModelCatalog } from '../components/llm-wiki/ai/llm-ai-config'
 import { t } from './i18n'
 import { logger } from './logger'
 

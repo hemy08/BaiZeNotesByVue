@@ -21,7 +21,7 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.editorSetting.labelEnableAutoSave')
                 }}</label>
-                <input v-model="autoSave" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="autoSave" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <label class="setting-label">{{
@@ -45,19 +45,19 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.editorSetting.labelEnableFolding')
                 }}</label>
-                <input v-model="enableFolding" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="enableFolding" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <label class="setting-label">{{
                     t('dialogRenderer.editorSetting.labelShowLineNumbers')
                 }}</label>
-                <input v-model="showLineNumbers" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="showLineNumbers" native class="setting-checkbox" />
             </div>
             <div class="setting-row">
                 <label class="setting-label">{{
                     t('dialogRenderer.editorSetting.labelEnableAutoComplete')
                 }}</label>
-                <input v-model="enableAutoComplete" type="checkbox" class="setting-checkbox" />
+                <UiSwitch v-model="enableAutoComplete" native class="setting-checkbox" />
             </div>
         </div>
     </div>
@@ -71,6 +71,7 @@
  * 不在本组件内保存/加载/校验（统一由壳层 useEditorSettingForm 承担）。
  */
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import type { EditorDialogSettings } from './model'
 import { usePanelFields } from './panel-model'
 

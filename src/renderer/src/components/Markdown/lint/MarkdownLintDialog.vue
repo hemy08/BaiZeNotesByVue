@@ -12,7 +12,7 @@
         tool-window
         :visible="state.visible"
         :title="tOr(UI.title, 'Markdown 检查')"
-        width="920px"
+        width-size="complex"
         reset-position-on-open
         @close="handleClose"
     >

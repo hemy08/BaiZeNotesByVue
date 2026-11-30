@@ -9,8 +9,8 @@
  *
  * ## 数值唯一真源
  * 风格与密度数值的真源是同源的 TS 常量：
- * - `src/shared/constants/ui-style.ts` 的 UI_STYLE_TOKENS / UI_DENSITY_TOKENS / UI_MOTION_TOKENS；
- * 本文件的变量块必须与之一致（由 `tests/unit/ui-style-tokens.test.ts` 静态逐项校验）。
+ * - `src/shared/constants/ui/ui-style.ts` 的 UI_STYLE_TOKENS / UI_DENSITY_TOKENS / UI_MOTION_TOKENS；
+ * 本文件的变量块必须与之一致（由 `tests/unit/theme/ui-style-tokens.test.ts` 静态逐项校验）。
  *
  * ## 默认观感零变化（硬约束）
  * - `:root` = 默认 `workbench` 材质 + `default` 密度 = 视觉升级前现状；
@@ -59,6 +59,30 @@
     --ui-titlebar-height: 40px;
     --ui-font-size: 13px;
 
+    /* ---------- 2.0 布局尺寸（P0；TS 真源 UI_LAYOUT_TOKENS / UI_LAYOUT_DENSITY_TOKENS） ---------- */
+    --ui-titlebar-shell-height: 32px;
+    --ui-statusbar-height: 24px;
+    --ui-tab-height: 36px;
+    --ui-rail-width: 40px;
+    --ui-toolbar-height: 40px;
+    --ui-panel-header-height: 32px;
+    --ui-resource-width: 300px;
+    --ui-side-panel-width: 360px;
+    --ui-dialog-head-height: 44px;
+    --ui-dialog-foot-height: 56px;
+    --ui-icon-size-sm: 14px;
+    --ui-icon-size-md: 16px;
+    --ui-icon-size-lg: 18px;
+
+    /* ---------- 2.0 字号阶梯（不随密度变化） ---------- */
+    --ui-font-size-2xs: 10.5px;
+    --ui-font-size-xs: 11px;
+    --ui-font-size-sm: 12px;
+    --ui-font-size-md: 13px;
+    --ui-font-size-lg: 14px;
+    --ui-font-size-xl: 20px;
+    --ui-font-size-code: 12px;
+
     /* ---------- 边框：1px hairline + 焦点环 ---------- */
     --ui-hairline-width: 1px;
     --ui-focus-shadow: 0 0 0 3px var(--ui-focus-ring, rgba(118, 75, 162, 0.3));
@@ -87,7 +111,7 @@
 
     /* ---------- 应用层相对阶梯（1.5.6 P2-E：z-index 相对阶梯化） ----------
        语义 rank（--ui-z-dialog: 50 / --ui-z-palette: 60）是 0~80 的相对阶梯；应用层高层浮层
-       在 0~80 之上占 100~120 一段，唯一真源是 TS 常量（src/shared/constants/ui-style.ts）：
+       在 0~80 之上占 100~120 一段，唯一真源是 TS 常量（src/shared/constants/ui/ui-style.ts）：
        - UI_Z_INDEX_APP_COMPAT：对话框 110 / 命令面板 120（旧 9999 / 10000，层序关系保持）；
        - UI_Z_INDEX_APP_BASE：写作模式 100 / 欢迎页 110 / 窗口缩放热区 120
          （旧 3000 / 9999 / 10000，层序关系保持）。WelcomeScreen / BaiZeNotes /
@@ -259,6 +283,10 @@
     --ui-pad: 8px;
     --ui-titlebar-height: 36px;
     --ui-font-size: 12px;
+    --ui-titlebar-shell-height: 30px;
+    --ui-statusbar-height: 24px;
+    --ui-tab-height: 34px;
+    --ui-rail-width: 40px;
 }
 
 [data-density='default'] {
@@ -267,6 +295,10 @@
     --ui-pad: 12px;
     --ui-titlebar-height: 40px;
     --ui-font-size: 13px;
+    --ui-titlebar-shell-height: 32px;
+    --ui-statusbar-height: 24px;
+    --ui-tab-height: 36px;
+    --ui-rail-width: 40px;
 }
 
 [data-density='spacious'] {
@@ -275,6 +307,10 @@
     --ui-pad: 16px;
     --ui-titlebar-height: 44px;
     --ui-font-size: 13px;
+    --ui-titlebar-shell-height: 36px;
+    --ui-statusbar-height: 28px;
+    --ui-tab-height: 38px;
+    --ui-rail-width: 48px;
 }
 
 /* ============================================================================

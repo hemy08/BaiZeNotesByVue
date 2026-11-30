@@ -8,7 +8,7 @@
 // 第 4 批 4.5（M6）「CSS 单次注入」唯一入口：
 // - 4 个曾被 index.html <link> 与下方 import 双重加载的 CSS（atom-one-light /
 //   normalize / admonition / gridcards）现只在此处引入一次（index.html 的 4 条 link 已删除）；
-// - 引入顺序与收敛前 main.ts 完全一致（级联顺序不变），tests/unit/theme-contract.test.ts
+// - 引入顺序与收敛前 main.ts 完全一致（级联顺序不变），tests/unit/contract/theme-contract.test.ts
 //   的「CSS 单次注入」静态护栏锁定该契约。
 //
 // P1-8 后续（KaTeX CSS 按需，2026-11-20）：`katex/dist/katex.css` 不再在本入口静态引入
@@ -24,11 +24,11 @@ import './styles/ui-style.css'
 // 视觉升级 1.5.6（REQ-16 收口）：内容/查看器层补充令牌（玻璃高光边基色 + 历史查看器/
 // 布局消费点缺失令牌的等值补定义）。只声明 :root 变量，必须排在 ui-style.css 之后
 // （其 --ui-highlight-border-color 依赖 ui-style.css 的 --ui-highlight-border-alpha）。
-// 唯一引入点与顺序由 tests/unit/visual-t15b-cleanup.test.ts 静态锁定。
+// 唯一引入点与顺序由 tests/unit/visual/visual-t15b-cleanup.test.ts 静态锁定。
 import './styles/content-tokens.css'
 // 对话框底部按钮统一样式层（唯一视觉真源）：必须在 theme.css 之后引入，
 // 用 `.dialog-container .dialog-btn`（0,2,0）覆盖主题全局 `button` 的基础声明；
-// 详见 assets/dialog-buttons.css 顶部说明与 tests/unit/vue/dialog-buttons-style.test.ts。
+// 详见 assets/dialog-buttons.css 顶部说明与 tests/unit/vue/dialog/dialog-buttons-style.test.ts。
 import './assets/dialog-buttons.css'
 import '@renderer/styles/preview_font/atom-one-light.css'
 import '@renderer/styles/sheet_dialog/normalize.css'

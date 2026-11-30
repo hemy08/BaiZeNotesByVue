@@ -20,7 +20,7 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({ app: { getPath: () => hoisted.userDataPath } }))
 
-vi.mock('../../../src/main/utils/app-paths', () => ({
+vi.mock('../../../src/main/utils/app/app-paths', () => ({
     CONFIG_DIR_NAME: 'config',
     getUserDataPath: () => hoisted.userDataPath
 }))

@@ -15,7 +15,7 @@
         :title="t('dialogRenderer.helpContactUs.title')"
         title-bar-variant="large"
         close-button-variant="rounded"
-        width="600px"
+        width-size="medium"
         :draggable="false"
         footer-align="center"
         :title-bar-style="titleBarStyle"

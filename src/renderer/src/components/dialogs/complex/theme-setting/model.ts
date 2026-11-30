@@ -20,7 +20,7 @@ import type {
 // 1.5.7 设置菜单分类重组（方案 B）：外观页签从「系统设置」迁入本对话框后，
 // 界面风格/密度/透明/系统字体字段仍写入 main 的 system 配置（同一持久化真源），
 // 默认值统一引用 shared 兜底常量（禁止在渲染层另写一份默认值）。
-import { SYSTEM_SETTING_FALLBACK } from '../../../../../../shared/constants/system-defaults'
+import { SYSTEM_SETTING_FALLBACK } from '../../../../../../shared/constants/app/system-defaults'
 import type { UiDensity, UiStyle } from '../../../../../../shared/types/system'
 import { t } from '../../../../common/i18n'
 
@@ -48,7 +48,7 @@ export type ThemeSettingPanelId = (typeof THEME_SETTING_SIDEBAR_ITEMS)[number]['
  * （1.5.7 设置菜单分类重组：从系统设置外观页签迁移而来，仍写入 system 配置）。
  *
  * 字段真源：shared/types/system.ts 的 SystemSetting；默认值真源：
- * shared/constants/system-defaults.ts 的 SYSTEM_SETTING_FALLBACK。
+ * shared/constants/app/system-defaults.ts 的 SYSTEM_SETTING_FALLBACK。
  * 只提交这 6 个字段给 `config:write('system')`（主进程 saveSystemSetting 为浅合并，
  * 不会覆盖其它系统设置）。
  */

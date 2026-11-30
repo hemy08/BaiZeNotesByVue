@@ -4,7 +4,7 @@
  *
  * 校验口径（IPC 入口统一守卫，避免把非法/超长载荷传进 Provider 或写盘链路）：
  * - 结构：必须是纯对象（排除 null / 数组）；
- * - 枚举：role / provider / localProvider 白名单（shared/constants/ai.ts 单一真源）；
+ * - 枚举：role / provider / localProvider 白名单（shared/constants/ai/ai.ts 单一真源）；
  * - 长度：消息条数/总字符数、上下文、模型数量/名称/id、模型名、baseUrl、API Key、写盘内容分别限长；
  * - 字符：单行字段（模型/baseUrl/路径/模型 id）用 `hasControlChars` 拒绝控制字符；
  * - 密钥：只做「非空 + 长度上限 + 无换行/控制字符」校验，**不在任何日志中输出**。
@@ -29,7 +29,7 @@ import {
     AI_STATUS_COMMAND_MAX_CHARS,
     isAiLocalProviderId,
     isAiProviderKind
-} from '../../shared/constants/ai'
+} from '../../shared/constants/ai/ai'
 import type {
     AiApplyIngestRequest,
     AiChatContext,

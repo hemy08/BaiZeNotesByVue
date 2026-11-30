@@ -10,19 +10,17 @@
         <!-- 头部：标题 + 纯图标工具条（与 AI 面板头部同风格；按钮全部走 i18n 的无障碍名） -->
         <header class="terminal-panel-header">
             <h2 class="terminal-panel-title">{{ t('editorUi.terminalPanel.title') }}</h2>
-            <button
-                type="button"
+            <UiIconButton
                 class="terminal-panel-icon-btn terminal-panel-restart"
-                :title="t('editorUi.terminalPanel.restart')"
-                :aria-label="t('editorUi.terminalPanel.restart')"
+                :label="t('editorUi.terminalPanel.restart')"
                 :disabled="status === 'creating'"
-                @click.stop="handleRestart"
+                @click="handleRestart"
             >
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
@@ -30,20 +28,18 @@
                     <path d="M20 11a8 8 0 1 0-2.34 5.66" />
                     <path d="M20 4v7h-7" />
                 </svg>
-            </button>
-            <button
-                type="button"
+            </UiIconButton>
+            <UiIconButton
                 class="terminal-panel-icon-btn terminal-panel-clear"
-                :title="t('editorUi.terminalPanel.clear')"
-                :aria-label="t('editorUi.terminalPanel.clear')"
+                :label="t('editorUi.terminalPanel.clear')"
                 :disabled="status === 'creating'"
-                @click.stop="handleClear"
+                @click="handleClear"
             >
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
@@ -53,20 +49,18 @@
                     <path d="M6 7l1 13h10l1-13" />
                     <path d="M10 11v5M14 11v5" />
                 </svg>
-            </button>
-            <button
-                type="button"
+            </UiIconButton>
+            <UiIconButton
                 class="terminal-panel-icon-btn terminal-panel-copy"
-                :title="t('editorUi.terminalPanel.copy')"
-                :aria-label="t('editorUi.terminalPanel.copy')"
+                :label="t('editorUi.terminalPanel.copy')"
                 :disabled="status === 'creating'"
-                @click.stop="handleCopy"
+                @click="handleCopy"
             >
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
@@ -74,20 +68,18 @@
                     <rect x="9" y="9" width="11" height="11" rx="2" />
                     <path d="M15 5H6a1 1 0 0 0-1 1v9" />
                 </svg>
-            </button>
-            <button
-                type="button"
+            </UiIconButton>
+            <UiIconButton
                 class="terminal-panel-icon-btn terminal-panel-paste"
-                :title="t('editorUi.terminalPanel.paste')"
-                :aria-label="t('editorUi.terminalPanel.paste')"
+                :label="t('editorUi.terminalPanel.paste')"
                 :disabled="status !== 'ready'"
-                @click.stop="handlePaste"
+                @click="handlePaste"
             >
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
@@ -97,26 +89,24 @@
                         d="M8 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2"
                     />
                 </svg>
-            </button>
-            <button
-                type="button"
+            </UiIconButton>
+            <UiIconButton
                 class="terminal-panel-icon-btn terminal-panel-collapse"
-                :title="t('editorUi.terminalPanel.collapse')"
-                :aria-label="t('editorUi.terminalPanel.collapse')"
-                @click.stop="emit('toggle-collapse')"
+                :label="t('editorUi.terminalPanel.collapse')"
+                @click="emit('toggle-collapse')"
             >
                 <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.5"
+                    stroke-width="1.6"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
                 >
                     <path d="M9 6l6 6-6 6" />
                 </svg>
-            </button>
+            </UiIconButton>
         </header>
 
         <!-- 状态行：运行目录 + shell 名（来自 TERMINAL.CREATE 返回；主进程未返回前显示占位） -->
@@ -201,6 +191,7 @@ import type { IDisposable, ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { t } from '@renderer/common/i18n'
+import UiIconButton from '@renderer/components/common/ui/action/UiIconButton.vue'
 import { logger } from '@renderer/common/logger'
 import { copyTextToClipboard } from '@renderer/common/clipboard'
 import { useTheme } from '@renderer/composables/useTheme'
@@ -897,7 +888,7 @@ onBeforeUnmount(() => {
     flex: 0 0 auto;
     gap: 6px;
     align-items: center;
-    padding: 8px var(--ui-pad, 12px);
+    padding: 6px var(--ui-pad, 12px);
     border-bottom: var(--ui-hairline-width, 1px) solid var(--ui-border, var(--theme-border-color));
 }
 
@@ -917,8 +908,8 @@ onBeforeUnmount(() => {
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     font-family: inherit;
     line-height: 1;

@@ -7,8 +7,8 @@ asar: true
 compression: maximum
 # P3-4（2026-11-20 安全剩余项 · Fuses 余项评估）：Electron Fuses 加固（electron-builder 26 的
 # electronFuses 直接透传 @electron/fuses；在 afterPack 阶段、签名前翻转打包产物中的 fuse 位）。
-# 发布矩阵 8 项全量显式声明：与 build/electron-fuses-matrix.js 的 RELEASE_FUSE_MATRIX 一致，
-# 由 build/verify-packaged-fuses.js 在构建后读取 exe 实际 fuse 位逐项断言（防「配置未生效」）。
+# 发布矩阵 8 项全量显式声明：与 build/config/electron-fuses-matrix.js 的 RELEASE_FUSE_MATRIX 一致，
+# 由 build/checks/verify-packaged-fuses.js 在构建后读取 exe 实际 fuse 位逐项断言（防「配置未生效」）。
 # 逐项理由（评估证据见 out/tool-results/fix-fuses2.md）：
 # - runAsNode: false——禁止 ELECTRON_RUN_AS_NODE 把应用二进制当 Node 运行
 #   （本地攻击者/恶意快捷方式无法借此执行任意 JS；应用运行期无 process.fork 依赖）；
@@ -17,7 +17,7 @@ compression: maximum
 #   阻断「环境变量注入 Node 参数」滥用链；代价：企业自定义 CA 场景需改用系统证书库；
 # - enableNodeCliInspectArguments: false——禁用 --inspect/--inspect-brk/SIGUSR1 主进程调试入口。
 #   注意：Playwright `_electron.launch` 固定用 `--inspect=0` 连接主进程，因此打包 E2E 改用
-#   `npm run build:unpack:e2e`：先按本发布矩阵构建并验证，再由 build/e2e-enable-inspect.js
+#   `npm run build:unpack:e2e`：先按本发布矩阵构建并验证，再由 build/e2e/e2e-enable-inspect.js
 #   仅放开该位（必须显式 ELECTRON_BUILDER_E2E=1，产物仅供测试）。发布配置不保留 E2E 例外；
 # - enableEmbeddedAsarIntegrityValidation: true——校验 app.asar 完整性（Electron Windows
 #   支持见 >=30，本项目 43.8.12；electron-builder 会写入 PE 资源 INTEGRITY/ELECTRONASAR）；
@@ -42,7 +42,7 @@ electronFuses:
 # （win-unpacked/locales/*.pak，实测合计约 46.6 MiB），NSIS/portable 打包时全部随包分发。
 # 应用 UI 词典只有 zh-CN / en-US 两套（src/shared/i18n/messages），其余 53 种语言
 # 运行时不可达，属死重。按 electron-builder 官方 electronLanguages 配置裁剪；
-# 构建后由 build/check-bundle-budget.js 断言 locales 目录仅保留这 2 个 .pak。
+# 构建后由 build/checks/check-bundle-budget.js 断言 locales 目录仅保留这 2 个 .pak。
 electronLanguages:
     - zh-CN
     - en-US
@@ -217,7 +217,7 @@ files:
 extraResources:
     # 运行时配置文件（主进程经 getAppResourcesPath()/config/version.json 读取，见 src/main/utils/utils.ts）
     # P2-4（2026-11-20：resources 死重裁剪）：只打包运行必需的两份配置——
-    # naviConfig.json 与构建脚本 build/generate-version-config.js 生成的 version.json；
+    # naviConfig.json 与构建脚本 build/generate/generate-version-config.js 生成的 version.json；
     # update.config.md（update.json 字段说明文档）、update.json.example（示例）不随包分发。
     # 说明：update.json 本身是用户按需在安装目录自建的运行时覆盖文件（默认不存在，缺失时
     # 回退 electron-builder 的 app-update.yml），两文档仅面向部署者，运行期代码不读取。
@@ -225,8 +225,8 @@ extraResources:
       to: 'config'
       filter: ['naviConfig.json', 'version.json']
     # 1.5.7 菜单可配置化：在线 / AI 导航 / GitHub 三个菜单的默认配置 JSON
-    # （真源 src/shared/constants/default-menu-configs.ts，构建脚本
-    #  build/generate-default-menu-configs.mjs 生成；主进程 config/menu-config-store.ts
+    # （真源 src/shared/constants/ui/default-menu-configs.ts，构建脚本
+    #  build/generate/generate-default-menu-configs.mjs 生成；主进程 config/menu-config-store.ts
     #  首次启动复制到 ~/.baizenotes/config/<key>-menu-config.json，已存在不覆盖）。
     # 打包后路径：process.resourcesPath/config-defaults（getAppResourcesPath() 解析）。
     - from: 'resources/config-defaults'
@@ -289,7 +289,7 @@ nsis:
     installerHeaderIcon: resources/icon/baize_mirror_dark_256x256.ico
     deleteAppDataOnUninstall: false
     runAfterFinish: true
-    include: build/uninstaller.nsh
+    include: build/config/uninstaller.nsh
 portable:
     artifactName: ${productName}_${version}_windows_${arch}.${ext}
 mac:

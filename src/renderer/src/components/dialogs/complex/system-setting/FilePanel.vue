@@ -40,9 +40,9 @@
                 <label class="setting-label">{{
                     t('dialogRenderer.systemSetting.labelEnableAutoSave')
                 }}</label>
-                <input
+                <UiSwitch
                     v-model="autoSaveEnabled"
-                    type="checkbox"
+                    native
                     class="setting-checkbox"
                     @change="handleAutoSaveChange"
                 />
@@ -94,6 +94,7 @@
  */
 import { IPC } from '../../../../../../shared/ipc-channels'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import { logger } from '../../../../common/logger'
 import { describeActionError, reportActionFailure } from '../../../../common/action-feedback'

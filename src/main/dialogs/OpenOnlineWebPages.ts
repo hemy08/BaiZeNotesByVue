@@ -3,8 +3,8 @@ import type { BrowserWindowConstructorOptions, WebPreferences } from 'electron'
 import * as SystemSettingUtils from '../config'
 import { windowManager } from '../window/window-manager'
 import { logger } from '../utils/logger'
-import { registerDenyAllPermissionHandlers } from '../utils/permission-handler'
-import { isSafeExternalUrl, normalizeSafeExternalUrl, openExternalSafely } from '../utils/security'
+import { registerDenyAllPermissionHandlers } from '../utils/security/permission-handler'
+import { isSafeExternalUrl, normalizeSafeExternalUrl, openExternalSafely } from '../utils/security/security'
 
 /**
  * P3-10：在线网页窗口专用内存 session 名（无 `persist:` 前缀 = 内存 session，

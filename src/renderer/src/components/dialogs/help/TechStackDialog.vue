@@ -11,7 +11,7 @@
         :title="t('dialogRenderer.techStack.title')"
         title-bar-variant="regular"
         close-button-variant="circle"
-        width="900px"
+        width-size="complex"
         :container-style="containerStyle"
         :title-bar-style="titleBarStyle"
         :close-button-style="closeButtonStyle"

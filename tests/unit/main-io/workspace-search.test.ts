@@ -27,17 +27,17 @@ vi.mock('../../../src/main/utils/logger', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
 }))
 
-import { appState } from '../../../src/main/utils/app-state'
+import { appState } from '../../../src/main/utils/app/app-state'
 // 1.5.7 LLM Wiki L1（T1.3）：注入工作区模式，验证 raw/ 只读写入守卫分支
 import { setSystemSettingProvider } from '../../../src/main/utils/providers'
-import { SYSTEM_SETTING_FALLBACK } from '../../../src/shared/constants/system-defaults'
+import { SYSTEM_SETTING_FALLBACK } from '../../../src/shared/constants/app/system-defaults'
 import type { SystemSetting } from '../../../src/shared/types/system'
 import {
     expandReplacementText,
     replaceWorkspace,
     searchWorkspace,
     MAX_WORKSPACE_SEARCH_MATCHES
-} from '../../../src/main/utils/workspace-search'
+} from '../../../src/main/utils/llm-wiki/workspace-search'
 
 /** 当前用例的工作区根目录（每个用例新建，互不影响） */
 let workspaceRoot = ''

@@ -81,6 +81,8 @@ export default {
         layoutProfiles: 'Layout Configurations…',
         fold: {
             label: 'Collapse/Expand Headings',
+            foldLabel: 'Collapse Headings',
+            expandLabel: 'Expand Headings',
             allFold: 'Collapse All',
             allExpand: 'Expand All',
             level1: 'Heading 1',

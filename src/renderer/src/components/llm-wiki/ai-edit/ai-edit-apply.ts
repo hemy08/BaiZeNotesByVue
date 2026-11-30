@@ -17,9 +17,9 @@
  * - 不依赖真实 Monaco：只依赖最小 editor/model 接口，单测可注入替身。
  */
 import type { AiDiffLine } from '../../../../../shared/types/ai'
-import type { AiEditInsertPosition } from '../../../../../shared/constants/ai-edit-actions'
-import { buildLineDiff, type AiToolDiffResult } from '../ai-tool-diff'
-import type { AiEditorModelLike, AiEditorPosition, AiEditorRange } from '../ai-editor-tools'
+import type { AiEditInsertPosition } from '../../../../../shared/constants/ai/ai-edit-actions'
+import { buildLineDiff, type AiToolDiffResult } from '../ai/ai-tool-diff'
+import type { AiEditorModelLike, AiEditorPosition, AiEditorRange } from '../ai/ai-editor-tools'
 
 /** 编辑器选区最小接口（Monaco IRange 子集） */
 export type AiEditSelectionRange = AiEditorRange

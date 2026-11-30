@@ -19,8 +19,8 @@
 import { createApp, type App } from 'vue'
 import { t } from '../../../common/i18n'
 import { logger } from '../../../common/logger'
-import { readLlmAiModelCatalog } from '../llm-ai-config'
-import { llmWikiEditorContext } from '../llm-wiki-context'
+import { readLlmAiModelCatalog } from '../ai/llm-ai-config'
+import { llmWikiEditorContext } from '../wiki/llm-wiki-context'
 import {
     aiEditState,
     useAiEditActions,

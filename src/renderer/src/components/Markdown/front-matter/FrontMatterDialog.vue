@@ -13,7 +13,7 @@
         tool-window
         :visible="state.visible"
         :title="tOr(UI.title, 'Front matter 属性')"
-        width="760px"
+        width-size="medium"
         reset-position-on-open
         @close="handleClose"
     >

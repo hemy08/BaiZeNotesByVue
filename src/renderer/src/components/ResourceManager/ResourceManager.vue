@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
 }
 
 .resizer-navi-tab-file-manager {
-    width: 1px;
+    width: 2px;
     height: 100%;
     background-color: var(--ui-border, var(--theme-border-color));
     color: var(--ui-border, var(--theme-border-color));
@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
     border-radius: var(--bz-shell-radius, 0);
     overflow: auto;
     height: 100%;
-    width: calc(100% - 1px);
+    width: calc(100% - 2px);
 }
 
 #file-tree {

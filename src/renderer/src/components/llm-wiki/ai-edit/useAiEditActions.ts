@@ -34,15 +34,15 @@ import {
     getAiEditActionById,
     resolveAiEditInput,
     type AiEditActionDefinition
-} from '../../../../../shared/constants/ai-edit-actions'
+} from '../../../../../shared/constants/ai/ai-edit-actions'
 import { validateAiEditOutput } from '../../../../../shared/utils/ai-edit-validator'
 import { t } from '../../../common/i18n'
 import { logger } from '../../../common/logger'
 import { showToast } from '../../../common/toast'
 import { getActiveEditor } from '../../../common/active-editor'
 import { readActiveMarkdownContent } from '../../../composables/useDocumentHistory'
-import { readLlmAiModelCatalog, type LlmAiConfigReadResult } from '../llm-ai-config'
-import { llmWikiEditorContext } from '../llm-wiki-context'
+import { readLlmAiModelCatalog, type LlmAiConfigReadResult } from '../ai/llm-ai-config'
+import { llmWikiEditorContext } from '../wiki/llm-wiki-context'
 import {
     applyAiEditPlan,
     buildAiEditPreview,

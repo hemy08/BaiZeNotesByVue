@@ -83,10 +83,10 @@
                     <!-- 1.5.6 UI 简洁化：各能力详细解释 → 标签旁 ⓘ 悬停提示（行高不再被 Desc 撑开） -->
                     <InfoTip :text="t(item.descKey)" />
                 </div>
-                <input
+                <UiSwitch
                     :id="`feature-${item.id}`"
                     v-model="item.model.value"
-                    type="checkbox"
+                    native
                     class="setting-checkbox"
                 />
             </div>
@@ -104,7 +104,7 @@
 /**
  * 功能开关页签（2026-11-21 用户选定）：
  * - A2 全工作区搜索、A8 粘贴/复制增强、A9 命令面板为默认能力，只展示不可关闭；
- * - A1/A3/A4/A6/A7/A10 为可选能力，默认关闭，开关按 shared/constants/feature-flags.ts 驱动；
+ * - A1/A3/A4/A6/A7/A10 为可选能力，默认关闭，开关按 shared/constants/app/feature-flags.ts 驱动；
  * - 1.5.7 LLM Wiki L1：新增「工作区」分组的工作区模式下拉（traditional / llm-wiki）；
  * - 1.5.7 迁移批次：从 traditional 切到 llm-wiki 不再使用本面板内联确认框，而是打开统一
  *   迁移弹窗（`MigrationWizardDialog`，三处入口共用）：用户选择迁移方式/范围/编译选项后，
@@ -117,6 +117,7 @@
  */
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { t } from '../../../../common/i18n'
+import UiSwitch from '../../../common/ui/form/UiSwitch.vue'
 import InfoTip from '../../../common/InfoTip.vue'
 import {
     onWorkspaceModeSwitchCompleted,
@@ -126,9 +127,9 @@ import {
 import {
     OPTIONAL_FEATURE_FLAGS,
     OPTIONAL_FEATURE_FLAG_IDS
-} from '../../../../../../shared/constants/feature-flags'
-import type { WorkspaceMode } from '../../../../../../shared/constants/workspace-mode'
-import { normalizeWorkspaceMode } from '../../../../../../shared/constants/workspace-mode'
+} from '../../../../../../shared/constants/app/feature-flags'
+import type { WorkspaceMode } from '../../../../../../shared/constants/app/workspace-mode'
+import { normalizeWorkspaceMode } from '../../../../../../shared/constants/app/workspace-mode'
 import type { SystemDialogSettings } from './model'
 import { usePanelFields } from './panel-model'
 
@@ -156,7 +157,7 @@ const featureRows = computed(() =>
 
 // ==================== 1.5.7 LLM Wiki L1：工作区模式 ====================
 
-/** 工作区模式字面量（与 shared/constants/workspace-mode 枚举一致，避免魔法字符串散落） */
+/** 工作区模式字面量（与 shared/constants/app/workspace-mode 枚举一致，避免魔法字符串散落） */
 const WORKSPACE_MODE_LLM_WIKI: WorkspaceMode = 'llm-wiki'
 const WORKSPACE_MODE_TRADITIONAL: WorkspaceMode = 'traditional'
 

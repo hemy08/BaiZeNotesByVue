@@ -18,7 +18,7 @@
  *   EventBus `EDITOR_JUMP_LINE`。
  *
  * 能力开关：写作体验能力为 opt-in（默认关闭），真源
- * `shared/constants/feature-flags.ts#WRITING_EXPERIENCE_FLAGS`（`writingStyleCheck`，
+ * `shared/constants/app/feature-flags.ts#WRITING_EXPERIENCE_FLAGS`（`writingStyleCheck`，
  * 系统设置 → 编写体验 → 写作风格检查）。开关关闭时 `openWritingStyleCheck()` 直接返回
  * false（不挂载、不读取编辑器内容）；使用中关闭开关时宿主自动卸载（不渲染）。
  * 本入口不写配置、不注册 IPC 监听。

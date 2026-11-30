@@ -121,6 +121,14 @@ export default {
         'baize-mirror-dark': {
             name: '白泽镜像深色',
             description: '科技洞察主题，透镜光效，深邃夜空'
+        },
+        chengzhi: {
+            name: '澄纸·浅色',
+            description: '低对比、hairline、三层面的澄纸浅色'
+        },
+        'chengzhi-dark': {
+            name: '澄纸·深色',
+            description: '低对比、hairline、三层面的澄纸深色'
         }
     },
     monaco: {

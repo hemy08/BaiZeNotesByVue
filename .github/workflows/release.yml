@@ -145,8 +145,8 @@ jobs:
                   if ($pkgVersion -ne $env:VERSION) {
                       throw "版本不一致：tag $env:TAG → $env:VERSION，package.json.version → $pkgVersion"
                   }
-                  # appVersion 生成后核对（version.json 由 build/generate-version-config.js 从 package.json 生成）
-                  node build/generate-version-config.js
+                  # appVersion 生成后核对（version.json 由 build/generate/generate-version-config.js 从 package.json 生成）
+                  node build/generate/generate-version-config.js
                   $appVersion = (Get-Content resources/config/version.json -Raw -Encoding UTF8 | ConvertFrom-Json).appVersion
                   if ($appVersion -ne $env:VERSION) {
                       throw "appVersion 生成后不一致：resources/config/version.json=$appVersion，tag 版本=$env:VERSION"
@@ -172,7 +172,7 @@ jobs:
               run: npm run docs:check
 
             - name: Gate · Quality baseline
-              run: node build/generate-quality-baseline.js --check --test-json=out/test-results/vitest.json
+              run: node build/generate/generate-quality-baseline.js --check --test-json=out/test-results/vitest.json
 
             # P2-5：发布门禁与 CI 对齐为「全量依赖树（含 dev）」审计——
             # 渲染层运行时安全库（dompurify/mermaid/katex/highlight.js 等）位于 devDependencies
@@ -188,7 +188,7 @@ jobs:
             # onlyLoadAppFromAsar 等），并以诊断模式直接启动验证「主进程 + 渲染层就绪」——
             # 发布流水线不设置 ELECTRON_BUILDER_E2E，因此产物始终保持硬化矩阵（无 E2E 例外）。
             - name: Verify packaged fuses + hardened boot
-              run: node build/verify-packaged-fuses.js
+              run: node build/checks/verify-packaged-fuses.js
 
             # 体积预算：断言对象是真实安装包（基于本次构建产物，不能省）
             - name: Check bundle budget

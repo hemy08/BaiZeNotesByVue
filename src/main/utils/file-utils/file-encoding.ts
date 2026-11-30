@@ -16,8 +16,8 @@ import { StringDecoder } from 'string_decoder'
 import { detect } from 'jschardet'
 import * as iconv from 'iconv-lite'
 // 公共接口归位第 2 批：大文件阈值与编码别名表统一引用 shared 真源
-import { MAX_FILE_ENCODING_SIZE } from '../../../shared/constants/limits'
-import { ENCODING_ALIASES } from '../../../shared/constants/encodings'
+import { MAX_FILE_ENCODING_SIZE } from '../../../shared/constants/files/limits'
+import { ENCODING_ALIASES } from '../../../shared/constants/files/encodings'
 import { logger } from '../logger'
 import { tMain } from '../i18n'
 

@@ -79,7 +79,7 @@
  * - 不改变既有编辑器行为：不打开/修改活动文档，写盘后用户可自行刷新工作区；
  * - 主题：全部颜色走 `--ui-*` / `--theme-*` 变量（禁止硬编码主题色）；
  * - 展示部分（元信息 + 行级 diff）复用批量编译批次抽取的共享子组件
- *   `components/llm-wiki/LlmIngestDiffView.vue`，保证单文件与批量审批口径一致。
+ *   `components/llm-wiki/wiki/LlmIngestDiffView.vue`，保证单文件与批量审批口径一致。
  */
 import { computed, ref, watch } from 'vue'
 import type { AiDiffLine, AiIngestSuccess } from '../../../../shared/types/ai'
@@ -87,7 +87,7 @@ import { IPC } from '../../../../shared/ipc-channels'
 import { t } from '../../common/i18n'
 import { logger } from '../../common/logger'
 import BaseDialog from '../dialogs/BaseDialog.vue'
-import LlmIngestDiffView from '../llm-wiki/LlmIngestDiffView.vue'
+import LlmIngestDiffView from '../llm-wiki/wiki/LlmIngestDiffView.vue'
 
 interface Props {
     /** 显隐开关（真源在宿主组件；由 false → true 时自动开始编译） */

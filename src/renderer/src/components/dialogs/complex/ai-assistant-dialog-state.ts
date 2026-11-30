@@ -7,7 +7,7 @@
  * （`BaiZeNotes.vue`）不在同一组件上下文，需要一个最小共享的显隐状态。
  *
  * 不放进 `useConfigStore` 的 `DialogState`：`DialogState` 的键集合被
- * `tests/unit/dialog-contract.test.ts` 与 `src/shared/types/dialog.ts` 的 `VueDialogName`
+ * `tests/unit/contract/dialog-contract.test.ts` 与 `src/shared/types/dialog.ts` 的 `VueDialogName`
  * **严格双向锁定**（主进程 OPEN_VUE_DIALOG 才能打开的对话框名）。本对话框完全由渲染层
  * （菜单动作）打开、主进程从不参与，属于纯渲染层对话框，因此沿用 1.5.7 LLM Wiki L4
  * 图谱对话框的「模块单例显隐 + 宿主只挂载」模式，避免为了一个菜单项去改跨进程契约。

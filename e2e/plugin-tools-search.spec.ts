@@ -31,7 +31,7 @@ test.skip(
     '缺少 out/build/main/index.js：请先执行 npx electron-vite build'
 )
 
-/** 真实菜单动作 id（与 shared/constants/plugin-tools-manifest.ts 一致） */
+/** 真实菜单动作 id（与 shared/constants/app/plugin-tools-manifest.ts 一致） */
 const HASH_ACTION_ID = 'baize:menu:plugins:encrypt:hash-text'
 const TOKEN_ACTION_ID = 'baize:menu:plugins:encrypt:token-generator'
 const RECENT_KEY = 'baize:plugin-tools:recent'

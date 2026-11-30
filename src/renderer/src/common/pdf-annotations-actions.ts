@@ -4,10 +4,10 @@
  * 职责边界：
  * - **只通过两个 FILE 通道读写侧车**（`LOAD_PDF_ANNOTATIONS` / `SAVE_PDF_ANNOTATIONS`），
  *   磁盘路径与原子写全部由主进程负责，渲染层不直接访问文件系统；
- * - 标注数据的创建/清洗/归一化复用 `shared/constants/pdf-annotations.ts` 纯函数
+ * - 标注数据的创建/清洗/归一化复用 `shared/constants/app/pdf-annotations.ts` 纯函数
  *   （与主进程同一真源，不做第二套转换逻辑）；
  * - 摘录文本生成复用 shared `buildPdfExcerptMarkdown`；插入当前笔记复用 A8
- *   `components/Markdown/editor-paste-enhance.ts` 的 `insertMarkdownAtSelection`
+ *   `components/Markdown/editor/editor-paste-enhance.ts` 的 `insertMarkdownAtSelection`
  *   （动态 import 按需加载，避免把 Turndown / Monaco 编辑器模块拉进首屏静态闭包）；
  * - 无活动编辑器 / 插入失败时回退 `navigator.clipboard.writeText` 并提示「已复制到剪贴板」；
  * - 失败一律经 `getConfigStore().showError/showWarning` 给出可见提示（LOG-08 禁止静默失败），
@@ -21,7 +21,7 @@ import {
     buildPdfExcerptMarkdown,
     createPdfAnnotation,
     normalizePdfAnnotations
-} from '../../../shared/constants/pdf-annotations'
+} from '../../../shared/constants/app/pdf-annotations'
 import { IPC } from '../../../shared/ipc-channels'
 import type {
     CreatePdfAnnotationInput,
@@ -42,14 +42,14 @@ export interface PdfAnnotationsActionGate {
 }
 
 /** A8 粘贴增强模块类型（仅类型引用；运行时按需动态加载） */
-type PasteEnhanceModule = typeof import('../components/Markdown/editor-paste-enhance')
+type PasteEnhanceModule = typeof import('../components/Markdown/editor/editor-paste-enhance')
 
 /** A8 模块动态加载 Promise（同一会话只加载一次；失败后保持失败缓存） */
 let pasteEnhancePromise: Promise<PasteEnhanceModule> | null = null
 
 /** 按需加载 A8 插入实现（摘录插入当前笔记） */
 async function loadPasteEnhance(): Promise<PasteEnhanceModule> {
-    pasteEnhancePromise ??= import('../components/Markdown/editor-paste-enhance')
+    pasteEnhancePromise ??= import('../components/Markdown/editor/editor-paste-enhance')
     return pasteEnhancePromise
 }
 

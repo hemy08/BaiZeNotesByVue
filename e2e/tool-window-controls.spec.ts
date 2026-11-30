@@ -7,7 +7,7 @@
  *   → 点击最小化：容器高度 ≈ 标题栏高（< 80px）、正文隐藏；再点还原：高度恢复
  *   → 点击最大化：容器宽高 ≈ 视口 − 32（±8）、左上角 16（±4）；再点还原：尺寸回原值。
  *
- * 说明：jsdom 单测（tests/unit/vue/tool-window-controls.test.ts）只能断言 class/内联样式，
+ * 说明：jsdom 单测（tests/unit/vue/shell/tool-window-controls.test.ts）只能断言 class/内联样式，
  * 真实像素几何（标题栏高度、视口撑满、恢复原尺寸）必须由真实窗口验证，故单独成 spec。
  * 启动/打开链路复用 e2e/helpers 的临时 profile + 配置沙箱 + 渲染就绪等待。
  */

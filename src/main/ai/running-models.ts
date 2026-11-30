@@ -41,7 +41,7 @@ import {
     AI_STATUS_COMMAND_TIMEOUT_MS,
     AI_TEST_TIMEOUT_MS,
     resolveAiBaseUrl
-} from '../../shared/constants/ai'
+} from '../../shared/constants/ai/ai'
 import { logger } from '../utils/logger'
 import type { AiConfigStore } from './config-store'
 import { AiProviderError, sanitizeErrorMessage, toAiFailure } from './errors'

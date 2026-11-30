@@ -13,7 +13,10 @@ export default {
     },
     navi: {
         fileManager: '文件管理器',
-        outline: '大纲'
+        outline: '大纲',
+        search: '搜索',
+        graph: '关系图谱',
+        settings: '设置'
     },
     welcome: {
         title: '白泽笔记',

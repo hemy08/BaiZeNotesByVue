@@ -8,7 +8,7 @@
     <BaseDialog
         :visible="visible"
         :title="windowTitle"
-        width="800px"
+        width-size="complex"
         reset-position-on-open
         @close="handleClose"
     >
