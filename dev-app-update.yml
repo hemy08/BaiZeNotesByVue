@@ -5,7 +5,7 @@
 # 部署真实更新服务器后，推荐在 resources/config/update.json 中配置（无需重新打包）；
 # 也可把此处 url 替换为真实地址（如 GitHub Releases 的 latest.yml 所在目录，
 # 或自建 generic 静态文件服务器），替换后开发模式即可用 electron-updater 联调
-# （src/main/utils/auto-updater.ts 已开启 forceDevUpdateConfig）。
+# （src/main/utils/storage/auto-updater.ts 已开启 forceDevUpdateConfig）。
 provider: generic
 # 2026-11-18（遗留清单 #8）：与 electron-builder.yml publish 保持一致，默认为本仓库
 # GitHub Releases 静态下载目录（需要 latest.yml 与安装包作为 Release 资产上传）。

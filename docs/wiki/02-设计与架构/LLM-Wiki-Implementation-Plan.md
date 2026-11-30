@@ -52,7 +52,7 @@
 
 **涉及文件**：
 - `src/shared/ipc-channels.ts`
-- `src/main/ipc/file-editor-ipc.ts`
+- `src/main/ipc/file/file-editor-ipc.ts`
 - `src/renderer/src/components/MenuBar/menu-actions.ts`
 - `src/renderer/src/components/search/command-registry.ts`
 - `src/shared/i18n/messages/zh-CN/menu.ts`
@@ -68,7 +68,7 @@
    }
    ```
 
-2. **新增 handler**（`src/main/ipc/file-editor-ipc.ts`）：
+2. **新增 handler**（`src/main/ipc/file/file-editor-ipc.ts`）：
    - 在 `registerFileEditorIpc` 中注册 `INITIALIZE_LLM_WIKI`
    - 实现逻辑：在 `appState.rootPath` 下创建 `raw/` 与 `wiki/` 目录，生成 `schema.md` 模板
 
@@ -88,8 +88,8 @@
 ### 3.2 任务 T1.2：索引服务忽略 `raw/` 目录
 
 **涉及文件**：
-- `src/main/utils/workspace-index.ts`
-- `src/main/utils/workspace-search.ts`
+- `src/main/utils/llm-wiki/workspace-index.ts`
+- `src/main/utils/llm-wiki/workspace-search.ts`
 
 **变更内容**：
 
@@ -116,7 +116,7 @@
 ### 3.3 任务 T1.3：新增 `assertWorkspaceWritable` 写入守卫
 
 **涉及文件**：
-- `src/main/utils/security.ts`
+- `src/main/utils/security/security.ts`
 
 **变更内容**：
 - 新增函数 `assertWorkspaceWritable(rootPath: string): void`
@@ -207,7 +207,7 @@ MCP: {
 ### 4.2 任务 T2.2：实现 MCP 只读 handlers
 
 **涉及文件**：
-- `src/main/ipc/mcp-ipc.ts`（新建）
+- `src/main/ipc/llm/mcp-ipc.ts`（新建）
 
 **变更内容**：
 - 实现 `searchNotes` handler：调用 `searchWorkspace`，过滤 `layer: 'wiki'`
@@ -249,7 +249,7 @@ import { registerMcpIpc } from './mcp-ipc'
 ### 4.5 任务 T2.5：MCP 通道安全校验
 
 **涉及文件**：
-- `src/main/utils/ipc-security.ts`
+- `src/main/utils/ipc/ipc-security.ts`
 
 **变更内容**：
 - 在 `withSenderCheck` 中增加 MCP 域的 scope 检查
@@ -313,7 +313,7 @@ AI: {
 ### 5.2 任务 T3.2：实现 AI ingest handler
 
 **涉及文件**：
-- `src/main/ipc/ai-ipc.ts`（新建）
+- `src/main/ipc/llm/ai-ipc.ts`（新建）
 
 **变更内容**：
 - 调用 AI Provider（本地 Ollama/LM Studio + BYOK）

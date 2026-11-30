@@ -1,6 +1,6 @@
 # 自动更新源配置说明（resources/config/update.json）
 
-> 对应发现：ARC-16 / FUN-10 / CMP-21 ｜ 实现：`src/main/utils/auto-updater.ts`
+> 对应发现：ARC-16 / FUN-10 / CMP-21 ｜ 实现：`src/main/utils/storage/auto-updater.ts`
 > 说明：JSON 文件不支持注释，故字段说明集中写在本文件中；示例见同目录 `update.json.example`。
 >
 > **默认更新源（2026-11-18，遗留清单 #8）**：`electron-builder.yml` 的 `publish` 与
@@ -55,5 +55,5 @@
 - 默认发行包使用 GitHub Releases 静态目录；上传 Release 资产时务必包含 `latest.yml`（electron-builder 自动生成）。
 - 占位域名 `example.com` 会被视为"未配置"，便于自定义发行包保持诚实提示。
 - 修改 `update.json` 后无需重新打包，重新执行"检查更新"即可读取最新配置。
-- 开发模式联调：`src/main/utils/auto-updater.ts` 已设置 `forceDevUpdateConfig = true`，
+- 开发模式联调：`src/main/utils/storage/auto-updater.ts` 已设置 `forceDevUpdateConfig = true`，
   配置真实地址后即可在 `npm run dev` 下验证检查/下载流程。

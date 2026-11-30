@@ -3428,6 +3428,135 @@
                     display: none;
                 }
             }
+
+            /* Material 对话框：三栏交互工作台 */
+            .mat-workspace {
+                display: grid;
+                grid-template-columns: 190px minmax(0, 1fr) 320px;
+                gap: 12px;
+                min-height: 430px;
+            }
+            .mat-nav {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                padding-right: 8px;
+                border-right: 1px solid var(--ui-border);
+                overflow: auto;
+            }
+            .mat-feature {
+                height: 30px;
+                padding: 0 8px;
+                border: 0;
+                border-radius: var(--radius-sm);
+                background: transparent;
+                color: var(--ui-text-2);
+                font-size: 12px;
+                text-align: left;
+                cursor: pointer;
+            }
+            .mat-feature:hover {
+                background: var(--ui-bg-sunken);
+                color: var(--ui-text);
+            }
+            .mat-feature.on {
+                background: var(--ui-accent-soft);
+                color: var(--ui-accent);
+                font-weight: 500;
+            }
+            .mat-form {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-width: 0;
+            }
+            .mat-preview {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-height: 0;
+                padding-left: 12px;
+                border-left: 1px solid var(--ui-border);
+            }
+            .mat-block {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .mat-block label {
+                font-size: 11.5px;
+                color: var(--ui-text-2);
+            }
+            .mat-block pre {
+                flex: 1;
+                min-height: 0;
+                margin: 0;
+                padding: 10px 12px;
+                overflow: auto;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--radius-md);
+                background: var(--ui-bg-sunken);
+                color: var(--ui-text);
+                font: 11.5px/1.6 var(--font-mono);
+                white-space: pre-wrap;
+            }
+            .mat-render {
+                flex: 1;
+                min-height: 0;
+                padding: 10px 12px;
+                overflow: auto;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--radius-md);
+                background: var(--ui-surface);
+                color: var(--ui-text);
+                font-size: 12.5px;
+                line-height: 1.7;
+            }
+            .mat-render sup,
+            .mat-render sub {
+                font-size: 0.75em;
+                line-height: 0;
+            }
+
+            .menubar {
+                position: relative;
+            }
+            .menu-drop {
+                position: absolute;
+                top: 30px;
+                left: 220px;
+                z-index: var(--ui-z-dropdown);
+                min-width: 168px;
+                padding: 4px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--radius-md);
+                background: var(--ui-surface);
+                box-shadow: var(--ui-shadow-2);
+            }
+            .menu-drop-item {
+                display: block;
+                width: 100%;
+                height: 28px;
+                padding: 0 10px;
+                border: 0;
+                border-radius: var(--radius-sm);
+                background: transparent;
+                color: var(--ui-text);
+                font-size: 12px;
+                text-align: left;
+                cursor: pointer;
+            }
+            .menu-drop-item:hover {
+                background: var(--ui-accent-soft);
+                color: var(--ui-accent);
+            }
+            .menu-drop-sep {
+                height: 1px;
+                margin: 4px 6px;
+                background: var(--ui-border);
+            }
         </style>
     </head>
     <body>
@@ -3821,7 +3950,17 @@
                 <div class="win-controls"><span aria-hidden="true">${svg('minimize', 12)}</span><span aria-hidden="true">${svg('maximize', 11)}</span><span class="close" aria-hidden="true">${svg('close', 12)}</span></div></div>`
             }
             function menubar(mode, o = {}) {
-                return `<div class="menubar" role="menubar">${MENUS.map((m) => `<button type="button" class="menu-item" role="menuitem">${m}</button>`).join('')}
+                return `<div class="menubar" role="menubar">${MENUS.map((m) => `<button type="button" class="menu-item" role="menuitem"${m === '设置' ? ' data-menu-toggle="setting"' : ''}>${m}</button>`).join('')}
+                <div class="menu-drop" data-menu-drop="setting" hidden>
+                  <button type="button" class="menu-drop-item" data-open-dialog="system">系统设置</button>
+                  <button type="button" class="menu-drop-item" data-open-dialog="theme">外观与主题</button>
+                  <button type="button" class="menu-drop-item" data-open-dialog="editor">编辑器设置</button>
+                  <button type="button" class="menu-drop-item" data-open-dialog="quicklink">快速链接设置</button>
+                  <button type="button" class="menu-drop-item" data-open-dialog="menuconfig">菜单栏配置</button>
+                  <button type="button" class="menu-drop-item" data-open-dialog="ai-setting">AI 设置</button>
+                  <div class="menu-drop-sep"></div>
+                  <button type="button" class="menu-drop-item" data-open-dialog="about">关于</button>
+                </div>
                 <div class="menu-right"><div class="view-toggle" role="group" aria-label="视图模式">
                   <button type="button" class="${mode === 'edit' ? 'on' : ''}" title="仅编辑 F9" aria-label="仅编辑">${svg('edit', 14)}</button>
                   <button type="button" class="${mode === 'preview' ? 'on' : ''}" title="仅预览 F10" aria-label="仅预览">${svg('preview', 14)}</button>
@@ -5176,14 +5315,19 @@
                     kind: 'tool',
                     icon: 'layers',
                     src: 'complex/MaterialSyntaxDialog.vue',
-                    body: `<div style="display:grid;grid-template-columns:220px 1fr;gap:14px">
-                 <div style="border-right:1px solid var(--ui-border);padding-right:10px">
-                   ${['折叠块 collapsible', '任务列表 tasklist', '文本高亮 mark', '插入/删除标记', '上标 / 下标', '键盘按键 kbd', '属性列表', '脚注 footnote', '定义列表', '网格卡片 grid', '代码块增强', 'Material 图标', '块语法 ///', '文件片段 snippet', '标签页深链'].map((t, i) => `<div class="tree-row ${i === 0 ? 'on' : ''}" style="padding-left:6px">${svg('layers', 12)} <span class="name">${t}</span></div>`).join('')}
-                 </div>
-                 <div><div class="field"><label>类型</label><select class="input"><option>note</option><option>tip</option><option>warning</option></select></div>
-                   ${F('标题', '方案主线')}${T('内容', '只改界面语言，不改业务逻辑；令牌向后兼容 1.x。')}
-                   <div class="field" style="margin-bottom:0"><label>实时预览</label>
-                     <div class="admonition" style="margin:0"><div class="ad-t">${svg('info', 13)} 方案主线</div><p>只改界面语言，不改业务逻辑；令牌向后兼容 1.x。</p></div></div></div></div>`,
+                    body: `<div class="mat-workspace" data-mat-dialog>
+  <aside class="mat-nav" role="tablist" aria-label="Material 语法"><button type="button" class="mat-feature on" data-mat-feature="collapsible">折叠提示块</button><button type="button" class="mat-feature" data-mat-feature="task-list">任务列表</button><button type="button" class="mat-feature" data-mat-feature="highlight">文本高亮</button><button type="button" class="mat-feature" data-mat-feature="insert-delete">插入/删除</button><button type="button" class="mat-feature" data-mat-feature="sup-sub">上标 / 下标</button><button type="button" class="mat-feature" data-mat-feature="keys">键盘按键</button><button type="button" class="mat-feature" data-mat-feature="attr-list">属性列表</button><button type="button" class="mat-feature" data-mat-feature="footnote">脚注</button><button type="button" class="mat-feature" data-mat-feature="definition-list">定义列表</button><button type="button" class="mat-feature" data-mat-feature="grid-cards">网格卡片</button><button type="button" class="mat-feature" data-mat-feature="code-block">代码块增强</button><button type="button" class="mat-feature" data-mat-feature="icon">Material 图标</button><button type="button" class="mat-feature" data-mat-feature="blocks">块语法 ///</button><button type="button" class="mat-feature" data-mat-feature="snippet">文件片段</button><button type="button" class="mat-feature" data-mat-feature="tab-link">标签页深链</button></aside>
+  <section class="mat-form">
+    <div class="field"><label>类型</label><select class="input" data-mat-field="type"><option>note</option><option>tip</option><option>warning</option><option>danger</option></select></div>
+    <div class="field"><label>标题</label><input class="input" data-mat-field="title" value="方案主线"></div>
+    <div class="field"><label>内容</label><textarea class="input" data-mat-field="body" style="height:120px">只改界面语言，不改业务逻辑；令牌向后兼容 1.x。</textarea></div>
+    <div class="hint">左侧切换 15 项语法；中间编辑配置；右侧实时更新 Markdown 源码与渲染结果。</div>
+  </section>
+  <aside class="mat-preview">
+    <div class="mat-block"><label>Markdown 源码</label><pre data-mat-source></pre></div>
+    <div class="mat-block"><label>渲染结果</label><div class="mat-render" data-mat-render></div></div>
+  </aside>
+</div>`,
                     foot: `${BTN('取消')}${BTN('插入', 'primary')}`
                 },
                 {
@@ -6359,12 +6503,107 @@
                 if (p) p.style.zoom = state.zoom
                 elZoom.textContent = Math.round(state.zoom * 100) + '%'
             }
+
+            /* ---------- Material 三栏交互 ---------- */
+            function matEsc(value) {
+                return String(value).replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+                )
+            }
+            function matSnippet(feature, f) {
+                const body = f.body || '内容'
+                const title = f.title || '标题'
+                const table = {
+                    collapsible: `??? ${f.type || 'note'} "${title}"\n\n    ${body}`,
+                    'task-list': `- [ ] ${body}`,
+                    highlight: `==${body}==`,
+                    'insert-delete': `^^${body}^^`,
+                    'sup-sub': `^${body}^ 与 ~${body}~`,
+                    keys: `++${body}++`,
+                    'attr-list': `[${body}](https://example.com){ .md-button }`,
+                    footnote: `${body}[^1]\n\n[^1]: 说明`,
+                    'definition-list': `${body}\n: 定义`,
+                    'grid-cards': `<div class="grid cards" markdown>\n\n- ${body}\n\n</div>`,
+                    'code-block': `\`\`\`ts title="示例"\nconsole.log('hello')\n\`\`\``,
+                    icon: `:material-${body}:`,
+                    blocks: `/// note | ${title}\n${body}\n///`,
+                    snippet: `--8<-- "${body}"`,
+                    'tab-link': `=== "${title}"\n\n    ${body}`
+                }
+                return table[feature] || body
+            }
+            function matPreview(feature, f) {
+                const body = matEsc(f.body || '内容')
+                const title = matEsc(f.title || '标题')
+                switch (feature) {
+                    case 'collapsible':
+                        return `<div class="admonition"><div class="ad-t">${title}</div><p>${body}</p></div>`
+                    case 'task-list':
+                        return `<label><input type="checkbox" disabled> ${body}</label>`
+                    case 'highlight':
+                        return `<mark>${body}</mark>`
+                    case 'insert-delete':
+                        return `<ins>${body}</ins>`
+                    case 'sup-sub':
+                        return `${('^' + body + '^').replace(/\^([^^]+)\^/g, '<sup>$1</sup>')} 与 ${('~' + body + '~').replace(/~([^~]+)~/g, '<sub>$1</sub>')}`
+                    case 'keys':
+                        return String(f.body || 'ctrl+alt+del')
+                            .split('+')
+                            .map((k) => `<kbd>${matEsc(k)}</kbd>`)
+                            .join('+')
+                    case 'footnote':
+                        return `${body}<sup>1</sup>`
+                    case 'grid-cards':
+                        return `<div class="card" style="padding:10px">${body}</div>`
+                    case 'code-block':
+                        return `<div class="code-box">console.log('hello')</div>`
+                    case 'icon':
+                        return `<span style="font-size:22px">${body}</span> <span class="badge">material</span>`
+                    case 'snippet':
+                        return `<div class="code-box">--8<-- "${body}"</div>`
+                    case 'tab-link':
+                        return `<div class="card" style="padding:10px"><b>${title}</b><p style="margin:4px 0 0">${body}</p></div>`
+                    default:
+                        return `<p>${body}</p>`
+                }
+            }
+            function bindMaterialDialog() {
+                const dialog = elMain.querySelector('[data-mat-dialog]')
+                if (!dialog) return
+                let feature = 'collapsible'
+                const fields = () => ({
+                    type: dialog.querySelector('[data-mat-field="type"]').value,
+                    title: dialog.querySelector('[data-mat-field="title"]').value,
+                    body: dialog.querySelector('[data-mat-field="body"]').value
+                })
+                const refresh = () => {
+                    const f = fields()
+                    dialog.querySelector('[data-mat-source]').textContent = matSnippet(feature, f)
+                    dialog.querySelector('[data-mat-render]').innerHTML = matPreview(feature, f)
+                }
+                dialog.querySelectorAll('[data-mat-feature]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        feature = btn.dataset.matFeature
+                        dialog
+                            .querySelectorAll('[data-mat-feature]')
+                            .forEach((x) => x.classList.toggle('on', x === btn))
+                        refresh()
+                    })
+                })
+                dialog
+                    .querySelectorAll('[data-mat-field]')
+                    .forEach((input) => input.addEventListener('input', refresh))
+                refresh()
+            }
             function render() {
                 const d = state.dialog ? dialogById(state.dialog) : null
                 const s = sid(state.view)
                 const prefix = d ? d.name + ' · ' : s ? s.sid + ' ' + s.name + ' · ' : ''
                 document.title = prefix + '白泽笔记 2.0「澄纸」原型'
                 elMain.innerHTML = `<div class="page">${pageHtml()}</div>`
+                bindMaterialDialog()
                 applyZoom()
                 renderSidebar(elSearch.value)
                 window.scrollTo(0, 0)
@@ -6384,6 +6623,24 @@
             })
             elMain.addEventListener('click', (e) => {
                 const target = e.target
+                const menuToggle = target.closest('[data-menu-toggle]')
+                if (menuToggle) {
+                    const drop = elMain.querySelector('[data-menu-drop="setting"]')
+                    if (drop) drop.hidden = !drop.hidden
+                    e.stopPropagation()
+                    return
+                }
+                const openDialog = target.closest('[data-open-dialog]')
+                if (openDialog) {
+                    state.dialog = openDialog.dataset.openDialog
+                    render()
+                    return
+                }
+                if (!target.closest('[data-menu-drop]')) {
+                    elMain.querySelectorAll('[data-menu-drop]').forEach((drop) => {
+                        drop.hidden = true
+                    })
+                }
                 if (target.closest('[data-close]')) {
                     state.dialog = null
                     render()

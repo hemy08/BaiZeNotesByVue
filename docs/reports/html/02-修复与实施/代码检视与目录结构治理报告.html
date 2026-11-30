@@ -21,7 +21,7 @@
     <a class="toc-l3" href="#sub-5">3.3 引用更新与等价性</a>
     <a class="toc-l2" href="#sec-4">四、其余修复</a>
     <a class="toc-l2" href="#sec-5">五、最终门禁（集成后实测）</a>
-    <a class="toc-l2" href="#sec-6">六、遗留事项（后续批次）</a>
+    <a class="toc-l2" href="#sec-6">六、遗留事项（已处理，2026-11-30 收尾）</a>
   </nav>
 
 <div class="wrap">
@@ -349,13 +349,51 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-6">六、遗留事项（后续批次）</h2>
-<ol>
-<li><code>docs/wiki/02-设计与架构/开发规范.md</code> 中 ARCH-13 示例仍写「ipc/<domain>-ipc.ts」，可同步为 <code>ipc/&lt;domain&gt;/&lt;name&gt;-ipc.ts</code> 新形态（规则本身未变）。</li>
-<li>源码注释/历史报告中仍有少量旧路径<strong>文字提及</strong>（非链接、非 import）——按「历史快照保留」原则不强制改写，可随文档批次清理。</li>
-<li><code>UiTable.editable</code> 遗留分支 / <code>&lt;UiEditableTable editable&gt;</code> 属性穿透建议后续收敛。</li>
-<li>建议将目录规模检查纳入 CI（如 <code>node build/checks/check-dir-size.js</code>，单目录 ≤ 20 报警），防止再次膨胀。</li>
-</ol>
+<h2 id="sec-6">六、遗留事项（已处理，2026-11-30 收尾）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>遗留事项</th>
+<th>处理结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>开发规范 ARCH-13 示例仍写「ipc/<domain>-ipc.ts」</td>
+<td>✅ 已同步为 <code>ipc/&lt;domain&gt;/&lt;name&gt;-ipc.ts</code>（示例 <code>ipc/menu/menu-file.ts</code>）；IPC-11 依据路径同步为 <code>src/main/utils/ipc/ipc-security.ts</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>源码注释/历史报告旧路径文字提及</td>
+<td>✅ 源码注释/当前文档清理 <strong>81 文件 / 138 处</strong>（含 wiki 54 处、design 9 处、构建配置 5 处）；<strong>历史报告 12 文件 / 52 处按 GEN-06 快照原则保留</strong>；CHANGELOG 历史条目 8 处保留</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>UiTable.editable</code> 死分支 / <code>&lt;UiEditableTable editable&gt;</code> 属性穿透</td>
+<td>✅ 删除 <code>UiTable</code> 的 <code>editable</code> prop 与死分支（只读路径提为主路径）；移除 <code>TableEditorDialog</code> 多余 <code>editable</code> 属性；新增回归用例「始终渲染只读表格」（ui-table-settings 测试）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>目录规模检查未入 CI</td>
+<td>✅ 新增 <code>build/checks/check-dir-size.js</code>（<code>npm run dir:check</code>，扫描 src/tests/build/e2e，单目录直接文件数 ≤20，支持 <code>--json</code>/<code>--max</code>/<code>--root</code>，符号链接不跟随）+ 15 例单测；CI quality-gate 新增独立 step（ESLint 之后）；开发规范新增 <strong>BUILD-08</strong> 规则并写入 BUILD-07 门禁清单与附录 A</td>
+</tr>
+<tr>
+<td>5</td>
+<td>全仓 Prettier 存量漂移（目录拆分后 import 变长导致 48 文件）</td>
+<td>✅ <code>npx prettier --write .</code> 修复，<code>prettier --check .</code> 全绿</td>
+</tr>
+<tr>
+<td>6</td>
+<td>测试基线口径漂移（测试文件 491→492、用例 9,175→9,247、代码行数）</td>
+<td>✅ 按 <code>vitest --reporter=json</code> 实测刷新 README/docs 三份基线文档（<code>quality:check</code> 88 项事实一致）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>当前无遗留阻塞项；历史报告中的旧路径文字属快照保留（GEN-06），如需可随专门的历史文档批次再议。</p>
+</blockquote>
 
   <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>

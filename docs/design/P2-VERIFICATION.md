@@ -55,7 +55,7 @@
 ### 3.1 实现位置
 
 - 令牌声明：`src/renderer/src/styles/ui-style.css` 的 `[data-style='paper'], [data-style='hybrid']` 块（内容区材质 = paper 的两种风格）；
-- 消费点：`src/renderer/src/components/Markdown/WritingModeHost.vue` 全局样式（仅「写作模式 + 内容区材质 paper」时生效，作用域 `.md-typeset`）。
+- 消费点：`src/renderer/src/components/Markdown/writing/WritingModeHost.vue` 全局样式（仅「写作模式 + 内容区材质 paper」时生效，作用域 `.md-typeset`）。
 
 ### 3.2 版式令牌（对照方案 §4.7）
 

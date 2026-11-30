@@ -482,7 +482,7 @@ const store = createStore('quick-link-config', {})
 
 ### createStore 工厂函数
 
-**位置**: `src/main/utils/store-factory.ts`
+**位置**: `src/main/utils/storage/store-factory.ts`
 
 **实现**:
 ```typescript
@@ -534,8 +534,8 @@ C:\Users\用户\.baizenotes\config\
 4. `src/main/settings/quick-link-config.ts` - 快速链接配置
 
 ### 新增的工具文件 (2个)
-1. `src/main/utils/app-paths.ts` - 路径管理工具
-2. `src/main/utils/store-factory.ts` - Store 工厂函数
+1. `src/main/utils/app/app-paths.ts` - 路径管理工具
+2. `src/main/utils/storage/store-factory.ts` - Store 工厂函数
 
 ---
 
