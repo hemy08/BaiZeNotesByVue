@@ -15,7 +15,7 @@ import { logger } from '../../utils/logger'
 export const helpMenuHandlers = {
     'release-notes': {
         // REL-16：与 release-notes-data.ts / menu-config.ts 版本子菜单 / dialogMain 双语词典
-        // 四处保持同序（最新在前）。1.6.0 当前开发中（未发布）。
+        // 四处保持同序（最新在前）。1.6.0 已发布（2026-11-30）。
         'v1.6.0': (mainWindow: Electron.CrossProcessExports.BrowserWindow) =>
             dialogs.RequestReleaseNotesDialog(mainWindow, '1.6.0'),
         'v1.5.8': (mainWindow: Electron.CrossProcessExports.BrowserWindow) =>

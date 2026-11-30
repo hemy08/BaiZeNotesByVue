@@ -708,7 +708,7 @@ const helpMenu: BaiZeMenuEntry = {
             labelKey: 'menu.help.release',
             submenu: [
                 // REL-16：CHANGELOG → RELEASE-NOTES → 应用内版本发布三段链路，最新在前；
-                // 1.6.0 当前开发中（未发布），应用内发布说明如实标注「开发中」。
+                // 1.6.0 已发布（2026-11-30），应用内发布说明同步为正式发布内容。
                 { label: 'v1.6.0', menuAction: 'baize:menu:help:release-notes:v1.6.0' },
                 { label: 'v1.5.8', menuAction: 'baize:menu:help:release-notes:v1.5.8' },
                 { label: 'v1.5.7', menuAction: 'baize:menu:help:release-notes:v1.5.7' },

@@ -139,7 +139,7 @@ describe('HandleBaiZeMenuAction routing', () => {
         expect(menuMocks.helpReleaseNotesV130).toHaveBeenCalled()
     })
 
-    // REL-16：1.6.0（开发中）等新增版本动作必须与 menu-config 子菜单项逐字对齐。
+    // REL-16：1.6.0（已发布 2026-11-30）等新增版本动作必须与 menu-config 子菜单项逐字对齐。
     it('should route the v1.6.0 release-notes action (REL-16)', () => {
         HandleBaiZeMenuAction('baize:menu:help:release-notes:v1.6.0', {} as never)
         expect(menuMocks.helpReleaseNotesV160).toHaveBeenCalled()

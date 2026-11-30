@@ -872,7 +872,7 @@ describe('menu-config', () => {
         const releases = helpMenu.submenu!.find((item) => displayText(item) === '版本发布')
         expect(releases?.submenu).toHaveLength(22)
         const versions = releases!.submenu!.map((item) => resolved(item))
-        // REL-16：1.6.0（开发中）/ 1.5.8 / 1.5.7 位于版本子菜单最上方，其余历史版本顺序不变。
+        // REL-16：1.6.0（已发布 2026-11-30）/ 1.5.8 / 1.5.7 位于版本子菜单最上方，其余历史版本顺序不变。
         expect(versions.slice(0, 3)).toEqual([
             { label: 'v1.6.0', menuAction: 'baize:menu:help:release-notes:v1.6.0' },
             { label: 'v1.5.8', menuAction: 'baize:menu:help:release-notes:v1.5.8' },

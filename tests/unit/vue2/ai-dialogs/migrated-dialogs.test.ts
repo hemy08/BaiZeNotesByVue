@@ -8,7 +8,7 @@
  * - ShortcutKeysDialog：快捷键分组/kbd 渲染、关闭 emit；
  * - UpdateLogDialog：更新日志区块/依赖表/i18n 渲染、关闭 emit；
  * - ReleaseNotesDialog：按 version prop 渲染对应发布说明、不存在版本降级文案；
- * - RELEASE_NOTES 数据（REL-16）：最新版本顺序、1.6.0 开发中标注、中英词条键对称且非空。
+ * - RELEASE_NOTES 数据（REL-16）：最新版本顺序、1.6.0 正式发布标注、中英词条键对称且非空。
  *
  * 说明：所有文案来自共享词典（dialogMain.* / common.* / mainMsg.*），
  * 测试固定 zh-CN 保证与迁移前主进程 HTML 对话框中文输出一致。
@@ -213,18 +213,18 @@ describe('ReleaseNotesDialog（原 JSDOM 版本发布说明）', () => {
         expect(text).toContain('新增 154 个单元测试用例')
     })
 
-    // REL-16：1.6.0 当前开发中（未发布），对话框必须能打开且如实标注状态、不虚构发布日期。
-    it('renders the in-development 1.6.0 release note (REL-16)', () => {
+    // REL-16：1.6.0 已发布（2026-11-30），对话框必须能打开并展示正式发布日期与内容。
+    it('renders the released 1.6.0 release note (REL-16)', () => {
         const wrapper = mount(ReleaseNotesDialog, {
             ...dialogMountOptions,
             props: { visible: true, version: '1.6.0' }
         })
         const text = wrapper.text()
         expect(text).toContain('v1.6.0')
-        expect(text).toContain('1.6.0 UI 设计优化（开发中）')
-        expect(text).toContain('发布日期：开发中')
-        expect(text).toContain('1.6.0 处于开发中、尚未发布')
-        expect(text).toContain('白泽笔记 v1.6.0 · 开发中')
+        expect(text).toContain('1.6.0 工程结构治理与发布文档收尾')
+        expect(text).toContain('发布日期：2026-11-30')
+        expect(text).toContain('目录结构治理')
+        expect(text).toContain('白泽笔记 v1.6.0 · 2026-11-30')
         expect(wrapper.find('.not-found').exists()).toBe(false)
     })
 
@@ -327,20 +327,21 @@ describe('RELEASE_NOTES 应用内发布说明数据（REL-16）', () => {
         expect(RELEASE_NOTES.slice(0, 3).map((note) => note.key)).toEqual([...NEW_VERSION_KEYS])
     })
 
-    it('1.6.0 如实标注开发中（未发布），不虚构发布状态', () => {
+    it('1.6.0 已发布（2026-11-30），日期与首条亮点均为正式发布内容', () => {
         const note = findReleaseNote('1.6.0')!
         expect(note).toBeDefined()
-        expect(note.date).toContain('开发中')
-        // 首条 highlight 必须明确「开发中/尚未发布」，避免用户误认为已发布版本。
+        expect(note.date).toBe('2026-11-30')
+        // 首条 highlight 必须描述正式发布内容（目录结构治理），不再是「开发中」占位。
         const firstHighlightZh = resolveLeaf(MESSAGES['zh-CN'], [
             'dialogMain',
             'releaseNotes',
             note.key,
             ...note.highlightKeys[0].split('.')
         ])
-        expect(firstHighlightZh).toContain('开发中')
-        // 开发中版本不提前列技术栈定稿信息（发布时再回填）。
-        expect(note.techStack).toBeUndefined()
+        expect(firstHighlightZh).toContain('目录结构治理')
+        expect(firstHighlightZh).not.toContain('开发中')
+        // 已发布版本回填技术栈定稿信息（与 1.5.8 同口径）。
+        expect(note.techStack).toHaveLength(6)
     })
 
     it('新增三个版本各含 4 highlights / 4 features / 4 improvements / 2 fixes', () => {

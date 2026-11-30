@@ -1,6 +1,61 @@
-## 版本 1.6.0 (开发中)
+## 版本 1.6.0 (2026-11-30)
 
-> 本次版本主题：**UI 设计优化**（界面设计语言、布局、组件与图标体系升级）。发布说明将在发布时定稿。
+> **发布状态**：**已发布**（2026-11-30）｜tag：[`release-1.6.0`](https://github.com/hemy08/BaiZeNotesByVue/releases/tag/release-1.6.0)｜GitHub Release 资产：Windows NSIS 安装包 / portable / latest.yml / blockmap
+
+[更新日志（CHANGELOG.md）](https://github.com/hemy08/BaiZeNotesByVue/blob/main/CHANGELOG.md)
+
+> 本次版本主题：**工程结构治理、发布文档与体验收尾**。本版本**不包含 UI 视觉改造**：**UI 2.0 设计基线**（`docs/design/ui-2.0/` 设计文档与界面清单）已就绪，视觉改造按后续版本推进。以下内容依据 `release-1.5.8..HEAD` 实际改动整理；不新增 IPC 通道与运行时依赖。
+
+### ✨ 亮点功能
+
+- **目录结构治理**：约 **660 个文件**按「单目录直接文件数 ≤ 20」重组为大目录拆子目录（覆盖 `tests/unit`、`main/utils`、`main/ipc`、`shared/constants`、`build/`、Markdown 组件、`llm-wiki` 等），同步约 **4,000 处** import / 测试路径 / 构建脚本引用；纯移动等价性校验通过，**行为零变化**。
+- **目录规模 CI 门禁**：新增 `build/checks/check-dir-size.js`（`npm run dir:check`），单目录直接文件数 ≤ 20，当前 **179 个目录全部通过**，并作为 CI quality-gate 独立 step 守护后续改动。
+- **发布文档链路补齐**：应用内「帮助 → 版本发布」新增 1.5.7 / 1.5.8 / 1.6.0 三个版本说明（版本项 **19 → 22**）；CHANGELOG / RELEASE-NOTES / 应用内数据 / 菜单 / 中英词典保持同源同序（REL-16 四处链路）。
+- **帮助文档重采集与重建**：**20 张帮助截图**按当前界面重新采集，HTML / PDF 重新生成；移除旧「提示块（Admonition）」独立插入对话框及其入口、配置、词条、测试与配图（Markdown `!!!` / `???` admonition 渲染与 Material 语法对话框**保留**）。
+
+### 🧩 主要变更
+
+- **目录治理范围**：`tests/unit` 273 文件 → 33 个领域目录、`tests/unit/vue` 138 → 15、`tests/unit/vue2` 46 → 3；`main/utils` 42 → 6 + 5 子目录、`main/ipc` 32 → 5 + 5、`shared/constants` 25 → 4、`build/` 24 → 7、Markdown 组件 76 → 6 + 7 子目录；`vitest.config` 覆盖率阈值与 include 口径未变。
+- **工程门禁落地**：目录规模检查脚本 + 15 例单测纳入 CI；`package.json` 15 个脚本 27 处路径、CI、`electron-builder.yml`、`electron.vite.config.ts` 同步新路径。
+- **UI 2.0 设计基线**：`docs/design/ui-2.0/` 15 篇设计文档（设计语言与令牌、布局与信息架构、组件规范、界面 / 对话框 / 工具窗清单、实施路线与验收、数值基线速查等）先行就绪；本版本**不做界面视觉改版**，视觉改造按后续版本推进。
+- **应用内版本说明同源**：新增版本的数据、菜单动作、主进程 handler 与中英词条逐项对齐，中英键结构完全对称。
+
+### 🎨 体验收尾
+
+- **UiTable 死分支清理**：删除无消费者的 `editable` prop 与死分支，只读路径提为主路径；`TableEditorDialog` 移除多余 `editable` 属性，新增「始终渲染只读表格」回归用例。
+- **Prettier 与旧路径注释清理**：修复目录拆分后 import 变长导致的 **48 文件**存量 Prettier 漂移；清理源码 / 测试注释中的旧路径 **59 文件 70 处**（历史报告按快照保留）。
+- **基线口径统一**：README / 开发规范 / 报告索引 / 对话框数量基线同步；忽略其他包管理器锁文件（`package-lock.json` 为唯一锁文件）。
+- **E2E 稳定性**：主题数量、预览一级异步分块等陈旧断言更新；启动恢复用例仅过滤已知的 Monaco 内部服务初始化噪声并记录诊断 annotation，其它未捕获异常仍严格失败。
+
+### 🐛 问题修复
+
+- **E2E 陈旧断言误报**：修复应用主题数量（28 → 30）、预览一级异步分块形态变化导致的 E2E 断言失败，以及帮助截图脚本失效选择器。
+- **启动恢复 E2E 偶发误报**：只过滤已知的 Monaco 内部服务初始化噪声并记录 Playwright annotation，其它 pageerror 仍严格失败；不使用重试洗绿。
+
+### 📦 升级说明
+
+- **无破坏性变更**：IPC 契约（149 通道 / 23 组）、preload 白名单（send/invoke 113 + on/once 30 + window.api 6）、配置 schema 与用户数据格式均与 1.5.8 一致，可直接覆盖安装。
+- 本版本以仓库内部结构、发布文档与测试为主：**不新增用户可见功能模块**；用户数据目录（`~/.baizenotes`）与配置路径不变。
+- 升级前建议在「设置 → 系统设置 → 备份与恢复」做一次配置备份。
+
+### ⚙️ 工程与门禁（2026-11-30 实测）
+
+- 单元测试：**492 文件 / 9,246 用例**（9,241 通过 + 5 跳过，0 失败）；覆盖率 **91.71 / 85.48 / 93.21 / 92.10**（语句 / 分支 / 函数 / 行）。
+- typecheck 四段、ESLint 0 error / 0 warning、Prettier、`docs:check`、`quality:check`、`dir:check`（179 目录）全绿；`electron-vite build` 通过。
+- E2E：**35 passed + 1 skipped**；打包 / `app://` 专项 E2E **6 passed**。
+- 体积预算 **9/9 通过**（本地构建实测）：Setup **113.82 MiB**（预算 116.00）/ portable **102.92 MiB**（预算 104.00）/ asar **45.40 MiB**（预算 47.00）。
+
+### ⚠️ 已知事项
+
+- **本版本不含 UI 2.0 视觉改造**：UI 2.0 设计基线（设计文档与界面清单）已就绪，视觉改造不在本版本范围，按后续版本推进。
+- 仅提供 Windows x64 安装包；**未接入代码签名**，发布产物未签名，Windows 可能出现 SmartScreen 提示（本说明不声称已签名发布）。
+- 目录与文件路径调整仅发生在仓库内部（源码、测试、构建脚本），不影响用户笔记、配置与备份目录。
+
+### 💬 反馈
+
+- 问题反馈：<https://github.com/hemy08/BaiZeNotesByVue/issues>；更新记录：<https://github.com/hemy08/BaiZeNotesByVue/releases>
+
+---
 
 ## 版本 1.5.8 (2026-11-29)
 
