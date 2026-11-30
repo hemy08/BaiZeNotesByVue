@@ -870,15 +870,16 @@ describe('menu-config', () => {
     it('should declare help menu with release notes ordered newest first', () => {
         const helpMenu = menuMap.value.find((item) => displayText(item) === '帮助')!
         const releases = helpMenu.submenu!.find((item) => displayText(item) === '版本发布')
-        expect(releases?.submenu).toHaveLength(22)
+        expect(releases?.submenu).toHaveLength(23)
         const versions = releases!.submenu!.map((item) => resolved(item))
-        // REL-16：1.6.0（已发布 2026-11-30）/ 1.5.8 / 1.5.7 位于版本子菜单最上方，其余历史版本顺序不变。
-        expect(versions.slice(0, 3)).toEqual([
+        // REL-16：1.6.1（开发中）/ 1.6.0（已发布 2026-11-30）/ 1.5.8 位于版本子菜单最上方，其余历史版本顺序不变。
+        expect(versions.slice(0, 4)).toEqual([
+            { label: 'v1.6.1', menuAction: 'baize:menu:help:release-notes:v1.6.1' },
             { label: 'v1.6.0', menuAction: 'baize:menu:help:release-notes:v1.6.0' },
             { label: 'v1.5.8', menuAction: 'baize:menu:help:release-notes:v1.5.8' },
             { label: 'v1.5.7', menuAction: 'baize:menu:help:release-notes:v1.5.7' }
         ])
-        expect(versions.slice(3).map((item) => item.label)).toEqual([
+        expect(versions.slice(4).map((item) => item.label)).toEqual([
             'v1.5.6',
             'v1.5.5',
             'v1.5.2',
@@ -899,7 +900,7 @@ describe('menu-config', () => {
             'v1.0.1',
             'v1.0.0'
         ])
-        expect(versions[21]).toEqual({
+        expect(versions[22]).toEqual({
             label: 'v1.0.0',
             menuAction: 'baize:menu:help:release-notes:v1.0.0'
         })

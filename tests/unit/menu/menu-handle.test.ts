@@ -23,6 +23,7 @@ const menuMocks = vi.hoisted(() => ({
     githubResolve: vi.fn(),
     dynamicHandler: vi.fn(),
     helpAbout: vi.fn(),
+    helpReleaseNotesV161: vi.fn(),
     helpReleaseNotesV160: vi.fn(),
     helpReleaseNotesV130: vi.fn(),
     helpReleaseNotesV122: vi.fn()
@@ -77,6 +78,7 @@ vi.mock('../../../src/main/ipc/menu/menu-help', () => ({
     helpMenuHandlers: {
         about: menuMocks.helpAbout,
         'release-notes': {
+            'v1.6.1': menuMocks.helpReleaseNotesV161,
             'v1.6.0': menuMocks.helpReleaseNotesV160,
             'v1.3.0': menuMocks.helpReleaseNotesV130,
             'v1.2.2': menuMocks.helpReleaseNotesV122
@@ -139,8 +141,10 @@ describe('HandleBaiZeMenuAction routing', () => {
         expect(menuMocks.helpReleaseNotesV130).toHaveBeenCalled()
     })
 
-    // REL-16：1.6.0（已发布 2026-11-30）等新增版本动作必须与 menu-config 子菜单项逐字对齐。
-    it('should route the v1.6.0 release-notes action (REL-16)', () => {
+    // REL-16：1.6.1（开发中）/ 1.6.0（已发布 2026-11-30）等新增版本动作必须与 menu-config 子菜单项逐字对齐。
+    it('should route the v1.6.1 / v1.6.0 release-notes actions (REL-16)', () => {
+        HandleBaiZeMenuAction('baize:menu:help:release-notes:v1.6.1', {} as never)
+        expect(menuMocks.helpReleaseNotesV161).toHaveBeenCalled()
         HandleBaiZeMenuAction('baize:menu:help:release-notes:v1.6.0', {} as never)
         expect(menuMocks.helpReleaseNotesV160).toHaveBeenCalled()
     })

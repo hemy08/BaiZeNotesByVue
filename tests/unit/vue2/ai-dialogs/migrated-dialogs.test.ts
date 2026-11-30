@@ -8,7 +8,7 @@
  * - ShortcutKeysDialog：快捷键分组/kbd 渲染、关闭 emit；
  * - UpdateLogDialog：更新日志区块/依赖表/i18n 渲染、关闭 emit；
  * - ReleaseNotesDialog：按 version prop 渲染对应发布说明、不存在版本降级文案；
- * - RELEASE_NOTES 数据（REL-16）：最新版本顺序、1.6.0 正式发布标注、中英词条键对称且非空。
+ * - RELEASE_NOTES 数据（REL-16）：最新版本顺序、1.6.1 开发中 / 1.6.0 正式发布标注、中英词条键对称且非空。
  *
  * 说明：所有文案来自共享词典（dialogMain.* / common.* / mainMsg.*），
  * 测试固定 zh-CN 保证与迁移前主进程 HTML 对话框中文输出一致。
@@ -213,8 +213,19 @@ describe('ReleaseNotesDialog（原 JSDOM 版本发布说明）', () => {
         expect(text).toContain('新增 154 个单元测试用例')
     })
 
-    // REL-16：1.6.0 已发布（2026-11-30），对话框必须能打开并展示正式发布日期与内容。
-    it('renders the released 1.6.0 release note (REL-16)', () => {
+    // REL-16：1.6.1 开发中（最新发布版本为 1.6.0），两个版本都必须能打开并展示对应状态与内容。
+    it('renders the newest release notes (1.6.1 in development / 1.6.0 released, REL-16)', () => {
+        const wrapper161 = mount(ReleaseNotesDialog, {
+            ...dialogMountOptions,
+            props: { visible: true, version: '1.6.1' }
+        })
+        const text161 = wrapper161.text()
+        expect(text161).toContain('v1.6.1')
+        expect(text161).toContain('1.6.1 主题可辨识与「暖沙纸感」')
+        expect(text161).toContain('发布日期：开发中')
+        expect(text161).toContain('暖沙纸感')
+        expect(wrapper161.find('.not-found').exists()).toBe(false)
+
         const wrapper = mount(ReleaseNotesDialog, {
             ...dialogMountOptions,
             props: { visible: true, version: '1.6.0' }
@@ -280,8 +291,8 @@ describe('ReleaseNotesDialog（原 JSDOM 版本发布说明）', () => {
 type Dict = { [key: string]: string | Dict }
 
 /** 新增版本的词条分组（顺序与发布说明提炼口径一致） */
-const NEW_VERSIONS = ['1.6.0', '1.5.8', '1.5.7'] as const
-const NEW_VERSION_KEYS = ['v160', 'v158', 'v157'] as const
+const NEW_VERSIONS = ['1.6.1', '1.6.0', '1.5.8'] as const
+const NEW_VERSION_KEYS = ['v161', 'v160', 'v158'] as const
 
 /** 按点分路径取叶子字符串（不存在 / 非字符串返回 undefined） */
 function resolveLeaf(node: unknown, parts: string[]): string | undefined {
@@ -322,12 +333,27 @@ function noteSuffixes(note: (typeof RELEASE_NOTES)[number]): string[] {
 }
 
 describe('RELEASE_NOTES 应用内发布说明数据（REL-16）', () => {
-    it('最新三个版本按 1.6.0 / 1.5.8 / 1.5.7 排列（最新在前）', () => {
+    it('最新三个版本按 1.6.1 / 1.6.0 / 1.5.8 排列（最新在前）', () => {
         expect(RELEASE_NOTES.slice(0, 3).map((note) => note.version)).toEqual([...NEW_VERSIONS])
         expect(RELEASE_NOTES.slice(0, 3).map((note) => note.key)).toEqual([...NEW_VERSION_KEYS])
     })
 
-    it('1.6.0 已发布（2026-11-30），日期与首条亮点均为正式发布内容', () => {
+    it('1.6.1 开发中、1.6.0 已发布（2026-11-30）：日期与首条亮点与发布状态一致', () => {
+        // 1.6.1 仍处开发中：日期为「开发中」，首条亮点为主题可辨识，不写已发布事实。
+        const note161 = findReleaseNote('1.6.1')!
+        expect(note161.date).toBe('开发中')
+        const firstHighlightZh161 = resolveLeaf(MESSAGES['zh-CN'], [
+            'dialogMain',
+            'releaseNotes',
+            note161.key,
+            ...note161.highlightKeys[0].split('.')
+        ])
+        expect(firstHighlightZh161).toContain('浅色主题')
+        expect(firstHighlightZh161).toContain('可辨识')
+        expect(firstHighlightZh161).not.toContain('已发布')
+        expect(note161.techStack).toHaveLength(6)
+
+        // 1.6.0 已发布（2026-11-30），保留正式发布日期与定稿内容。
         const note = findReleaseNote('1.6.0')!
         expect(note).toBeDefined()
         expect(note.date).toBe('2026-11-30')
@@ -384,6 +410,8 @@ describe('RELEASE_NOTES 应用内发布说明数据（REL-16）', () => {
     })
 
     it('findReleaseNote 命中已登记版本、未登记版本返回 undefined', () => {
+        expect(findReleaseNote('1.6.1')?.key).toBe('v161')
+        expect(findReleaseNote('1.6.0')?.key).toBe('v160')
         expect(findReleaseNote('1.5.8')?.key).toBe('v158')
         expect(findReleaseNote('1.5.7')?.key).toBe('v157')
         expect(findReleaseNote('1.5.6')?.key).toBe('v156')

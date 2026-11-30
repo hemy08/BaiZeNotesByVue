@@ -421,7 +421,7 @@ describe('helpMenuHandlers', () => {
     it('should request the release notes Vue dialog for the newest versions (REL-16)', () => {
         const win = makeWindow()
         const handlers = helpMenuHandlers['release-notes'] as Record<string, (w: never) => void>
-        for (const version of ['1.6.0', '1.5.8', '1.5.7']) {
+        for (const version of ['1.6.1', '1.6.0', '1.5.8']) {
             handlers[`v${version}`](win as never)
             expect(treeMocks.requestReleaseNotesDialog).toHaveBeenCalledWith(win, version)
         }

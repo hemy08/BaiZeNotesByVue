@@ -170,6 +170,32 @@ export default {
         fixesTitle: 'Bug fixes',
         improvementsTitle: 'Improvements',
         techStackTitle: 'Tech stack',
+        // REL-16: 1.6.1 is still in development (latest released version is 1.6.0); content will be finalized at release.
+        v161: {
+            title: '1.6.1 Theme Legibility and "Warm Sand Paper"',
+            highlights: {
+                h1: 'Light theme cards and editor backgrounds are now distinguishable: card and hover backgrounds of 14 light themes use theme-tinted light surfaces, so the difference is visible when the editor follows the app theme',
+                h2: 'Added the 31st app theme "Warm Sand Paper" (warm-sand): light tokens from the BaiZeNotesRust UI prototype with a warm, low-contrast paper feel; 15 light + 9 dark + 7 eye-care = 31',
+                h3: 'Duplicate colors fixed: coral and lavender no longer share identical page/card backgrounds, and baize-text and icon no longer share identical dark surfaces; all 31 card backgrounds are unique and the minimum light-group RGB distance is 12.96',
+                h4: 'Dark theme Monaco base is now chosen from actual card brightness; 20 help screenshots were re-captured and the HTML/PDF rebuilt; the theme contrast gate now covers 31×6=186 combinations'
+            },
+            features: {
+                f1: 'Theme 31 "Warm Sand Paper": page #F4F1EA / card #FFFDF8 / text #211F1B / accent #6D5AE0 / hover #F0ECE2; theme-config, ThemeType, LIGHT_THEME_TYPES and the Chinese/English themeNames were synced as the four sources of truth',
+                f2: 'Light theme palette tuning: cardBackground and hoverBackground of 14 light themes (baize, warm, light, lavender, coral, mint, sunset, rose, forest, baize-beast, baize-clear, baize-data-light, baize-mirror-light and chengzhi) now use theme-tinted light surfaces',
+                f3: 'Theme contrast gate expanded to 31 themes × 6 contrast checks = 186 items plus 31 grouping-consistency checks; every new theme must pass all gates',
+                f4: 'Help docs synced: 20 help screenshots re-captured (webp plus png for PDF) and the HTML/PDF regenerated, so the screenshots match the current themes'
+            },
+            improvements: {
+                i1: 'Added color-legibility regression tests: all 31 card backgrounds are pairwise unique, the 15 light themes keep a pairwise RGB distance of at least 8, and coral/lavender plus baize-text/icon no longer share colors',
+                i2: 'The dark-theme Monaco custom-theme base is now selected from the actual cardBackground brightness (vs/vs-dark), fixing the light base wrongly used by dark surfaces such as Baize Icon / Baize Text / Baize Starry',
+                i3: 'Synced the E2E theme card count (31 themes; 15 light / 9 dark / 7 eye-care) and unit/contract/i18n/visual counts; the quality baseline now records 492 test files / 9,252 cases',
+                i4: 'Unified the 31-theme (15 light) wording across README, the DESIGN documentation and the development standard; historical reports keep their point-in-time numbers'
+            },
+            fixes: {
+                x1: 'Fixed light themes whose card background was too close to the page background, making cards and editor backgrounds hard to distinguish (14 light themes)',
+                x2: 'Fixed coral and lavender sharing identical page/card backgrounds, baize-text and icon sharing identical dark surfaces, and dark themes wrongly using the light vs base'
+            }
+        },
         // REL-16: 1.6.0 was released on 2026-11-30; keep it in the same order/source as CHANGELOG, RELEASE-NOTES and the menus.
         v160: {
             title: '1.6.0 Engineering Structure Governance and Release Docs Wrap-up',

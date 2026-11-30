@@ -36,6 +36,29 @@ export interface ReleaseNoteEntry {
 /** 全部版本的发布说明（顺序即帮助菜单版本子菜单顺序，最新在前） */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
     {
+        // REL-16：1.6.1 开发中（最新发布版本为 1.6.0），发布时定稿日期与内容，当前不宣称已发布。
+        version: '1.6.1',
+        date: '开发中',
+        key: 'v161',
+        highlightKeys: ['highlights.h1', 'highlights.h2', 'highlights.h3', 'highlights.h4'],
+        featureKeys: ['features.f1', 'features.f2', 'features.f3', 'features.f4'],
+        improvementKeys: [
+            'improvements.i1',
+            'improvements.i2',
+            'improvements.i3',
+            'improvements.i4'
+        ],
+        fixKeys: ['fixes.x1', 'fixes.x2'],
+        techStack: [
+            { name: 'Electron', value: '43.8.12' },
+            { name: 'Vue', value: '3.5.46' },
+            { name: 'Vite', value: '8.3.8' },
+            { name: 'TypeScript', value: '6.0.3' },
+            { name: 'Monaco Editor', value: '0.57.0' },
+            { name: 'markdown-it', value: '15.0.3' }
+        ]
+    },
+    {
         // REL-16：1.6.0 已发布（2026-11-30），与 CHANGELOG / RELEASE-NOTES / 菜单保持同序同源。
         version: '1.6.0',
         date: '2026-11-30',
