@@ -1,6 +1,6 @@
 /**
  * 主题名称与描述词条（中）
- * CMP-30 收尾：应用主题（34 个）与 Monaco 编辑器主题的名称/描述统一走 i18n key，
+ * CMP-30 收尾：应用主题（1.6.1 主题精简后 26 个）与 Monaco 编辑器主题的名称/描述统一走 i18n key，
  * 主题数据（main/config/theme-config.ts、main/config/theme-registry.ts）保留原中文字段，
  * 仅在词典缺失时作为回退（theme.nameKey ?? theme.name）。
  * 键形约定：
@@ -14,25 +14,9 @@ export default {
             name: '白泽紫韵',
             description: '优雅的紫色渐变主题'
         },
-        warm: {
-            name: '暖白温馨',
-            description: '温暖的米白色主题'
-        },
-        light: {
-            name: '清新简约',
-            description: '简洁明亮的浅色主题'
-        },
         lavender: {
             name: '薰衣草梦',
             description: '浅蓝浅紫渐变护眼主题'
-        },
-        coral: {
-            name: '珊瑚暖阳',
-            description: '温暖的珊瑚色主题'
-        },
-        mint: {
-            name: '薄荷清风',
-            description: '清新的薄荷绿主题'
         },
         sunset: {
             name: '日落余晖',
@@ -49,10 +33,6 @@ export default {
         deepdark: {
             name: '极简深黑',
             description: '纯黑背景深色主题'
-        },
-        icon: {
-            name: '白泽图标',
-            description: '与白泽图标一致的紫粉渐变主题'
         },
         ocean: {
             name: '深海蔚蓝',
@@ -98,10 +78,6 @@ export default {
             name: '白泽星空',
             description: '深蓝星空配金色主题'
         },
-        'baize-beast': {
-            name: '白泽神兽',
-            description: '紫粉渐变配白色神兽主题'
-        },
         'baize-clear': {
             name: '白泽清晰',
             description: '紫粉渐变配金色高对比主题'
@@ -110,17 +86,9 @@ export default {
             name: '白泽数据浅色',
             description: '清新数据主题，青紫渐变，浅色背景'
         },
-        'baize-mirror-light': {
-            name: '白泽镜像浅色',
-            description: '科技镜像主题，透镜设计，纯净白色'
-        },
         'baize-data-dark': {
             name: '白泽数据深色',
             description: '数据科技主题，青紫光晕，深色背景'
-        },
-        'baize-mirror-dark': {
-            name: '白泽镜像深色',
-            description: '科技洞察主题，透镜光效，深邃夜空'
         },
         chengzhi: {
             name: '澄纸·浅色',

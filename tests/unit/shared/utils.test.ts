@@ -658,8 +658,8 @@ describe('utils 侧 IPC 注册收口（registerUtilsIpcHandlers）', () => {
         it('should return styles for a requested theme type', () => {
             configMocks.getThemeStylesByType.mockReturnValue({ name: 'x-theme' })
             const handler = ipcMocks.handle.get('baize:theme:get-current-styles')!
-            expect(handler(trustedEvent(), 'warm')).toEqual({ name: 'x-theme' })
-            expect(configMocks.getThemeStylesByType).toHaveBeenCalledWith('warm')
+            expect(handler(trustedEvent(), 'warm-sand')).toEqual({ name: 'x-theme' })
+            expect(configMocks.getThemeStylesByType).toHaveBeenCalledWith('warm-sand')
         })
 
         it('should return current theme styles without a type', () => {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 34 套应用主题对比度硬门禁（1.5.6 方案一批次 A：REQ-01 / REQ-02 / REQ-03）
+ * 26 套应用主题对比度硬门禁（1.5.6 方案一批次 A：REQ-01 / REQ-02 / REQ-03；
+ * 1.6.1 主题精简后由 34 套收敛为 26 套）
  *
  * ## 为什么需要本脚本
  * 1.5.5 主题一致性扫描（证据 out/tmp/fix-dark-theme/theme-consistency-scan.json）发现 14 套
@@ -20,12 +21,12 @@
  *    resolveSemanticThemeGroup 同口径（该函数是运行时兜底，本门禁保证声明数据本身自洽）。
  *
  * ## 数据来源（纯静态解析，不 import 主进程运行时模块，避免 electron-store 依赖链）
- * - 主题配色：src/main/config/theme-config.ts 的 `themes` 注册表（34 项）；
+ * - 主题配色：src/main/config/theme-config.ts 的 `themes` 注册表（26 项）；
  * - 分组声明：src/shared/constants/ui/theme.ts 的 LIGHT_THEME_TYPES / DARK_THEME_TYPES /
  *   EYECARE_THEME_TYPES（解析约束与 tests/unit/contract/theme-contract.test.ts 同形状）。
  *
  * ## 用法
- *   node build/checks/check-theme-contrast.js           # 输出 34 行表格 + 失败列表；有失败 exit 1
+ *   node build/checks/check-theme-contrast.js           # 输出 26 行表格 + 失败列表；有失败 exit 1
  *   node build/checks/check-theme-contrast.js --brief   # 只输出汇总与失败列表（质量基线集成用）
  *   node build/checks/check-theme-contrast.js --json    # 输出 JSON（测试 / 工具消费）
  *   node build/checks/check-theme-contrast.js --help
@@ -255,7 +256,7 @@ function parseThemesFromSource(source) {
     return entries
 }
 
-/** 读取并解析主进程主题注册表（34 项） */
+/** 读取并解析主进程主题注册表（26 项） */
 function parseThemes() {
     return parseThemesFromSource(fs.readFileSync(THEME_CONFIG_PATH, 'utf-8'))
 }
@@ -424,8 +425,8 @@ function evaluateThemes(themeEntries, declaredGroups) {
 function checkThemeContrast() {
     const themeEntries = parseThemes()
     const declaredGroups = parseDeclaredGroups()
-    if (themeEntries.length !== 34) {
-        throw new Error(`主题注册表应有 34 项，实际解析到 ${themeEntries.length} 项`)
+    if (themeEntries.length !== 26) {
+        throw new Error(`主题注册表应有 26 项，实际解析到 ${themeEntries.length} 项`)
     }
     return evaluateThemes(themeEntries, declaredGroups)
 }
@@ -444,7 +445,7 @@ function formatMetric(value) {
     return value === null ? 'N/A' : value.toFixed(2)
 }
 
-/** 输出表格（34 行 + 表头） */
+/** 输出表格（26 行 + 表头） */
 function formatTable(rows) {
     const columns = [
         { title: '主题', width: 18 },
@@ -482,7 +483,7 @@ function formatTable(rows) {
 /** 输出汇总 + 失败列表 */
 function formatSummary(result) {
     const lines = [
-        `主题总数：${result.themeCount}（期望 34）`,
+        `主题总数：${result.themeCount}（期望 26）`,
         `对比度检查组合：${result.contrastCheckCount} 项（${result.themeCount} 主题 × ${CONTRAST_RULES.length} 组合）` +
             ` + 分组一致性 ${result.groupCheckCount} 项`,
         `阈值：正文/底 ${WCAG_THRESHOLDS.textOnBackground}、正文/卡 ${WCAG_THRESHOLDS.textOnCard}、` +
@@ -508,7 +509,7 @@ function printUsage() {
     console.log(
         [
             '用法：node build/checks/check-theme-contrast.js [--brief] [--json] [--help]',
-            '  默认      输出 34 套主题对比度表格 + 汇总；有失败 exit 1',
+            '  默认      输出 26 套主题对比度表格 + 汇总；有失败 exit 1',
             '  --brief   只输出汇总与失败列表（质量基线集成用）',
             '  --json    输出 JSON 结果（测试 / 工具消费）',
             '  --help    显示本帮助'
@@ -552,7 +553,7 @@ function main() {
         console.log(JSON.stringify(result, null, 2))
     } else {
         if (!parsed.options.brief) {
-            console.log('[theme-contrast] 34 套应用主题对比度扫描（WCAG 2.x）')
+            console.log('[theme-contrast] 26 套应用主题对比度扫描（WCAG 2.x）')
             console.log(formatTable(result.rows))
             console.log('')
         }

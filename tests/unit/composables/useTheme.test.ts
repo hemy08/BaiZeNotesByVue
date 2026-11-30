@@ -759,7 +759,7 @@ describe('applyUiAppearance：界面风格/密度/减少透明（视觉升级 P0
 
     it('glass + 高饱和主题：回退 paper 材质（flat）', () => {
         const theme = useTheme()
-        theme.applyUiAppearance({ uiStyle: 'glass' }, BAIZE_STYLES, 'coral')
+        theme.applyUiAppearance({ uiStyle: 'glass' }, BAIZE_STYLES, 'sunset')
         expect(rootDataset().style).toBe('paper')
         expect(rootDataset().glassMode).toBe('flat')
     })

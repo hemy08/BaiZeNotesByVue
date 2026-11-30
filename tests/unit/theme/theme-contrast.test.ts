@@ -1,9 +1,9 @@
 /**
- * 34 套应用主题对比度硬门禁回归测试（1.5.6 方案一批次 A / REQ-01、REQ-02、REQ-03）
+ * 26 套应用主题对比度硬门禁回归测试（1.5.6 方案一批次 A / REQ-01、REQ-02、REQ-03）
  *
  * 守护目标：
- * 1. 真实主题数据全部达标：34 主题 × 6 组对比度（正文/页面底、正文/卡片面、次要/页面底、
- *    次要/卡片面、按钮文字/按钮底、强调色/页面底）+ 34 项「声明分组 = 实测明暗」；
+ * 1. 真实主题数据全部达标：26 主题 × 6 组对比度（正文/页面底、正文/卡片面、次要/页面底、
+ *    次要/卡片面、按钮文字/按钮底、强调色/页面底）+ 26 项「声明分组 = 实测明暗」（1.6.1 主题精简后）；
  * 2. 红→绿回归证据：把 1.5.5 扫描到的**修正前历史配色/分组**注入门禁，必须失败（说明护栏
  *    确实能拦住回归），再用当前真源验证通过；
  * 3. 门禁脚本自身逻辑边界：颜色解析、相对亮度、WCAG 阈值（4.5 / 3）临界值、非法颜色；
@@ -114,17 +114,17 @@ function failureCodes(result: ContrastResult): string[] {
 // =============================================================================================
 // 1. 真实主题数据（REQ-01 / REQ-02 / REQ-03 验收）
 // =============================================================================================
-describe('34 套主题对比度硬门禁（真实真源）', () => {
-    it('主题数为 34，全部 204 项对比度组合与 34 项分组一致性均通过', () => {
+describe('26 套主题对比度硬门禁（真实真源）', () => {
+    it('主题数为 26，全部 156 项对比度组合与 26 项分组一致性均通过', () => {
         const result = gate.checkThemeContrast()
         expect(result.ok).toBe(true)
-        expect(result.themeCount).toBe(34)
-        expect(result.contrastCheckCount).toBe(34 * gate.CONTRAST_RULES.length)
-        expect(result.groupCheckCount).toBe(34)
+        expect(result.themeCount).toBe(26)
+        expect(result.contrastCheckCount).toBe(26 * gate.CONTRAST_RULES.length)
+        expect(result.groupCheckCount).toBe(26)
         expect(result.failures).toEqual([])
     })
 
-    it('逐主题逐组合断言阈值：六项对比度全部达标（34 × 6）', () => {
+    it('逐主题逐组合断言阈值：六项对比度全部达标（26 × 6）', () => {
         const { rows } = gate.checkThemeContrast()
         const thresholds = gate.WCAG_THRESHOLDS
         let checked = 0
@@ -142,16 +142,14 @@ describe('34 套主题对比度硬门禁（真实真源）', () => {
             expect(thresholds.buttonTextOnButton).toBe(4.5)
             expect(thresholds.accentOnBackground).toBe(3)
         }
-        expect(checked).toBe(34 * 6)
+        expect(checked).toBe(26 * 6)
     })
 
-    it('REQ-01：14 套历史按钮对比度不足主题全部 ≥4.5（当前真源）', () => {
-        // 1.5.5 扫描（out/tmp/fix-dark-theme/theme-consistency-scan.json）中的 14 套按钮失败主题
+    it('REQ-01：保留的 10 套历史按钮不足主题全部 ≥4.5（当前真源）', () => {
+        // 1.5.5 扫描（out/tmp/fix-dark-theme/theme-consistency-scan.json）中的 14 套按钮失败主题；
+        // 1.6.1 主题精简删除了 warm / coral / mint / baize-mirror-light 4 套，此处校验保留的 10 套。
         const previouslyFailingButtonThemes = [
-            'warm',
             'lavender',
-            'coral',
-            'mint',
             'sunset',
             'eyecare-green',
             'eyecare-beige',
@@ -160,8 +158,7 @@ describe('34 套主题对比度硬门禁（真实真源）', () => {
             'eyecare-amber',
             'eyecare-teal',
             'eyecare-lilac',
-            'baize-data-light',
-            'baize-mirror-light'
+            'baize-data-light'
         ]
         const buttons = new Map(
             gate
@@ -173,10 +170,10 @@ describe('34 套主题对比度硬门禁（真实真源）', () => {
         }
     })
 
-    it('REQ-02：三组声明数量 17 / 10 / 7，声明分组与实测明暗一致', () => {
+    it('REQ-02：三组声明数量 11 / 8 / 7，声明分组与实测明暗一致', () => {
         const declared = gate.parseDeclaredGroups()
-        expect(declared.light).toHaveLength(17)
-        expect(declared.dark).toHaveLength(10)
+        expect(declared.light).toHaveLength(11)
+        expect(declared.dark).toHaveLength(8)
         expect(declared.eyecare).toHaveLength(7)
         // 2026-11-28 修正：forest 实测浅色底 → 浅色组；baize-text / baize-starry 实测深色底 → 深色组
         expect(declared.light).toContain('forest')
@@ -201,12 +198,9 @@ describe('红→绿：修正前历史配色/分组注入后门禁必须失败', 
         return entry
     }
 
-    /** 1.5.5 扫描报告中的按钮失败主题及其修正前 buttonBackground 历史值 */
+    /** 1.5.5 扫描报告中的按钮失败主题及其修正前 buttonBackground 历史值（1.6.1 精简后保留 10 套） */
     const HISTORICAL_BUTTON_BACKGROUND: Record<string, string> = {
-        warm: '#e07a5f',
         lavender: '#8b7ec8',
-        coral: '#e07850',
-        mint: '#3cb371',
         sunset: '#e08840',
         'eyecare-green': '#4caf50',
         'eyecare-beige': '#c9a66b',
@@ -215,14 +209,13 @@ describe('红→绿：修正前历史配色/分组注入后门禁必须失败', 
         'eyecare-amber': '#d4a050',
         'eyecare-teal': '#26a69a',
         'eyecare-lilac': '#9a70a0',
-        'baize-data-light': '#0EA5E9',
-        'baize-mirror-light': '#8B5CF6'
+        'baize-data-light': '#0EA5E9'
     }
 
-    it('14 套历史按钮配色注入 → buttonTextOnButton 失败（当前真源同主题通过）', () => {
+    it('10 套保留主题历史按钮配色注入 → buttonTextOnButton 失败（当前真源同主题通过）', () => {
         for (const [type, historicalBackground] of Object.entries(HISTORICAL_BUTTON_BACKGROUND)) {
             const entry = entryOf(type)
-            // 修正前这 14 套按钮文字均为白色（真源中存在 #ffffff / #FFFFFF 两种大小写）
+            // 修正前这些主题按钮文字均为白色（真源中存在 #ffffff / #FFFFFF 两种大小写）
             expect(entry.fields.buttonTextColor.toLowerCase(), `${type}.buttonTextColor`).toBe(
                 '#ffffff'
             )
@@ -238,12 +231,9 @@ describe('红→绿：修正前历史配色/分组注入后门禁必须失败', 
         }
     })
 
-    /** 1.5.5 扫描报告中的强调色/页面底失败主题及其修正前 accentColor 历史值 */
+    /** 1.5.5 扫描报告中的强调色/页面底失败主题及其修正前 accentColor 历史值（1.6.1 精简后保留 10 套） */
     const HISTORICAL_ACCENT_COLOR: Record<string, string> = {
-        warm: '#e07a5f',
         lavender: '#8b7ec8',
-        coral: '#e07850',
-        mint: '#3cb371',
         sunset: '#e08840',
         'eyecare-green': '#4caf50',
         'eyecare-beige': '#c9a66b',
@@ -255,7 +245,7 @@ describe('红→绿：修正前历史配色/分组注入后门禁必须失败', 
         'baize-data-light': '#0EA5E9'
     }
 
-    it('13 套历史强调色注入 → accentOnBackground 失败（当前真源同主题通过）', () => {
+    it('10 套保留主题历史强调色注入 → accentOnBackground 失败（当前真源同主题通过）', () => {
         for (const [type, historicalAccent] of Object.entries(HISTORICAL_ACCENT_COLOR)) {
             const entry = entryOf(type)
             const injected = cloneThemeEntry(entry, { accentColor: historicalAccent })
@@ -429,27 +419,27 @@ describe('门禁脚本存在性与可执行约定', () => {
         expect(source).toContain('主题对比度门禁')
     })
 
-    it('CLI --brief：exit 0，输出 34 主题汇总（质量基线/CI 可直接调用）', () => {
+    it('CLI --brief：exit 0，输出 26 主题汇总（质量基线/CI 可直接调用）', () => {
         const output = execFileSync(process.execPath, [GATE_SCRIPT, '--brief'], {
             encoding: 'utf8',
             cwd: ROOT
         })
-        expect(output).toContain('主题总数：34')
+        expect(output).toContain('主题总数：26')
         expect(output).toContain('✅ 全部通过')
     })
 
-    it('CLI 默认输出：34 行主题表格 + 汇总，并可 --json 输出结构化结果', () => {
+    it('CLI 默认输出：26 行主题表格 + 汇总，并可 --json 输出结构化结果', () => {
         const textOutput = execFileSync(process.execPath, [GATE_SCRIPT], {
             encoding: 'utf8',
             cwd: ROOT
         })
         for (const type of [
-            'warm',
             'lavender',
             'forest',
             'baize-text',
             'baize-starry',
-            'baize-mirror-dark'
+            'warm-sand',
+            'night-voyage'
         ]) {
             expect(textOutput).toContain(type)
         }
@@ -459,8 +449,8 @@ describe('门禁脚本存在性与可执行约定', () => {
         })
         const parsed = JSON.parse(jsonOutput) as ContrastResult
         expect(parsed.ok).toBe(true)
-        expect(parsed.themeCount).toBe(34)
-        expect(parsed.rows).toHaveLength(34)
+        expect(parsed.themeCount).toBe(26)
+        expect(parsed.rows).toHaveLength(26)
     })
 
     it('非法参数：输出错误并 exit 1（门禁脚本不接受未知开关）', () => {

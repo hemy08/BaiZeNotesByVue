@@ -221,9 +221,12 @@ describe('ReleaseNotesDialog（原 JSDOM 版本发布说明）', () => {
         })
         const text161 = wrapper161.text()
         expect(text161).toContain('v1.6.1')
-        expect(text161).toContain('1.6.1 主题可辨识与「暖沙纸感」')
+        expect(text161).toContain('1.6.1 主题可辨识与主题精简')
         expect(text161).toContain('发布日期：开发中')
         expect(text161).toContain('暖沙纸感')
+        // 1.6.1 主题精简：新增四套并删除/合并八套重叠主题，最终保留 26 套
+        expect(text161).toContain('保留 26 套')
+        expect(text161).toContain('回退默认主题「白泽紫韵」')
         expect(wrapper161.find('.not-found').exists()).toBe(false)
 
         const wrapper = mount(ReleaseNotesDialog, {

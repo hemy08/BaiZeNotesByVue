@@ -29,7 +29,8 @@ import type { MonacoThemeConfig } from './theme-registry'
 export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
 
 /**
- * 34 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
+ * 26 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03；
+ * 1.6.1 主题精简：删除 8 套重叠主题后由 34 套收敛为 26 套）
  *
  * 2026-11-28 对比度修复（依据 out/tmp/fix-dark-theme/theme-consistency-scan.json 实测）：
  * - 14 套浅色主题的「按钮文字（白）/按钮底（原强调色）」对比度仅 2.30~4.23:1，不足 WCAG AA。
@@ -75,8 +76,19 @@ export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
  * - 三套均通过对比度硬门禁 6 项组合（正文/底 13.21~14.87、正文/卡 13.56~14.15、
  *   次要/底 5.02~7.36、次要/卡 5.37~6.72、按钮文字/底 4.83~8.13、强调/底 4.29~8.58）；
  * - 分组基线更新为浅色 17 / 深色 10 / 护眼 7 = 34 套；对比度门禁同步扩展为
- *   34 主题 × 6 组 = 204 项对比度 + 34 项分组一致性；
+ *   34 主题 × 6 组 = 204 项对比度 + 34 项分组一致性（历史时点，已由下方 1.6.1 精简覆盖）；
  * - 浅色组 17 套卡片面两两唯一、组内 RGB 欧氏距离 ≥ 8（当前最小 8.60，warm-sand ↔ mist-pine）。
+ *
+ * 2026-11-30 1.6.1 主题精简（用户明确要求直接删除重叠主题并合并式收敛）：
+ * - 删除 8 套重叠主题：warm / light / baize-beast / baize-mirror-light / baize-mirror-dark /
+ *   icon / coral / mint（删除的是重复语义与重复定位的主题，不做隐藏、不做逐项迁移）；
+ * - 保留 26 套 = 浅色 11 / 深色 8 / 护眼 7（分组清单见 shared/constants/ui/theme.ts）；
+ * - 旧配置中的已删除主题不做逐项映射：`normalizeThemeType` 对非注册表值统一回退默认主题
+ *   `baize`（getCurrentTheme / getThemeStylesByType / getCurrentThemeStyles 全链路安全），
+ *   渲染层 `loadAllConfigs` 读取 theme 配置时同样把非法/已删除 currentTheme 归一到 baize；
+ * - 对比度门禁同步为 26 主题 × 6 组 = 156 项 + 26 项分组一致性（阈值不变）；
+ * - 浅色组 11 套卡片面两两唯一、组内 RGB 欧氏距离 ≥ 8（删除后最小仍为 8.60，
+ *   warm-sand ↔ mist-pine）。
  */
 export const themes: Record<ThemeType, ThemeStyles> = {
     baize: {
@@ -95,38 +107,6 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonTextColor: '#ffffff',
         hoverBackground: '#ddc9ff'
     },
-    warm: {
-        name: '暖白温馨',
-        nameKey: 'themeNames.app.warm.name',
-        description: '温暖的米白色主题',
-        descKey: 'themeNames.app.warm.description',
-        titleBarGradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
-        backgroundColor: '#faf8f5',
-        cardBackground: '#f7e3c6',
-        textColor: '#3d3d3d',
-        secondaryTextColor: '#777777',
-        borderColor: '#e8e0d8',
-        accentColor: '#cd4a28',
-        buttonBackground: '#cd4a28',
-        buttonTextColor: '#ffffff',
-        hoverBackground: '#efd4ad'
-    },
-    light: {
-        name: '清新简约',
-        nameKey: 'themeNames.app.light.name',
-        description: '简洁明亮的浅色主题',
-        descKey: 'themeNames.app.light.description',
-        titleBarGradient: 'linear-gradient(135deg, #e3f2fd 0%, #bbdefb 50%, #90caf9 100%)',
-        backgroundColor: '#ffffff',
-        cardBackground: '#dceafa',
-        textColor: '#212121',
-        secondaryTextColor: '#757575',
-        borderColor: '#e0e0e0',
-        accentColor: '#1976d2',
-        buttonBackground: '#1976d2',
-        buttonTextColor: '#ffffff',
-        hoverBackground: '#c8def7'
-    },
     lavender: {
         name: '薰衣草梦',
         nameKey: 'themeNames.app.lavender.name',
@@ -142,40 +122,6 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonBackground: '#7869bf',
         buttonTextColor: '#ffffff',
         hoverBackground: '#d2c3f5'
-    },
-    coral: {
-        name: '珊瑚暖阳',
-        nameKey: 'themeNames.app.coral.name',
-        description: '温暖的珊瑚色主题',
-        descKey: 'themeNames.app.coral.description',
-        titleBarGradient: 'linear-gradient(135deg, #ffb8a3 0%, #ff9a8b 100%)',
-        // 2026-11-30 配色批次：页面底/卡片面原与 lavender 完全相同（#e8e4f8 / #f5f2fa），
-        // 改为珊瑚语义的暖白底 + 珊瑚浅卡片面，并同步边框/hover 保持珊瑚识别度。
-        backgroundColor: '#fff1ec',
-        cardBackground: '#ffd4c4',
-        textColor: '#4a3530',
-        secondaryTextColor: '#7a6555',
-        borderColor: '#f4c9bc',
-        accentColor: '#c55023',
-        buttonBackground: '#c55023',
-        buttonTextColor: '#ffffff',
-        hoverBackground: '#ffc2ae'
-    },
-    mint: {
-        name: '薄荷清风',
-        nameKey: 'themeNames.app.mint.name',
-        description: '清新的薄荷绿主题',
-        descKey: 'themeNames.app.mint.description',
-        titleBarGradient: 'linear-gradient(135deg, #a8e6cf 0%, #7fcdbb 100%)',
-        backgroundColor: '#f0faf5',
-        cardBackground: '#c9f2df',
-        textColor: '#2a4a3a',
-        secondaryTextColor: '#5a7a6a',
-        borderColor: '#c8e8d8',
-        accentColor: '#2c8453',
-        buttonBackground: '#2c8453',
-        buttonTextColor: '#ffffff',
-        hoverBackground: '#b5ebd2'
     },
     sunset: {
         name: '日落余晖',
@@ -243,22 +189,6 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonBackground: '#bb86fc',
         buttonTextColor: '#000000',
         hoverBackground: '#1f1f1f'
-    },
-    icon: {
-        name: '白泽图标',
-        nameKey: 'themeNames.app.icon.name',
-        description: '与白泽图标一致的紫粉渐变主题',
-        descKey: 'themeNames.app.icon.description',
-        titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)',
-        backgroundColor: '#1a1625',
-        cardBackground: '#2d2640',
-        textColor: '#e8e0f8',
-        secondaryTextColor: '#b8b0c8',
-        borderColor: '#3d3560',
-        accentColor: '#f093fb',
-        buttonBackground: '#f093fb',
-        buttonTextColor: '#1a1625',
-        hoverBackground: '#352d50'
     },
     ocean: {
         name: '深海蔚蓝',
@@ -410,8 +340,9 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         description: '紫粉渐变配金色文字深色主题',
         descKey: 'themeNames.app.baize-text.description',
         titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)',
-        // 2026-11-30 配色批次：页面底/卡片面/悬停/边框原与 icon 完全相同（#1a1625 / #2d2640 /
-        // #352d50 / #3d3560），改为更深一档区分；其余字段（含金色强调）不动。
+        // 2026-11-30 配色批次：页面底/卡片面/悬停/边框原与 icon 主题完全相同（#1a1625 /
+        // #2d2640 / #352d50 / #3d3560），改为更深一档区分；其余字段（含金色强调）不动。
+        // 1.6.1 主题精简：icon 已删除（旧配置回退默认 baize），本主题为深色组保留主题。
         backgroundColor: '#1f1830',
         cardBackground: '#342b4d',
         textColor: '#e8e0f8',
@@ -437,22 +368,6 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonBackground: '#ffd700',
         buttonTextColor: '#0a1929',
         hoverBackground: '#252e5e'
-    },
-    'baize-beast': {
-        name: '白泽神兽',
-        nameKey: 'themeNames.app.baize-beast.name',
-        description: '紫粉渐变配白色神兽主题',
-        descKey: 'themeNames.app.baize-beast.description',
-        titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)',
-        backgroundColor: '#f5f0fa',
-        cardBackground: '#f9dbff',
-        textColor: '#3d3d3d',
-        secondaryTextColor: '#6d6d6d',
-        borderColor: '#e0d8f0',
-        accentColor: '#764ba2',
-        buttonBackground: '#764ba2',
-        buttonTextColor: '#ffffff',
-        hoverBackground: '#f3c4ff'
     },
     'baize-clear': {
         name: '白泽清晰',
@@ -486,22 +401,6 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonTextColor: '#FFFFFF',
         hoverBackground: '#bdd4ef'
     },
-    'baize-mirror-light': {
-        name: '白泽镜像浅色',
-        nameKey: 'themeNames.app.baize-mirror-light.name',
-        description: '科技镜像主题，透镜设计，纯净白色',
-        descKey: 'themeNames.app.baize-mirror-light.description',
-        titleBarGradient: 'linear-gradient(135deg, #8B5CF6 0%, #0EA5E9 100%)',
-        backgroundColor: '#FFFFFF',
-        cardBackground: '#dfe5ed',
-        textColor: '#0F172A',
-        secondaryTextColor: '#475569',
-        borderColor: '#CBD5E1',
-        accentColor: '#8553F6',
-        buttonBackground: '#8553F6',
-        buttonTextColor: '#FFFFFF',
-        hoverBackground: '#cfd8e5'
-    },
     'baize-data-dark': {
         name: '白泽数据深色',
         nameKey: 'themeNames.app.baize-data-dark.name',
@@ -518,23 +417,7 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonTextColor: '#020617',
         hoverBackground: '#1E293B'
     },
-    'baize-mirror-dark': {
-        name: '白泽镜像深色',
-        nameKey: 'themeNames.app.baize-mirror-dark.name',
-        description: '科技洞察主题，透镜光效，深邃夜空',
-        descKey: 'themeNames.app.baize-mirror-dark.description',
-        titleBarGradient: 'linear-gradient(135deg, #6C5CE7 0%, #00E0FF 100%)',
-        backgroundColor: '#0B1120',
-        cardBackground: '#111B33',
-        textColor: '#F8FAFC',
-        secondaryTextColor: '#CBD5E1',
-        borderColor: '#1E3A5F',
-        accentColor: '#6C5CE7',
-        buttonBackground: '#6C5CE7',
-        buttonTextColor: '#FFFFFF',
-        hoverBackground: '#1E293B'
-    },
-    // 2.0「澄纸」新增（UI-04 主题计数 28 → 30；只新增，不改存量 28 套）
+    // 2.0「澄纸」新增（只新增，不改存量主题）
     chengzhi: {
         name: '澄纸·浅色',
         nameKey: 'themeNames.app.chengzhi.name',
@@ -766,7 +649,7 @@ function getStore(): Store<ThemeStoreShape> {
 }
 
 /**
- * 全部应用主题（34 项，顺序即 `themes` 注册表定义顺序）。
+ * 全部应用主题（26 项，顺序即 `themes` 注册表定义顺序；1.6.1 主题精简后）。
  * 第 2 批：返回类型改用 shared 的 `ThemeListResult`（= ThemeListItem[]），
  * 与 IPC.THEME.GET_ALL_THEMES 的响应契约同一真源。
  */
@@ -791,6 +674,10 @@ export function isKnownThemeType(value: unknown): value is ThemeType {
  * AS-4：把任意输入收敛为已知主题类型；未知值回退默认主题 'baize'。
  * 用于兜底历史损坏配置（如手工改坏 theme-config.json、旧版本写入非法值），
  * 避免 getCurrentThemeStyles() 返回 undefined 后在 HTML 对话框模板中抛 TypeError。
+ *
+ * 1.6.1 主题精简：warm / light / baize-beast / baize-mirror-light / baize-mirror-dark /
+ * icon / coral / mint 共 8 套已删除，旧配置中残留的这 8 个 id 不再是已知主题，
+ * 统一走本函数回退默认主题 `baize`（不做逐项映射；渲染层读配置时同样归一）。
  */
 export function normalizeThemeType(value: unknown): ThemeType {
     return isKnownThemeType(value) ? value : DEFAULT_THEME_TYPE

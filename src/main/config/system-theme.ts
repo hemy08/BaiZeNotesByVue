@@ -5,7 +5,8 @@
  * 选择语义对应的应用主题并立即应用 + 广播（广播载荷经 buildThemeBroadcastPayload 统一组装、
  * 经 utils/theme-broadcast.ts 的 broadcastThemeToAllWindows 唯一广播实现发出）：
  * - 深色 → 'dark'（主题注册表中的「深邃夜空」，theme-config.ts themes.dark，确实存在）；
- * - 浅色 → 'light'（主题注册表中的「清新简约」，theme-config.ts themes.light，确实存在）；
+ * - 浅色 → 'chengzhi'（主题注册表中的「澄纸·浅色」，theme-config.ts themes.chengzhi；
+ *   1.6.1 主题精简删除了原 SYSTEM_LIGHT_THEME 'light'，改用保留主题中的默认浅色语义主题）；
  * 若未来注册表移除这两个主题，resolveSystemTheme 经 isKnownThemeType 防御性回退默认主题
  * 'baize'（DEFAULT_THEME_TYPE），不会向 store 写入非法主题值。
  *
@@ -37,8 +38,8 @@ import { logger } from '../utils/logger'
 
 /** 系统深色对应的应用主题（theme-config 注册表中的「深邃夜空」） */
 const SYSTEM_DARK_THEME: ThemeType = 'dark'
-/** 系统浅色对应的应用主题（theme-config 注册表中的「清新简约」） */
-const SYSTEM_LIGHT_THEME: ThemeType = 'light'
+/** 系统浅色对应的应用主题（theme-config 注册表中的「澄纸·浅色」；原 'light' 已于 1.6.1 删除） */
+const SYSTEM_LIGHT_THEME: ThemeType = 'chengzhi'
 
 /** 按当前系统深浅色解析目标主题；注册表缺失时回退默认主题（防御性兜底） */
 function resolveSystemTheme(): ThemeType {

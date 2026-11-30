@@ -1,8 +1,9 @@
 /**
  * 批次 B #7：src/main/config/system-theme.ts 单元测试（vitest node 环境）
- * 覆盖：useSystemTheme 开启时按 nativeTheme.shouldUseDarkColors 选择 dark/light 主题、
+ * 覆盖：useSystemTheme 开启时按 nativeTheme.shouldUseDarkColors 选择 dark/chengzhi 主题、
  * setThemeConfig 应用 + theme-broadcast 唯一广播、关闭时不动作、注册表缺失回退默认主题、
  * 监听注册单例与随退出清理（stopSystemThemeWatcher 移除监听）
+ * 1.6.1 主题精简：系统浅色对应主题由已删除的 'light' 改为保留主题 'chengzhi'（澄纸·浅色）。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
@@ -58,7 +59,7 @@ const themeConfigMocks = vi.hoisted(() => ({
 vi.mock('../../../src/main/config/theme-config', () => ({
     DEFAULT_THEME_TYPE: 'baize',
     isKnownThemeType: (value: string) =>
-        themeConfigMocks.isKnown && (value === 'dark' || value === 'light'),
+        themeConfigMocks.isKnown && (value === 'dark' || value === 'chengzhi'),
     setThemeConfig: themeConfigMocks.setThemeConfig,
     getCurrentTheme: themeConfigMocks.getCurrentTheme,
     getCurrentThemeStyles: themeConfigMocks.getCurrentThemeStyles,
@@ -129,7 +130,7 @@ describe('system-theme (批次 B #7)', () => {
         nativeThemeMocks.shouldUseDarkColors = false
         applySystemThemeNow()
 
-        expect(themeConfigMocks.setThemeConfig).toHaveBeenCalledWith({ currentTheme: 'light' })
+        expect(themeConfigMocks.setThemeConfig).toHaveBeenCalledWith({ currentTheme: 'chengzhi' })
         expect(broadcastMocks.broadcast).toHaveBeenCalledTimes(1)
     })
 
@@ -141,10 +142,10 @@ describe('system-theme (批次 B #7)', () => {
         expect(broadcastMocks.broadcast).not.toHaveBeenCalled()
     })
 
-    it('should fall back to the default theme when dark/light are not in the registry', () => {
+    it('should fall back to the default theme when dark/chengzhi are not in the registry', () => {
         themeConfigMocks.isKnown = false
         // 当前主题与兜底目标不同（P3 脏检查），才会写盘与广播
-        themeConfigMocks.getCurrentTheme.mockReturnValue('light')
+        themeConfigMocks.getCurrentTheme.mockReturnValue('chengzhi')
         applySystemThemeNow()
 
         expect(themeConfigMocks.setThemeConfig).toHaveBeenCalledWith({ currentTheme: 'baize' })
@@ -191,7 +192,7 @@ describe('system-theme (批次 B #7)', () => {
         nativeThemeMocks.shouldUseDarkColors = false
         triggerNativeThemeUpdate()
 
-        expect(themeConfigMocks.setThemeConfig).toHaveBeenCalledWith({ currentTheme: 'light' })
+        expect(themeConfigMocks.setThemeConfig).toHaveBeenCalledWith({ currentTheme: 'chengzhi' })
         expect(broadcastMocks.broadcast).toHaveBeenCalledTimes(1)
     })
 

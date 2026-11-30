@@ -19,9 +19,13 @@
  * - 渲染层 `ThemeSettingDialog.vue` / `SystemSettingDialog.vue` / `BaiZeNotes.vue`
  *   从本文件（经 shared/types 统一出口）引用，不再各自维护 partial 副本。
  *
- * ## 34 主题与明暗分组
- * 34 项 `ThemeType` 的权威顺序/取值与 `src/main/config/theme-config.ts` 的 `themes`
+ * ## 26 主题与明暗分组
+ * 26 项 `ThemeType` 的权威顺序/取值与 `src/main/config/theme-config.ts` 的 `themes`
  * 注册表逐项一致（`tests/unit/contract/theme-contract.test.ts` 静态双向核对）。
+ * 1.6.1 主题精简：删除 8 套重叠主题（warm / light / baize-beast / baize-mirror-light /
+ * baize-mirror-dark / icon / coral / mint），保留 26 套（浅色 11 / 深色 8 / 护眼 7）；
+ * 旧配置中的已删除主题不做逐项迁移，主进程 `normalizeThemeType` 与渲染层读取配置时
+ * 统一回退默认主题 `baize`。
  * 明暗/护眼分组清单见 `src/shared/constants/ui/theme.ts` 的 `THEME_GROUPS`
  * （唯一真源：主进程主题定义不含 isDark 标志字段，分组口径以主题设置对话框 UI 分组为准）。
  */
@@ -45,24 +49,19 @@ export interface ThemeStyles {
 }
 
 /**
- * 应用主题标识：34 套内置主题的唯一合法取值。
+ * 应用主题标识：26 套内置主题的唯一合法取值（1.6.1 主题精简后）。
  *
  * 真源：`src/main/config/theme-config.ts` 的 `themes: Record<ThemeType, ThemeStyles>`
- * （34 个键，测试静态核对两集合相等）。历史配置中的非法值由主进程
+ * （26 个键，测试静态核对两集合相等）。历史配置中的已删除主题/非法值由主进程
  * `normalizeThemeType` 兜底回退 `DEFAULT_THEME_TYPE`（'baize'），本类型只描述合法取值。
  */
 export type ThemeType =
     | 'baize'
-    | 'warm'
-    | 'light'
     | 'lavender'
-    | 'coral'
-    | 'mint'
     | 'sunset'
     | 'rose'
     | 'dark'
     | 'deepdark'
-    | 'icon'
     | 'ocean'
     | 'forest'
     | 'eyecare-green'
@@ -74,12 +73,9 @@ export type ThemeType =
     | 'eyecare-lilac'
     | 'baize-text'
     | 'baize-starry'
-    | 'baize-beast'
     | 'baize-clear'
     | 'baize-data-light'
-    | 'baize-mirror-light'
     | 'baize-data-dark'
-    | 'baize-mirror-dark'
     | 'chengzhi'
     | 'chengzhi-dark'
     | 'warm-sand'
@@ -151,7 +147,7 @@ export interface MonacoThemeData {
 /**
  * 应用主题列表项（主进程 `getAllThemes()` 返回项，IPC.THEME.GET_ALL_THEMES 的元素）。
  *
- * 34 套主题的 styles 字段完整（ThemeStyles 必填字段全部有值），渲染层无需再按 partial 断言。
+ * 26 套主题的 styles 字段完整（ThemeStyles 必填字段全部有值），渲染层无需再按 partial 断言。
  */
 export interface ThemeListItem {
     /** 主题标识（主进程主题注册表的合法键） */

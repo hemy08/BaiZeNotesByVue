@@ -2,8 +2,10 @@
  * theme-config.ts 单元测试
  * 覆盖：主题注册表完整性、按类型取样式、当前主题读写、独立编辑器主题开关、
  * Monaco 主题读写、fallback、createConfigStoreSafely 损坏备份重建、Monaco 主题列表委托；
- * 2026-11-30 配色批次追加「34 套卡片面唯一 / 浅色组卡片面 RGB 距离 / coral 与 lavender、
- * baize-text 与 icon 差异化 / hover 与卡片面不同色」回归断言（防卡片面又改回近白不可辨）。
+ * 2026-11-30 配色批次追加「卡片面唯一 / 浅色组卡片面 RGB 距离 / hover 与卡片面不同色」
+ * 回归断言（防卡片面又改回近白不可辨）。
+ * 1.6.1 主题精简：注册表 34 → 26 套；已删除主题（warm / light / coral / mint / icon /
+ * baize-beast / baize-mirror-*）的旧配置统一回退默认主题 baize（不做逐项映射）。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as path from 'path'
@@ -64,6 +66,7 @@ import {
     getCurrentTheme,
     getCurrentThemeStyles,
     getThemeStylesByType,
+    normalizeThemeType,
     setTheme,
     getAllMonacoThemes,
     getSeparateEditorTheme,
@@ -120,8 +123,8 @@ describe('theme-config', () => {
     })
 
     describe('themes registry', () => {
-        it('should contain 34 themes', () => {
-            expect(Object.keys(themes)).toHaveLength(34)
+        it('should contain 26 themes', () => {
+            expect(Object.keys(themes)).toHaveLength(26)
         })
 
         it('should give every theme complete non-empty style fields', () => {
@@ -150,11 +153,11 @@ describe('theme-config', () => {
     // 彼此几乎不可辨，编辑器跟随应用主题时与页面底也没有层次；本批次统一改为同色相高辨识度
     // 浅色卡片面并同步加深 hover。以下断言防「又改回近白 / 互相重复」。
     describe('配色可辨识度（2026-11-30 批次）', () => {
-        it('34 套主题的 cardBackground（小写归一化）两两唯一', () => {
+        it('26 套主题的 cardBackground（小写归一化）两两唯一', () => {
             const entries = Object.entries(themes).map(
                 ([type, styles]) => [type, styles.cardBackground.trim().toLowerCase()] as const
             )
-            expect(entries).toHaveLength(34)
+            expect(entries).toHaveLength(26)
             const firstOwner = new Map<string, string>()
             const duplicates: string[] = []
             for (const [type, card] of entries) {
@@ -163,20 +166,20 @@ describe('theme-config', () => {
                 else firstOwner.set(card, type)
             }
             expect(duplicates).toEqual([])
-            expect(firstOwner.size).toBe(34)
-            // 深色组 10 套同样要求卡片面唯一（baize-text 曾与 icon 的卡片面完全重复）
+            expect(firstOwner.size).toBe(26)
+            // 深色组 8 套同样要求卡片面唯一（baize-text 曾与已删除的 icon 卡片面完全重复）
             const darkCards = DARK_THEME_TYPES.map((type) =>
                 themes[type].cardBackground.toLowerCase()
             )
             expect(new Set(darkCards).size).toBe(DARK_THEME_TYPES.length)
         })
 
-        it('17 套浅色主题 cardBackground 两两 RGB 欧氏距离 ≥ 8（防回退近白不可辨）', () => {
+        it('11 套浅色主题 cardBackground 两两 RGB 欧氏距离 ≥ 8（防回退近白不可辨）', () => {
             const cards = LIGHT_THEME_TYPES.map((type) => ({
                 type,
                 rgb: toRgb(themes[type].cardBackground)
             }))
-            expect(cards).toHaveLength(17)
+            expect(cards).toHaveLength(11)
             let closest = { distance: Number.POSITIVE_INFINITY, pair: '' }
             for (let i = 0; i < cards.length; i += 1) {
                 for (let j = i + 1; j < cards.length; j += 1) {
@@ -186,32 +189,40 @@ describe('theme-config', () => {
                     }
                 }
             }
-            // 当前候选最小距离约 8.60（warm-sand ↔ mist-pine）；阈值 8 留出微调余量，
-            // 但能拦住「多套主题改回 #ffffff 一类近白」导致的卡片面不可辨回归。
+            // 删除 6 套浅色重叠主题后候选最小距离仍约 8.60（warm-sand ↔ mist-pine）；
+            // 阈值 8 留出微调余量，但能拦住「多套主题改回 #ffffff 一类近白」导致的不可辨回归。
             expect(closest.distance, `最接近的浅色卡片面：${closest.pair}`).toBeGreaterThanOrEqual(
                 8
             )
         })
 
-        it('coral 的页面底/卡片面不再与 lavender 重复（保留珊瑚暖色相）', () => {
-            expect(themes.coral.backgroundColor.toLowerCase()).not.toBe(
-                themes.lavender.backgroundColor.toLowerCase()
-            )
-            expect(themes.coral.cardBackground.toLowerCase()).not.toBe(
-                themes.lavender.cardBackground.toLowerCase()
-            )
-            // 卡片面 R 通道应明显高于 B 通道，防止误改回紫调近白
-            const [r, , b] = toRgb(themes.coral.cardBackground)
-            expect(r).toBeGreaterThan(b)
+        it('已删除主题的旧 id 读取回退默认主题 baize（1.6.1 主题精简）', () => {
+            // 1.6.1 删除 8 套重叠主题：注册表不再包含这些 id，旧配置/旧调用方读取时
+            // 统一回退默认主题 baize（不做逐项映射）。
+            const deletedThemeIds = [
+                'warm',
+                'light',
+                'baize-beast',
+                'baize-mirror-light',
+                'baize-mirror-dark',
+                'icon',
+                'coral',
+                'mint'
+            ]
+            for (const type of deletedThemeIds) {
+                expect(themes, `${type} 不应再存在于主题注册表`).not.toHaveProperty(type)
+                expect(getThemeStylesByType(type as ThemeType), type).toBe(themes.baize)
+            }
+            expect(getThemeStylesByType('warm' as ThemeType).name).toBe('白泽紫韵')
         })
 
-        it('baize-text 的页面底/卡片面不再与 icon 重复（深色面差异化）', () => {
-            expect(themes['baize-text'].backgroundColor.toLowerCase()).not.toBe(
-                themes.icon.backgroundColor.toLowerCase()
-            )
-            expect(themes['baize-text'].cardBackground.toLowerCase()).not.toBe(
-                themes.icon.cardBackground.toLowerCase()
-            )
+        it('normalizeThemeType：已删除主题与未知值回退 baize，保留主题原样返回', () => {
+            for (const type of ['warm', 'light', 'coral', 'mint', 'icon', 'not-exist']) {
+                expect(normalizeThemeType(type), type).toBe('baize')
+            }
+            expect(normalizeThemeType('night-voyage')).toBe('night-voyage')
+            expect(normalizeThemeType('baize-data-dark')).toBe('baize-data-dark')
+            expect(normalizeThemeType(undefined)).toBe('baize')
         })
 
         it('每套主题 hoverBackground 与 cardBackground 不同色（悬停态可见）', () => {
@@ -226,14 +237,14 @@ describe('theme-config', () => {
     describe('getAllThemes / getThemeStylesByType', () => {
         it('should list all themes with type and styles', () => {
             const all = getAllThemes()
-            expect(all).toHaveLength(34)
+            expect(all).toHaveLength(26)
             const baize = all.find((t) => t.type === 'baize')
             expect(baize).toBeDefined()
             expect(baize!.styles).toBe(themes.baize)
         })
 
         it('should return styles for a known theme type', () => {
-            expect(getThemeStylesByType('warm').name).toBe('暖白温馨')
+            expect(getThemeStylesByType('warm-sand').name).toBe('暖沙纸感')
             expect(getThemeStylesByType('dark').accentColor).toBe('#4fc3f7')
         })
 
@@ -257,8 +268,8 @@ describe('theme-config', () => {
         it('should keep other config fields when switching theme', () => {
             setSeparateEditorTheme(true)
             setMonacoTheme('hc-black')
-            setTheme('light')
-            expect(getCurrentTheme()).toBe('light')
+            setTheme('chengzhi')
+            expect(getCurrentTheme()).toBe('chengzhi')
             expect(getSeparateEditorTheme()).toBe(true)
             expect(getMonacoTheme()).toBe('hc-black')
         })
@@ -288,14 +299,16 @@ describe('theme-config', () => {
             expect(getSeparateEditorTheme()).toBe(false)
         })
 
-        it('should fall back to false when the field is missing', () => {
-            // 构造缺少 separateEditorTheme 的配置
+        it('should fall back to false when the field is missing (and normalize a deleted theme)', () => {
+            // 构造缺少 separateEditorTheme 的旧配置：currentTheme 为 1.6.1 已删除的 warm，
+            // 读取时统一回退默认主题 baize（不做逐项映射）。
             FakeStore.data.set(
                 'theme-config',
                 new Map<string, unknown>([['themeConfig', { currentTheme: 'warm' }]])
             )
             expect(getSeparateEditorTheme()).toBe(false)
-            expect(getCurrentTheme()).toBe('warm')
+            expect(getCurrentTheme()).toBe('baize')
+            expect(getCurrentThemeStyles()).toBe(themes.baize)
         })
     })
 

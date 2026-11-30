@@ -172,28 +172,28 @@ export default {
         techStackTitle: 'Tech stack',
         // REL-16: 1.6.1 is still in development (latest released version is 1.6.0); content will be finalized at release.
         v161: {
-            title: '1.6.1 Theme Legibility and Four New Themes',
+            title: '1.6.1 Theme Legibility and Theme Cleanup',
             highlights: {
-                h1: 'Light theme cards and editor backgrounds are now distinguishable: card and hover backgrounds of 14 light themes use theme-tinted light surfaces, so the difference is visible when the editor follows the app theme',
-                h2: 'Added four app themes: Warm Sand Paper (warm-sand), Night Voyage (night-voyage), Mist Pine (mist-pine) and Terracotta (terracotta); 17 light + 10 dark + 7 eye-care = 34',
-                h3: 'Duplicate colors fixed: coral and lavender no longer share identical page/card backgrounds, and baize-text and icon no longer share identical dark surfaces; all 34 card backgrounds are unique and the minimum light-group RGB distance is 8.60',
-                h4: 'Dark theme Monaco base is now chosen from actual card brightness; 20 help screenshots were re-captured and the HTML/PDF rebuilt; the theme contrast gate now covers 34×6=204 combinations'
+                h1: 'Light theme cards and editor backgrounds are now distinguishable: card and hover backgrounds of light themes use theme-tinted light surfaces, so the difference is visible when the editor follows the app theme',
+                h2: 'Theme cleanup: added four app themes (Warm Sand Paper, Night Voyage, Mist Pine and Terracotta) while removing/merging eight overlapping themes, keeping 26 in total (11 light + 8 dark + 7 eye-care)',
+                h3: 'Old config fallback: a config that points to a removed theme now falls back to the default theme "Baize Violet" at startup, with no manual migration; theme cards and semantics follow correctly',
+                h4: 'Gates synced: the theme contrast gate is now 26 themes × 6 checks = 156 items plus 26 grouping-consistency checks; 20 help screenshots were re-captured and the HTML/PDF rebuilt'
             },
             features: {
                 f1: 'Four new themes: Warm Sand Paper (#F4F1EA / #FFFDF8 / #6D5AE0), Night Voyage (#0B1220 / #121C2D / #E0A458), Mist Pine (#EDF3EE / #F7FAF7 / #3F7D68) and Terracotta (#F8EEE8 / #FFEDE2 / #B55432); theme-config, ThemeType, light/dark groups and the Chinese/English themeNames were synced as the four sources of truth',
-                f2: 'Light theme palette tuning: cardBackground and hoverBackground of 14 light themes (baize, warm, light, lavender, coral, mint, sunset, rose, forest, baize-beast, baize-clear, baize-data-light, baize-mirror-light and chengzhi) now use theme-tinted light surfaces',
-                f3: 'Theme contrast gate expanded to 34 themes × 6 contrast checks = 204 items plus 34 grouping-consistency checks; every new theme must pass all gates',
+                f2: 'Removed/merged eight overlapping themes: Warm White (warm), Fresh Minimal (light), Baize Beast (baize-beast), Baize Mirror Light/Dark (baize-mirror-light / baize-mirror-dark), Baize Icon (icon), Coral Sun (coral) and Mint Breeze (mint); registry, type union, groups and Chinese/English dictionary entries were removed together with no orphan keys',
+                f3: 'Theme contrast gate converged: 26 themes × 6 contrast checks = 156 items plus 26 grouping-consistency checks; all 26 card backgrounds stay pairwise unique and the 11 light themes keep a pairwise RGB distance of at least 8',
                 f4: 'Help docs synced: 20 help screenshots re-captured (webp plus png for PDF) and the HTML/PDF regenerated, so the screenshots match the current themes'
             },
             improvements: {
-                i1: 'Added color-legibility regression tests: all 34 card backgrounds are pairwise unique, the 17 light themes keep a pairwise RGB distance of at least 8, and coral/lavender plus baize-text/icon no longer share colors',
-                i2: 'The dark-theme Monaco custom-theme base is now selected from the actual cardBackground brightness (vs/vs-dark), fixing the light base wrongly used by dark surfaces such as Baize Icon / Baize Text / Baize Starry',
-                i3: 'Synced the E2E theme card count (34 themes; 17 light / 10 dark / 7 eye-care) and unit/contract/i18n/visual counts; the quality baseline now records 492 test files / 9,252 cases',
-                i4: 'Unified the 34-theme (17 light) wording across README, the DESIGN documentation and the development standard; historical reports keep their point-in-time numbers'
+                i1: 'Color-legibility regression tests updated for the cleanup: 26 card backgrounds pairwise unique, the 11 light themes keep a pairwise RGB distance of at least 8, hover differs from the card surface, and a removed theme id now reads back as the default theme baize',
+                i2: 'The renderer normalizes an invalid/removed currentTheme to the default theme baize when reading the theme config and syncs it into the in-memory config; the main process normalizeThemeType falls back to baize for any non-registry value',
+                i3: 'Synced the E2E theme card count (26 themes; 11 light / 8 dark / 7 eye-care) and unit/contract/i18n/visual counts; the quality baseline now records 492 test files / 9,252 cases',
+                i4: 'Unified the 26-theme (11 light) wording across README, the DESIGN documentation and the development standard; historical reports keep their point-in-time numbers'
             },
             fixes: {
-                x1: 'Fixed light themes whose card background was too close to the page background, making cards and editor backgrounds hard to distinguish (14 light themes)',
-                x2: 'Fixed coral and lavender sharing identical page/card backgrounds, baize-text and icon sharing identical dark surfaces, and dark themes wrongly using the light vs base'
+                x1: 'Fixed light themes whose card background was too close to the page background, making cards and editor backgrounds hard to distinguish',
+                x2: 'Removed the eight overlapping themes and converged to 26 themes; a config pointing to a removed theme falls back to the default theme baize, avoiding broken leftover theme ids'
             }
         },
         // REL-16: 1.6.0 was released on 2026-11-30; keep it in the same order/source as CHANGELOG, RELEASE-NOTES and the menus.

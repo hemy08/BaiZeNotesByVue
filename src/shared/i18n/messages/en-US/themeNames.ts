@@ -1,7 +1,8 @@
 /**
  * Theme names and descriptions (en)
- * CMP-30 wrap-up: app themes (34) and Monaco editor themes share these keys;
- * the original Chinese fields remain in theme data as a fallback only.
+ * CMP-30 wrap-up: app themes (26 after the 1.6.1 theme cleanup) and Monaco editor
+ * themes share these keys; the original Chinese fields remain in theme data as a
+ * fallback only.
  * Key layout:
  * - themeNames.app.<themeId>.name / themeNames.app.<themeId>.description
  * - themeNames.monaco.<themeId>.name / themeNames.monaco.<themeId>.description
@@ -13,25 +14,9 @@ export default {
             name: 'Baize Violet',
             description: 'Elegant purple gradient theme'
         },
-        warm: {
-            name: 'Warm White',
-            description: 'Cozy cream-white theme'
-        },
-        light: {
-            name: 'Fresh Minimal',
-            description: 'Clean and bright light theme'
-        },
         lavender: {
             name: 'Lavender Dream',
             description: 'Eye-care theme with a light blue and lavender gradient'
-        },
-        coral: {
-            name: 'Coral Sun',
-            description: 'Warm coral theme'
-        },
-        mint: {
-            name: 'Mint Breeze',
-            description: 'Fresh mint-green theme'
         },
         sunset: {
             name: 'Sunset Glow',
@@ -48,10 +33,6 @@ export default {
         deepdark: {
             name: 'Minimal Black',
             description: 'Dark theme with a pure black background'
-        },
-        icon: {
-            name: 'Baize Icon',
-            description: 'Purple-pink gradient theme matching the Baize icon'
         },
         ocean: {
             name: 'Deep Ocean',
@@ -97,10 +78,6 @@ export default {
             name: 'Baize Starry',
             description: 'Deep-blue starry theme with gold accents'
         },
-        'baize-beast': {
-            name: 'Baize Beast',
-            description: 'Purple-pink gradient theme with a white mythical beast'
-        },
         'baize-clear': {
             name: 'Baize Clear',
             description: 'High-contrast theme with a purple-pink gradient and gold accents'
@@ -109,17 +86,9 @@ export default {
             name: 'Baize Data Light',
             description: 'Fresh data theme with a cyan-purple gradient on a light background'
         },
-        'baize-mirror-light': {
-            name: 'Baize Mirror Light',
-            description: 'Tech mirror theme with lens design on pure white'
-        },
         'baize-data-dark': {
             name: 'Baize Data Dark',
             description: 'Data-tech theme with a cyan-purple glow on a dark background'
-        },
-        'baize-mirror-dark': {
-            name: 'Baize Mirror Dark',
-            description: 'Tech insight theme with lens glow on a deep night sky'
         },
         chengzhi: {
             name: 'Chengzhi Light',

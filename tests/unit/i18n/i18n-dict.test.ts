@@ -138,9 +138,9 @@ describe('CMP-30 词典质量门禁', () => {
         }
         expect(diffs).toEqual([])
 
-        // P1 收尾：应用主题 34 个 × name/description + Monaco 3 个 × 2 + 动态描述模板 = 75 个叶子键
+        // P1 收尾：应用主题 26 个 × name/description + Monaco 3 个 × 2 + 动态描述模板 = 59 个叶子键
         const themeNameKeys = [...zhMap.keys()].filter((key) => key.startsWith('themeNames.'))
-        expect(themeNameKeys).toHaveLength(75)
+        expect(themeNameKeys).toHaveLength(59)
         expect(enMap.size).toBe(zhMap.size)
     })
 
@@ -275,15 +275,15 @@ describe('CMP-30 词典质量门禁', () => {
         const configSource = readFileSync(THEME_CONFIG_FILE, 'utf-8')
         const registrySource = readFileSync(THEME_REGISTRY_FILE, 'utf-8')
 
-        // 应用主题：34 个 nameKey + 34 个 descKey，且名称/描述成对
+        // 应用主题：26 个 nameKey + 26 个 descKey（1.6.1 主题精简后），且名称/描述成对
         const appNameKeys = [
             ...configSource.matchAll(/nameKey: '(themeNames\.app\.[A-Za-z0-9_-]+\.name)'/g)
         ].map((match) => match[1])
         const appDescKeys = [
             ...configSource.matchAll(/descKey: '(themeNames\.app\.[A-Za-z0-9_-]+\.description)'/g)
         ].map((match) => match[1])
-        expect(appNameKeys).toHaveLength(34)
-        expect(appDescKeys).toHaveLength(34)
+        expect(appNameKeys).toHaveLength(26)
+        expect(appDescKeys).toHaveLength(26)
         expect(appDescKeys.map((key) => key.replace(/\.description$/, '.name'))).toEqual(
             appNameKeys
         )
@@ -300,7 +300,7 @@ describe('CMP-30 词典质量门禁', () => {
         expect(monacoKeys).toContain('themeNames.monaco.dynamicDescription')
 
         const dataKeys = [...appNameKeys, ...appDescKeys, ...monacoKeys]
-        expect(new Set(dataKeys).size).toBe(75)
+        expect(new Set(dataKeys).size).toBe(59)
         expect(dataKeys.filter((key) => !zhMap.has(key))).toEqual([])
         expect(dataKeys.filter((key) => !enMap.has(key))).toEqual([])
 
@@ -310,7 +310,7 @@ describe('CMP-30 词典质量门禁', () => {
                 /^ {4}(?:'([\w-]+)'|([\w-]+)): \{\r?\n {8}name: '([^']*)',\r?\n {8}nameKey: 'themeNames\.app\.([\w-]+)\.name',\r?\n {8}description: '([^']*)',\r?\n {8}descKey: 'themeNames\.app\.([\w-]+)\.description',/gm
             )
         ]
-        expect(configBlocks).toHaveLength(34)
+        expect(configBlocks).toHaveLength(26)
         const zhValueDiffs: string[] = []
         for (const block of configBlocks) {
             const id = block[1] ?? block[2]
@@ -345,5 +345,25 @@ describe('CMP-30 词典质量门禁', () => {
         )
         const dataKeySet = new Set(dataKeys)
         expect(dictThemeKeys.filter((key) => !dataKeySet.has(key))).toEqual([])
+
+        // 1.6.1 主题精简：已删除的 8 套重叠主题，其 name/description 词条必须一并删除
+        // （zh/en 双向均不得残留孤儿键）
+        const deletedThemeIds = [
+            'warm',
+            'light',
+            'baize-beast',
+            'baize-mirror-light',
+            'baize-mirror-dark',
+            'icon',
+            'coral',
+            'mint'
+        ]
+        for (const id of deletedThemeIds) {
+            for (const suffix of ['name', 'description']) {
+                const key = `themeNames.app.${id}.${suffix}`
+                expect(zhMap.has(key), `zh 词典残留已删除主题词条 ${key}`).toBe(false)
+                expect(enMap.has(key), `en 词典残留已删除主题词条 ${key}`).toBe(false)
+            }
+        }
     })
 })

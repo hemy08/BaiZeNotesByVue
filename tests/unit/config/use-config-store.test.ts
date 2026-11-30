@@ -400,9 +400,10 @@ describe('useConfigStore loading', () => {
 
     // 2026-11-19：'system' 不再由全局 store 加载（无生产消费者的死状态已删除），
     // 系统设置对话框直接经 config:read/write('system') 读取主进程真源。
-    it('should load the remaining three configs in parallel and apply them', async () => {
+    it('should load the remaining three configs in parallel, falling back a deleted theme to baize', async () => {
         configApi.read.mockImplementation(async (name: string) => {
-            if (name === 'theme') return { currentTheme: 'loaded-dark', separateEditorTheme: false }
+            // 1.6.1 主题精简：warm 已删除 → 读取时归一为默认主题 baize，并同步回内存配置
+            if (name === 'theme') return { currentTheme: 'warm', separateEditorTheme: true }
             if (name === 'editor') return { fontSize: 22 }
             if (name === 'quick-links')
                 return { links: [{ name: 'A', url: 'u', icon: 'i', description: 'd' }] }
@@ -412,7 +413,9 @@ describe('useConfigStore loading', () => {
         const store = getConfigStore()
         await store.loadAllConfigs()
 
-        expect(store.themeConfig.value.currentTheme).toBe('loaded-dark')
+        expect(store.themeConfig.value.currentTheme).toBe('baize')
+        // 其余字段原样保留（只归一 currentTheme，不整体丢弃配置）
+        expect(store.themeConfig.value.separateEditorTheme).toBe(true)
         expect(store.editorConfig.value.fontSize).toBe(22)
         expect(store.quickLinksConfig.value.links).toHaveLength(1)
         expect(store.isLoading.value).toBe(false)
@@ -422,14 +425,15 @@ describe('useConfigStore loading', () => {
 
     it('should keep defaults for configs missing on disk', async () => {
         configApi.read.mockImplementation(async (name: string) => {
-            if (name === 'theme') return { currentTheme: 'saved', separateEditorTheme: false }
+            if (name === 'theme')
+                return { currentTheme: 'night-voyage', separateEditorTheme: false }
             return null
         })
 
         const store = getConfigStore()
         await store.loadAllConfigs()
 
-        expect(store.themeConfig.value.currentTheme).toBe('saved')
+        expect(store.themeConfig.value.currentTheme).toBe('night-voyage')
         expect(store.editorConfig.value.fontSize).toBe(defaultEditorConfig.fontSize)
         expect(store.quickLinksConfig.value.links).toHaveLength(3)
         expect(store.isLoading.value).toBe(false)

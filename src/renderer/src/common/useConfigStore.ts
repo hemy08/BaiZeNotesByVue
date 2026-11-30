@@ -10,7 +10,8 @@ import {
 } from '../../../shared/constants/app/urls'
 // 第 2 批契约重构：主题明暗归属统一引用 shared/constants/ui/theme（唯一真源），
 // 不再按主题 id 是否含 'dark' / '深' 猜明暗（与标题栏 logo、主题设置对话框分组共用同一清单）。
-import { isDarkThemeType } from '../../../shared/constants/ui/theme'
+// 1.6.1 主题精简：isKnownAppThemeType 用于读取主题配置时校验 currentTheme（已删除主题回退 baize）。
+import { isDarkThemeType, isKnownAppThemeType } from '../../../shared/constants/ui/theme'
 // 第 2 批契约重构：配置读取/写入形状以 shared/types/config.ts 为唯一真源——
 // window.api.config.read 的类型重载据此按配置名字面量推断主进程实际返回形状，
 // 本模块无需再手写泛型断言（下方 loadAllConfigs 的注释记录了两处历史形状漂移）。
@@ -322,7 +323,16 @@ async function loadAllConfigs() {
             window.api.config.read('quick-links')
         ])
 
-        if (theme) themeConfig.value = theme
+        // 1.6.1 主题精简：删除 8 套重叠主题后，旧配置中的 currentTheme 可能指向已删除主题。
+        // 启动读取时校验并归一到默认主题 baize，同时把归一生效值同步回内存配置（主进程
+        // normalizeThemeType 同样兜底 baize；不做逐项映射，也不额外写盘迁移文件）。
+        if (theme) {
+            const currentTheme = isKnownAppThemeType(theme.currentTheme)
+                ? theme.currentTheme
+                : defaultThemeConfig.currentTheme
+            themeConfig.value =
+                currentTheme === theme.currentTheme ? theme : { ...theme, currentTheme }
+        }
         // 主进程 'editor' 实际返回 RendererEditorConfig（7 字段）；本 store 的
         // editorConfig 是历史 9 字段默认值形状且无生产消费者（详见接口注释）。
         // 运行时行为保持原样（整体替换），此处仅用类型断言跨过“历史形状 ↔ 实际形状”边界。

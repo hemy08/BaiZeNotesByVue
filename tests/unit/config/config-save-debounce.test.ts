@@ -48,13 +48,13 @@ describe('useConfigStore 配置保存防抖', () => {
     it('同一配置名连续保存合并为一次写盘（防抖生效）', async () => {
         const store = getConfigStore()
         store.updateThemeConfig({ currentTheme: 'dark' })
-        store.updateThemeConfig({ currentTheme: 'light' })
+        store.updateThemeConfig({ currentTheme: 'chengzhi' })
 
         await vi.advanceTimersByTimeAsync(CONFIG_SAVE_DEBOUNCE_MS + 50)
 
         expect(writeMock).toHaveBeenCalledTimes(1)
         expect(writeMock.mock.calls[0][0]).toBe('theme')
-        expect(writeMock.mock.calls[0][1].currentTheme).toBe('light')
+        expect(writeMock.mock.calls[0][1].currentTheme).toBe('chengzhi')
     })
 
     it('同一配置名防抖期间不取消其他配置的挂起保存', async () => {

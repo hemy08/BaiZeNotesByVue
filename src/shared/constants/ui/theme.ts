@@ -2,7 +2,8 @@
  * 应用主题明暗分组共享常量（第 2 批契约重构 2.5：主题分类清单唯一真源）。
  *
  * ## 为什么需要本文件
- * 34 套应用主题的明暗/护眼归属此前在渲染层被**三处**各自维护，且已互相矛盾：
+ * 应用主题的明暗/护眼归属此前在渲染层被**三处**各自维护，且已互相矛盾（1.6.1 精简前共 34 套，
+ * 精简后 26 套；本文件始终是分组口径唯一真源）：
  * 1. `ThemeSettingDialog.vue` 的浅色/深色/护眼 3 组硬编码清单（主题设置对话框的展示口径）；
  * 2. `BaiZeNotes.vue` 的 `darkThemeTypes`（决定标题栏 logo 用深色版还是浅色版）；
  * 3. `useConfigStore.ts` 的 `isDarkTheme`（按主题 id 是否含 `dark` / `深` 猜明暗）。
@@ -44,8 +45,21 @@
  * ## 分组基线更新（2026-11-30，第 32~34 套主题）
  * 新增 night-voyage（夜航蓝，实测深色底）→ 深色组；mist-pine（雾松青）/ terracotta（赤陶）
  * （均实测浅色底）→ 浅色组。三组基线由浅色 15 / 深色 9 / 护眼 7 = 31 更新为
- * **浅色 17 / 深色 10 / 护眼 7 = 34**；对比度门禁（声明分组 = 实测明暗）同步扩展为
- * 34 主题 × 6 组 = 204 项对比度 + 34 项分组一致性。
+ * 浅色 17 / 深色 10 / 护眼 7 = 34（历史时点，已由下方 1.6.1 精简覆盖）。
+ *
+ * ## 1.6.1 主题精简（删除/合并 8 套重叠主题，2026-11-30）
+ * 产品口径：重叠主题不再隐藏，直接删除并合并式收敛。删除
+ * `warm` / `light` / `baize-beast` / `baize-mirror-light` / `baize-mirror-dark` / `icon` /
+ * `coral` / `mint` 共 8 套，保留 **26 套 = 浅色 11 / 深色 8 / 护眼 7**：
+ * - 浅色 11：baize、lavender、sunset、rose、forest、baize-clear、baize-data-light、
+ *   chengzhi、warm-sand、mist-pine、terracotta；
+ * - 深色 8：dark、deepdark、ocean、baize-text、baize-starry、baize-data-dark、
+ *   chengzhi-dark、night-voyage；
+ * - 护眼 7：不变。
+ * 旧配置中的已删除主题不做逐项迁移：主进程 `normalizeThemeType` 与渲染层读取主题配置时
+ * 统一按「非现存主题 → 默认主题 `baize`」回退（见 main/config/theme-config.ts 与
+ * renderer/src/common/useConfigStore.ts）。对比度门禁同步为 26 主题 × 6 组 = 156 项 +
+ * 26 项分组一致性；浅色组 11 套卡片面两两唯一、组内 RGB 欧氏距离 ≥ 8（最小 8.60）。
  */
 import type { ThemeType } from '../../types/theme'
 
@@ -63,27 +77,22 @@ export interface ThemeGroup {
 }
 
 /**
- * 浅色系主题（17 项，主题设置对话框「浅色主题」分组）。
+ * 浅色系主题（11 项，主题设置对话框「浅色主题」分组；1.6.1 精简后基线）。
  * 2026-11-28 REQ-02：`baize-text` / `baize-starry`（实测深色底）移入深色组，
- * `forest`（实测浅色底）由深色组移入本组；其余 12 项沿用迁移前 UI 分类基线。
- * 2026-11-30 第 31 套：`warm-sand`（暖沙纸感，实测浅色底）追加到本组末尾，浅色 14 → 15。
- * 2026-11-30 第 32~34 套：`mist-pine`（雾松青）/ `terracotta`（赤陶，均实测浅色底）
- * 追加到本组末尾，浅色 15 → 17。
+ * `forest`（实测浅色底）由深色组移入本组。
+ * 2026-11-30 第 31 套：`warm-sand`（暖沙纸感，实测浅色底）追加到本组末尾。
+ * 2026-11-30 第 32~34 套：`mist-pine`（雾松青）/ `terracotta`（赤陶，均实测浅色底）追加。
+ * 2026-11-30（1.6.1 精简）：删除 warm / light / coral / mint / baize-beast /
+ * baize-mirror-light 共 6 项，浅色 17 → 11。
  */
 export const LIGHT_THEME_TYPES = [
     'baize',
-    'warm',
-    'light',
     'lavender',
-    'coral',
-    'mint',
     'sunset',
     'rose',
     'forest',
-    'baize-beast',
     'baize-clear',
     'baize-data-light',
-    'baize-mirror-light',
     'chengzhi',
     'warm-sand',
     'mist-pine',
@@ -91,20 +100,19 @@ export const LIGHT_THEME_TYPES = [
 ] as const satisfies readonly ThemeType[]
 
 /**
- * 深色系主题（10 项，主题设置对话框「深色主题」分组）。
+ * 深色系主题（8 项，主题设置对话框「深色主题」分组；1.6.1 精简后基线）。
  * 2026-11-28 REQ-02：`forest`（实测浅色底）移出本组；`baize-text` / `baize-starry`
- * （实测深色底，描述也自述深色主题）移入本组；其余 6 项沿用迁移前 UI 分类基线。
- * 2026-11-30 第 32~34 套：`night-voyage`（夜航蓝，实测深色底）追加到本组末尾，深色 9 → 10。
+ * （实测深色底，描述也自述深色主题）移入本组。
+ * 2026-11-30 第 32~34 套：`night-voyage`（夜航蓝，实测深色底）追加到本组末尾。
+ * 2026-11-30（1.6.1 精简）：删除 icon / baize-mirror-dark 共 2 项，深色 10 → 8。
  */
 export const DARK_THEME_TYPES = [
     'dark',
     'deepdark',
-    'icon',
     'ocean',
     'baize-text',
     'baize-starry',
     'baize-data-dark',
-    'baize-mirror-dark',
     'chengzhi-dark',
     'night-voyage'
 ] as const satisfies readonly ThemeType[]
@@ -144,6 +152,24 @@ export const THEME_GROUPS: readonly ThemeGroup[] = [
     }
 ]
 
+/** 全部现存应用主题标识（`THEME_GROUPS` 展平，1.6.1 精简后 26 套） */
+export const ALL_THEME_TYPES: readonly ThemeType[] = THEME_GROUPS.flatMap((group) => [
+    ...group.types
+])
+
+/** 现存主题标识集合（配置读取校验用；模块级常量，避免每次调用重建） */
+const KNOWN_THEME_TYPE_SET: ReadonlySet<string> = new Set(ALL_THEME_TYPES)
+
+/**
+ * 是否为现存应用主题标识（26 套真源清单）。
+ *
+ * 用途：渲染层读取主题配置时校验 `currentTheme`——1.6.1 删除 8 套重叠主题后，旧配置中
+ * 可能残留已删除主题 id，此处判定为 false 后统一回退默认主题 `baize`（不做逐项映射）。
+ */
+export function isKnownAppThemeType(value: unknown): value is ThemeType {
+    return typeof value === 'string' && KNOWN_THEME_TYPE_SET.has(value)
+}
+
 /**
  * 是否为深色系主题（供标题栏 logo 与 `isDarkTheme` 等明暗判断统一使用）。
  *
@@ -163,20 +189,17 @@ export function isEyecareThemeType(themeType: string): boolean {
  * 高饱和/渐变主题清单（玻璃材质自动降级依据，视觉升级方案 §5.1）。
  *
  * 判定依据（背景或卡片色相饱和度高、且与顶栏渐变同色系）：
- * - `coral`（珊瑚暖阳）：背景/卡片为高饱和珊瑚粉紫，半透明叠加后层次混乱；
  * - `sunset`（日落余晖）：暖橙渐变底，玻璃模糊会把渐变糊成脏黄色；
  * - `rose`（玫瑰花园）：高饱和粉底，半透明叠色后文字对比度下降；
- * - `mint`（薄荷清风）：高饱和薄荷绿底，模糊面与正文底同色易失去层次；
  * - `forest`（森林秘境）：深绿强调色 + 浅绿底，透明叠加后分区线不可辨。
  *
- * 其余主题（含 34 套中的中性浅色/深色主题与 7 套护眼主题）不在此列；护眼主题单独按
+ * 1.6.1 精简后仅保留上述 3 套（原 `coral` / `mint` 已删除，旧配置回退默认主题 baize）。
+ * 其余主题（26 套中的中性浅色/深色主题与 7 套护眼主题）不在此列；护眼主题单独按
  * 「降低透明度、提高对比」处理（见 ui-style 常量与视觉升级方案 §5.1 表格）。
  */
 export const SATURATED_THEME_TYPES = [
-    'coral',
     'sunset',
     'rose',
-    'mint',
     'forest'
 ] as const satisfies readonly ThemeType[]
 

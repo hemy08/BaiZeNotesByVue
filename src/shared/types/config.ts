@@ -57,7 +57,13 @@ export type ConfigName =
  * 「经 IPC 传回的 JSON 形状」，合法值校验仍由主进程 `validateThemeConfig` 负责。
  */
 export interface AppThemeConfig {
-    /** 当前应用主题标识（主进程保证为已知主题，写入时非法值会被拒绝） */
+    /**
+     * 当前应用主题标识。
+     *
+     * 主进程写入时校验已知主题；1.6.1 删除 8 套重叠主题后，旧配置文件可能残留已删除主题 id，
+     * 渲染层 `loadAllConfigs` 读取时统一归一为默认主题 `baize`（主进程 `normalizeThemeType`
+     * 同样回退 baize），因此运行态消费方拿到的始终是现存主题。
+     */
     currentTheme: string
     /** 编辑器是否使用独立于应用的主题 */
     separateEditorTheme: boolean
