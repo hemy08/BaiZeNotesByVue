@@ -9,8 +9,7 @@
  * 2. T13 paper/hybrid 写作模式正文版式令牌与消费点，且不触碰 Monaco 主题；
  * 3. T14 图标统一（24 网格 / stroke 1.5 / currentColor / 16-20-24 三档；MDI fill 型库与
  *    品牌 512 网格为例外）、图标资产引用守卫（1.5.6 REQ-15：20 个历史零引用功能图标已删除，
- *    assets/icons 只剩 3 个品牌文件，功能图标统一为组件内联 SVG）与 AdmonitionDialog 12 类
- *    图标替换契约；
+ *    assets/icons 只剩 3 个品牌文件，功能图标统一为组件内联 SVG）；
  * 4. T15 硬编码清理不变量（静态 CSS 真源变量不再保留冗余颜色兜底）；
  * 5. T16 验收矩阵（4 风格 × 2 主题 × 6 组件 48 + 密度 18 + 主题类别 12 + glass 6）的
  *    组合数与令牌覆盖，以及 28 主题对比度扫描；
@@ -467,7 +466,7 @@ describe('T13 paper/hybrid 写作模式正文纸感版式', () => {
 // =============================================================================================
 // T14 图标统一：24 网格 / stroke 1.5 / currentColor / 16-20-24 三档
 // + 图标资产引用守卫（34 个占位圆 + 20 个历史零引用功能图标均已删除，assets/icons 只剩 3 个品牌）
-// + MDI fill 型例外与 12 类 emoji 替换
+// + MDI fill 型例外（图标数据取自 @mdi/js）
 // =============================================================================================
 
 describe('T14 图标统一', () => {
@@ -558,26 +557,6 @@ describe('T14 图标统一', () => {
             .filter((file) => !rendererSource.includes(path.basename(file).replace(/\.svg$/, '')))
             .map((file) => path.relative(ROOT, file))
         expect(unreferenced).toEqual([])
-    })
-
-    it('AdmonitionDialog 类型选择器：12 个 emoji 已替换为 MDI fill 型 SVG（无 emoji / 24 网格 / currentColor / aria-hidden）', () => {
-        const source = readSource(
-            path.join(COMPONENTS, 'dialogs', 'medium', 'AdmonitionDialog.vue')
-        )
-        // 不得再出现 emoji 功能图标（渲染层统一 SVG 图标）
-        expect(source).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u)
-        // 12 个类型各有一条 MDI path 数据（fill 型图形库，24×24，取自 mdi-icons-data.ts）
-        const iconPaths = source.match(
-            /^\s+(?:note|tip|warning|danger|info|abstract|todo|success|question|bug|example|quote):\s*'M/gm
-        )
-        expect(iconPaths?.length ?? 0).toBe(12)
-        // 模板内联 SVG：24 网格 + currentColor + 装饰性 aria-hidden；可访问名由可见 type-name 承载
-        expect(source).toContain('viewBox="0 0 24 24"')
-        expect(source).toContain('fill="currentColor"')
-        expect(source).toContain('aria-hidden="true"')
-        // 类型 id / 顺序 / 文案保持 12 项不变（替换图标不得改动数据契约）
-        const typeEntries = source.match(/id: '([a-z]+)', name: '([A-Za-z]+)'/g) ?? []
-        expect(typeEntries).toHaveLength(12)
     })
 })
 

@@ -54,7 +54,6 @@ const MODAL_KEYS = [
     'helpAboutModal',
     'helpContactUsModal',
     'insertImageModal',
-    'admonitionsModal',
     'fontSelectModal',
     'mathTextModal',
     'mdSheetModal',

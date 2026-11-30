@@ -47,7 +47,6 @@ const systemSettingDefaults: SystemSetting = {
     helpAboutModal: false,
     helpContactUsModal: false,
     insertImageModal: false,
-    admonitionsModal: false,
     fontSelectModal: false,
     mathTextModal: false,
     mdSheetModal: false,

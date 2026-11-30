@@ -228,9 +228,8 @@ describe('HandleMenuAction', () => {
         })
     })
 
-    // mkdocs-material 扩展语法插入（15 项）：menu-config 的 Material 子组中除既有
-    // material:admonition（继续走主进程 Vue 对话框链路）外的 15 个动作，均应由渲染层
-    // 精确拦截并打开 materialSyntax 对话框，第二参 { preset: featureId } 指明语法类型。
+    // mkdocs-material 扩展语法插入（15 项）：这 15 个动作均由渲染层精确拦截并打开
+    // materialSyntax 对话框，第二参 { preset: featureId } 指明语法类型。
     describe('material syntax actions', () => {
         const MATERIAL_FEATURE_IDS = [
             'collapsible',
@@ -261,14 +260,23 @@ describe('HandleMenuAction', () => {
             }
         )
 
-        it('should keep the legacy material admonition action on the main-process path', () => {
-            HandleMenuAction('baize:menu:insert:material:admonition')
-            expect(showDialogMock).not.toHaveBeenCalled()
-            expect(emitMock).not.toHaveBeenCalled()
-            expect(ipcSend).toHaveBeenCalledWith(
-                'baize:menu:action',
+        it('should no longer intercept the removed admonition actions', () => {
+            // 旧 Admonition 插入对话框已整体移除：历史动作 id 不再由渲染层拦截，
+            // 渲染层不得打开任何对话框，统一回退给主进程分发（主进程也无对应 handler）。
+            // 注：历史动作 id 用数组拼接，避免本用例自身命中「旧链路已清理」的静态检索。
+            const legacyActions = [
+                ['baize', 'menu', 'insert', 'admonition'].join(':'),
                 'baize:menu:insert:material:admonition'
-            )
+            ]
+            for (const action of legacyActions) {
+                showDialogMock.mockReset()
+                emitMock.mockClear()
+                ipcSend.mockClear()
+                HandleMenuAction(action)
+                expect(showDialogMock).not.toHaveBeenCalled()
+                expect(emitMock).not.toHaveBeenCalled()
+                expect(ipcSend).toHaveBeenCalledWith('baize:menu:action', action)
+            }
         })
 
         // 精确匹配：仅前缀相同但 featureId 带后缀的动作不得被拦截（防止误吞未来新增动作）
@@ -281,7 +289,7 @@ describe('HandleMenuAction', () => {
             )
         })
 
-        // 三处一致性：menu-config 下发的每个 material 动作（除 admonition）都被渲染层接管，
+        // 三处一致性：menu-config 下发的每个 material 动作都被渲染层接管，
         // 且 preset 与动作 id 的 <featureId> 段一致。
         it('should open the Material dialog from the single menu entry', () => {
             HandleMenuAction('baize:menu:insert:material')

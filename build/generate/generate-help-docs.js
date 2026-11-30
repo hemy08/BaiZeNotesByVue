@@ -42,7 +42,7 @@ const HELP_IMAGES_OUT = path.join(ROOT, 'src', 'renderer', 'public', 'help-image
 /**
  * 帮助截图主题分类（renderer public 的 help-images 按主题拆子目录，每个子目录 ≤20）。
  *
- * 唯一真源仍是 docs/help/images 顶层 22 张 webp（文件名不变）；本表只决定
+ * 唯一真源仍是 docs/help/images 顶层 21 张 webp（文件名不变）；本表只决定
  * public 副本写入哪个子目录，以及 HTML 中 `help-images/<category>/<name>` 的引用路径。
  * 未登记的文件统一落入 misc/，避免新增截图时生成链直接失败。
  */
@@ -54,7 +54,6 @@ const HELP_IMAGE_CATEGORIES = {
     'entry-toolbar': 'feature',
     'insert-menu': 'feature',
     'insert-material-menu': 'feature',
-    'insert-mermaid-templates': 'feature',
     'insert-writing-templates': 'feature',
     'insert-from-file-menu': 'feature',
     'tools-menu': 'feature',
@@ -64,7 +63,6 @@ const HELP_IMAGE_CATEGORIES = {
     'math-dialog': 'dialog',
     'table-editor-dialog': 'dialog',
     'mermaid-dialog': 'dialog',
-    'admonition-dialog': 'dialog',
     'insert-image-dialog': 'dialog',
     'web-link-dialog': 'dialog',
     // 系统设置页签与开关

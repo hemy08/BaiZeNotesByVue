@@ -341,14 +341,11 @@ describe('viewMenuHandlers', () => {
         expect(handlers['special-text']).toBeUndefined()
     })
 
-    it('should still expose the reachable material admonition handler', () => {
-        const win = makeWindow()
-        ;(
-            (insertMenuHandlers.material as Record<string, unknown>)['admonition'] as (
-                w: never
-            ) => void
-        )(win as never)
-        expect(win.webContents.send).toHaveBeenCalledWith('baize:dialog:open-vue', 'admonition')
+    it('should no longer expose the removed material admonition handler', () => {
+        // 旧 Admonition 插入对话框已整体移除（含主进程 material.admonition handler）；
+        // 已删除的键用索引签名视图断言其确实不存在（TS7053）。
+        const handlers = insertMenuHandlers as unknown as Record<string, unknown>
+        expect(handlers['material']).toBeUndefined()
     })
 
     it('should insert from a csv file without the insert flag', () => {
@@ -419,12 +416,12 @@ describe('helpMenuHandlers', () => {
         expect(treeMocks.requestReleaseNotesDialog).toHaveBeenCalledWith(win, '1.2.2')
     })
 
-    // REL-16：CHANGELOG → RELEASE-NOTES → 应用内版本发布三段链路，最新两个版本
+    // REL-16：CHANGELOG → RELEASE-NOTES → 应用内版本发布三段链路，最新三个版本
     // 必须能经帮助菜单 handler 打开（与下方 RELEASE_NOTE_VERSIONS 参数化用例互补）。
     it('should request the release notes Vue dialog for the newest versions (REL-16)', () => {
         const win = makeWindow()
         const handlers = helpMenuHandlers['release-notes'] as Record<string, (w: never) => void>
-        for (const version of ['1.5.6', '1.5.5']) {
+        for (const version of ['1.6.0', '1.5.8', '1.5.7']) {
             handlers[`v${version}`](win as never)
             expect(treeMocks.requestReleaseNotesDialog).toHaveBeenCalledWith(win, version)
         }
@@ -481,6 +478,9 @@ const FILE_ENCODINGS = [
 ] as const
 const FROM_FILE_TYPES = ['json', 'text', 'ini', 'yaml', 'xml', 'html', 'csv', 'excel'] as const
 const RELEASE_NOTE_VERSIONS = [
+    '1.6.0',
+    '1.5.8',
+    '1.5.7',
     '1.3.5',
     '1.3.0',
     '1.2.2',

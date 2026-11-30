@@ -58,13 +58,6 @@ const dialogRenderer = {
         createFile: '新建文件',
         createFolder: '新建文件夹'
     },
-    admonition: {
-        title: '插入 Admonition',
-        titlePlaceholder: '可选的标题',
-        contentPlaceholder: 'Admonition 内容',
-        contentFallback: 'Admonition 内容',
-        defaultContent: '这里是内容...'
-    },
     importOption: {
         title: '导入选项',
         header: '选择导入方式',

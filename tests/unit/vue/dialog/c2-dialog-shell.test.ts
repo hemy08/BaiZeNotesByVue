@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * C-2 组（7 个「零/纯样式覆盖」对话框）迁移到 BaseDialog 后的外壳契约测试。
+ * C-2 组（6 个「零/纯样式覆盖」对话框）迁移到 BaseDialog 后的外壳契约测试。
  *
- * 迁移前这 7 个对话框各自复制了 `.dialog-overlay/.dialog-container/.title-bar/.title-text/
+ * 迁移前这 6 个对话框各自复制了 `.dialog-overlay/.dialog-container/.title-bar/.title-text/
  * .close-btn/.footer/过渡动画` 外壳；迁移后统一由 BaseDialog 承载。本文件锁定：
  * 1. 外壳 DOM 唯一且保留原 class（overlay/container/title-bar/title-text/close-btn/footer），
  *    避免 BaseDialog 之外的重复壳或外壳 class 丢失导致既有测试/外部选择器失效；
@@ -17,7 +17,6 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick, type Component } from 'vue'
 
 import ImportOptionDialog from '@renderer/components/dialogs/medium/ImportOptionDialog.vue'
-import AdmonitionDialog from '@renderer/components/dialogs/medium/AdmonitionDialog.vue'
 import InsertImageDialog from '@renderer/components/dialogs/medium/InsertImageDialog.vue'
 import MdSheetDialog from '@renderer/components/dialogs/medium/MdSheetDialog.vue'
 import MathTextDialog from '@renderer/components/dialogs/medium/MathTextDialog.vue'
@@ -79,14 +78,6 @@ const SHELL_CASES: ShellCase[] = [
         component: ImportOptionDialog,
         titleBarClass: 'title-bar--compact',
         closeButtonClass: 'close-btn--circle',
-        hasFooter: true
-    },
-    {
-        name: 'AdmonitionDialog',
-        component: AdmonitionDialog,
-        titleBarClass: 'title-bar--regular',
-        closeButtonClass: 'close-btn--rounded',
-        width: '720',
         hasFooter: true
     },
     {
@@ -209,12 +200,7 @@ describe('C-2 迁移对话框关闭行为', () => {
     it.each(SHELL_CASES)('$name 点击遮罩空白处 emit close', async (shellCase) => {
         const wrapper = mountDialog(shellCase.component)
         await wrapper.find('.dialog-overlay').trigger('click')
-        const nonModal = [
-            'AdmonitionDialog',
-            'InsertImageDialog',
-            'MathTextDialog',
-            'MaterialSyntaxDialog'
-        ]
+        const nonModal = ['InsertImageDialog', 'MathTextDialog', 'MaterialSyntaxDialog']
         expect(wrapper.emitted('close') ?? []).toHaveLength(
             nonModal.includes(shellCase.name) ? 0 : 1
         )

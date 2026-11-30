@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /**
  * BaiZeNotes.vue 主壳事件接线补测（既有测试覆盖特殊文字/图片插入与 OPEN_VUE_DIALOG 链路，
- * 本文件用轻量对话框桩覆盖父组件侧的 23 个 @close / @insert / @apply / @confirm /
+ * 本文件用轻量对话框桩覆盖父组件侧全部对话框的 @close / @insert / @apply / @confirm /
  * @browse-file 内联处理器、标题栏窗口操作、系统设置广播与卸载清理）。
  *
  * 为什么用对话框桩：主壳的价值在于「事件接线」，各对话框内部实现已有专项用例；
- * 把 23 个懒加载对话框替换为只渲染触发按钮的桩，可以稳定触发父组件每一个内联处理器，
+ * 把全部懒加载对话框替换为只渲染触发按钮的桩，可以稳定触发父组件每一个内联处理器，
  * 且不依赖动态 import 时序。
  *
  * 覆盖点：
@@ -127,10 +127,6 @@ vi.mock('@renderer/components/dialogs', async () => {
             { cls: 'stub-close', event: 'close' },
             { cls: 'stub-insert', event: 'insert', payload: '```plantuml\n@startuml\n@enduml\n```' }
         ]),
-        AdmonitionDialog: makeStub('AdmonitionDialog', [
-            { cls: 'stub-close', event: 'close' },
-            { cls: 'stub-insert', event: 'insert', payload: '!!! note' }
-        ]),
         MaterialSyntaxDialog: makeStub('MaterialSyntaxDialog', [
             { cls: 'stub-close', event: 'close' },
             { cls: 'stub-insert', event: 'insert', payload: '=== "Tab"' }
@@ -251,7 +247,6 @@ beforeEach(() => {
         'editorSettings',
         'systemSettings',
         'mermaidEdit',
-        'admonition',
         'materialSyntax',
         'mathText',
         'insertImage',
@@ -318,7 +313,6 @@ describe('BaiZeNotes 对话框 close 处理器', () => {
             ['EditorSettingDialog', 'editorSettings'],
             ['SystemSettingDialog', 'systemSettings'],
             ['MermaidEditDialog', 'mermaidEdit'],
-            ['AdmonitionDialog', 'admonition'],
             ['MaterialSyntaxDialog', 'materialSyntax'],
             ['MathTextDialog', 'mathText'],
             ['InsertImageDialog', 'insertImage'],

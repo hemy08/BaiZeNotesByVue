@@ -88,7 +88,6 @@ describe('使用指导交付物', () => {
             ['feature', 'insert-menu.webp'],
             ['feature', 'tools-menu.webp'],
             ['feature', 'insert-material-menu.webp'],
-            ['feature', 'insert-mermaid-templates.webp'],
             ['feature', 'insert-writing-templates.webp'],
             ['feature', 'insert-from-file-menu.webp'],
             ['feature', 'command-palette.webp'],
@@ -100,7 +99,6 @@ describe('使用指导交付物', () => {
             ['dialog', 'math-dialog.webp'],
             ['dialog', 'table-editor-dialog.webp'],
             ['dialog', 'mermaid-dialog.webp'],
-            ['dialog', 'admonition-dialog.webp'],
             ['dialog', 'insert-image-dialog.webp'],
             ['dialog', 'web-link-dialog.webp'],
             ['settings', 'settings-features.webp'],
@@ -117,11 +115,11 @@ describe('使用指导交付物', () => {
                 `截图文件应存在：${category}/${image}`
             ).toBe(true)
         }
-        // 22 张截图全部有引用，且不再残留旧的平铺路径 help-images/<name>.webp
+        // 20 张截图全部有引用，且不再残留旧的平铺路径 help-images/<name>.webp
         expect(html.match(/src="help-images\//g)).toHaveLength(expectedImages.length)
         expect(html).not.toMatch(/src="help-images\/[^"/]+\.webp"/)
         expect(html).toContain('图 3-1')
-        expect(html).toContain('图 3-13')
+        expect(html).toContain('图 3-11')
         expect(html).toContain('图 9-2')
         expect(html).toContain('图 12-3')
         expect(html).toContain('图 1-4')

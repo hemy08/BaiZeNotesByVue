@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)
+![Version](https://img.shields.io/badge/version-1.6.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
 ![Electron](https://img.shields.io/badge/Electron-43.8.12-blue.svg)
 ![Vue](https://img.shields.io/badge/Vue-3.5.46-brightgreen.svg)
@@ -367,7 +367,7 @@ BaiZeNotesByVue/
 │           ├── components/               # Vue 组件（203 个文件：95 vue + 97 ts + 11 css）
 │           │   ├── BaiZeNotes.vue / MenuBar.vue / StatusBar.vue / WelcomeScreen.vue
 │           │   ├── Markdown/             # 编辑器与预览（43 个文件，含 preview-local-render.ts）
-│           │   ├── dialogs/              # 渲染层对话框（23 个懒加载对话框 + BaseDialog 基座 + 面板子组件）
+│           │   ├── dialogs/              # 渲染层对话框（25 个懒加载对话框 + 关闭确认 + BaseDialog 基座 + 面板子组件）
 │           │   ├── PluginTools/          # 插件工具（78 个文件：38 个工具）
 │           │   ├── MenuBar/              # 菜单逻辑（menu-config / menu-actions / menu-consts）
 │           │   ├── ResourceManager/      # 资源管理器
@@ -384,7 +384,7 @@ BaiZeNotesByVue/
 │   ├── plantuml/                         # PlantUML 本地 teaVM 渲染资源
 │   ├── icon/                             # 应用图标（ico/svg）
 │   └── config/                           # 配置文件（version.json 构建时生成）
-├── tests/                                # 单元测试（492 个 .test.ts / 9,247 个用例）
+├── tests/                                # 单元测试（492 个 .test.ts / 9,246 个用例）
 ├── docs/                                 # 项目文档
 │   ├── wiki/                             # 知识库文档（4 类 25 篇）
 │   │   ├── README.md                     # 文档索引
@@ -469,7 +469,7 @@ BaiZeNotesByVue/
 | :--------------------------------: | :-----: | :------------------------------------------ | :----------------------------------------------------- |
 |           electron-vite            |  6.0.0  | Electron + Vite 集成                        | [官网](https://electron-vite.org/)                     |
 |          electron-builder          | 26.18.1 | Electron 应用打包工具                       | [官网](https://www.electron.build/)                    |
-|               Vitest               |  5.1.1  | 单元测试框架（492 个测试文件 / 9,247 用例） | [官网](https://vitest.dev/)                            |
+|               Vitest               |  5.1.1  | 单元测试框架（492 个测试文件 / 9,246 用例） | [官网](https://vitest.dev/)                            |
 |               ESLint               | 10.15.0 | JavaScript 代码检查工具                     | [官网](https://eslint.org/)                            |
 |              Prettier              | 3.10.1  | 代码格式化工具                              | [官网](https://prettier.io/)                           |
 |  @electron-toolkit/eslint-config   |  3.0.0  | Electron ESLint 配置                        | [GitHub](https://github.com/alex8088/electron-toolkit) |
@@ -493,14 +493,14 @@ BaiZeNotesByVue/
 |   源码文件数   |                          357 个                          | `src/` 下代码文件（261 ts / 96 vue）；另 22 个 css（`src/` 总计 481 文件，含 60 个 svg）                                                                                                                                                                     |
 |    代码行数    |                        97,434 行                         | 上述 357 个代码文件总行数（含空行；另 22 个 css 共 3,563 行）                                                                                                                                                                                                |
 |   Vue 组件数   |                          96 个                           | `src/` 下 .vue 文件（components 目录 95 个 + 根组件 App.vue）                                                                                                                                                                                                |
-|  渲染层对话框  |                          23 个                           | src/renderer/src/components/dialogs（懒加载对话框：complex 6 / help 7 / medium 5 / simple 5，另 BaseDialog 基座与面板子组件）                                                                                                                                |
+|  渲染层对话框  |                25 个懒加载 + 1 个关闭确认                | src/renderer/src/components/dialogs（懒加载对话框：complex 10 / help 7 / medium 3 / simple 5，另 UnsavedChangesDialog、BaseDialog 基座与面板子组件）                                                                                                         |
 |  主进程对话框  |                         2 个文件                         | src/main/dialogs（JSDOM HTML 对话框已下线，仅剩 Vue 对话框转发与在线网页窗口）                                                                                                                                                                               |
 |    应用主题    |                          28 种                           | src/main/config/theme-config.ts（编译进主进程，无资源 JSON；旧 app_themes 已删除）                                                                                                                                                                           |
 |   编辑器主题   |                          57 种                           | Monaco 主题（内置 3 + 磁盘 54；themes 目录含 54 个主题 json + themelist 索引）                                                                                                                                                                               |
 |    IPC 通道    |                          116 个                          | `baize:<domain>:<name>`（149 个 / 23 组常量），唯一真源 `src/shared/ipc-channels.ts`                                                                                                                                                                         |
 | preload 白名单 |              send 113 / receive 30 / api 6               | `src/preload/allowed-channels.generated.ts`（send/invoke 113、on/once 30 通道；`window.api` 6 方法 / 3 组）                                                                                                                                                  |
 |    插件工具    |                          38 个                           | src/shared/constants/app/plugin-tools-manifest.ts（单一 manifest，异步按需加载）                                                                                                                                                                             |
-|    单元测试    |                       9,247 个用例                       | 492 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
+|    单元测试    |                       9,246 个用例                       | 492 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
 |    声明依赖    |                          49 个                           | 生产依赖 11 + 开发依赖 38（package.json 实测）                                                                                                                                                                                                               |
 |    依赖审计    |                          0 漏洞                          | 生产与全量依赖均为 0 漏洞（2026-11-20 官方 registry 实测，`npm ls` 干净；Dependabot 254 条告警全量分类 0 条可复现）                                                                                                                                          |
 |   安装包体积   |                        ≈114.0 MiB                        | NSIS 安装包 111.13 MiB / 便携版 100.33 MiB（app.asar 39.96 MiB、locales 2；2026-11-20 当前 dist 实测，发布前需从 HEAD 重建复验）                                                                                                                             |
@@ -516,7 +516,7 @@ BaiZeNotesByVue/
 |    Vue SFC (.vue)    |   96    |   22,777   |
 |     **源码合计**     | **357** | **97,434** |
 |         CSS          |   22    |   3,563    |
-| 单元测试（.test.ts） |   492   |  178,638   |
+| 单元测试（.test.ts） |   492   |  178,643   |
 |   静态资源（.svg）   |   60    |    447     |
 
 ### 关键源码文件行数（实测）
@@ -546,7 +546,7 @@ BaiZeNotesByVue/
 ### 文档索引
 
 - [知识库文档索引](docs/wiki/README.md) - docs/wiki 全部文档导航（4 类 25 篇）
-- [报告总索引](docs/reports/README.md) - 检查/修复/专项报告（34 篇：01 检查与扫描 13 / 02 修复与实施 10 / 03 专项治理 11，已去日期并按主题合并，含口径说明）
+- [报告总索引](docs/reports/README.md) - 检查/修复/专项报告（35 篇：01 检查与扫描 13 / 02 修复与实施 11 / 03 专项治理 11，已去日期并按主题合并，含口径说明）
 - [当前遗留问题清单](docs/reports/md/03-专项治理/当前遗留问题清单.md) - **问题跟踪台账**（22 项，21 ✅ / 0 🟡 / 1 ⏸️；修复后更新状态）
 - [报告 HTML Wiki](docs/reports/html/README.html) - HTML 版报告（首页 + 侧边栏 + 每页顶部整体导航 + 33 份带悬浮目录页面，共 35 页）
 - [IPC 通信矩阵](docs/reports/md/03-专项治理/IPC通信矩阵.md) - **当前 IPC 口径**（135 通道 / 23 组 + 白名单 send 99 + receive 30 + window.api 6 + 窗口/preload 结构）
@@ -605,7 +605,7 @@ npm run format:check
 # 类型检查（主进程 + 渲染层 + 测试三工程）
 npm run typecheck
 
-# 运行单元测试（492 个测试文件 / 9,247 个用例）
+# 运行单元测试（492 个测试文件 / 9,246 个用例）
 npm run test
 
 # 运行单元测试并生成覆盖率报告
@@ -798,7 +798,7 @@ npm run clean
 - [x] 1.5.0 已发布 GitHub Release（2026-11-21，tag `release-1.5.0`；NSIS 安装包 / portable / latest.yml / blockmap）
 - [x] 1.3.9 已发布 GitHub Release（tag `release-1.3.9`；NSIS 109.98 MB / portable 99.84 MB / latest.yml），包含 tag release-1.3.8 之后全部修改
 - [x] 主题设置首次打开列表为空修复（visible watch immediate）；同步修复 Editor/新建/重命名对话框首开初始化
-- [x] 文档口径统一（2026-11-20），2026-11-22 复核刷新测试数：测试 492 文件 / 9,247 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
+- [x] 文档口径统一（2026-11-20），2026-11-30 复核刷新测试数：测试 492 文件 / 9,246 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
 - [ ] 长期计划：macOS 和 Linux 版本支持、协作编辑、插件系统、云同步
 
 ### v1.3.9

@@ -170,6 +170,82 @@ export default {
         fixesTitle: 'Bug fixes',
         improvementsTitle: 'Improvements',
         techStackTitle: 'Tech stack',
+        // REL-16: 1.6.0 is in development (unreleased); state it honestly without inventing shipped content.
+        v160: {
+            title: '1.6.0 UI Design Refresh (in development)',
+            highlights: {
+                h1: '1.6.0 is in development and has not been released: this page is updated as work progresses and will be finalized at release',
+                h2: 'This release focuses on UI design refresh: interface design language, layout, components and the icon system',
+                h3: 'Design groundwork is in place: the docs/design/ui-2.0/ docs cover design language and tokens, layout and information architecture, component specs, dialogs and tool windows, and the quick-link icon library',
+                h4: 'Concrete requirements and batches will be added once confirmed; track progress in CHANGELOG.md, as the current content does not represent the final release'
+            },
+            features: {
+                f1: 'Planned direction: unified interface design language and tokens (color, spacing, radius, motion, icons); the release notes will follow what actually ships',
+                f2: 'Planned direction: layout and information architecture improvements across window structure, panels and sidebars',
+                f3: 'Planned direction: unified component specs (base components and interaction states), documented as batches land',
+                f4: 'Planned direction: upgraded dialogs and tool windows plus a new quick-link icon system'
+            },
+            improvements: {
+                i1: 'Added the 1.6.0 entry to Help → Release Notes in line with REL-16, honestly marked as in development with no invented release status',
+                i2: 'Chinese and English copy are structurally symmetric, and the English UI shows the in-development state as well',
+                i3: 'Release notes stay aligned with CHANGELOG.md and RELEASE-NOTES.md, and will be finalized before release with actual content',
+                i4: 'Released versions such as 1.5.7 and 1.5.8 remain available and unaffected by the in-development entry'
+            },
+            fixes: {
+                x1: '1.6.0 has not been released, so no shipped fixes are listed yet; the fix list will be filled in at release based on what actually ships',
+                x2: 'Issues found during development are fixed batch by batch and recorded in CHANGELOG.md rather than claimed here as shipped fixes'
+            }
+        },
+        v158: {
+            title: '1.5.8 AI Assistant Capability Evolution',
+            highlights: {
+                h1: 'AI assistant tool calling (Agent): reads workspace files, searches the wiki, inspects the current document and selection, and completes multi-step tasks; the tool-call trace is visible and can be stopped at any time',
+                h2: 'Safe and controllable writes: line-level diffs are shown before writing wiki pages, rewriting selections or inserting generated content, and changes apply only after confirmation (undoable); the raw/ source area is never written',
+                h3: 'Operation history and rollback + external MCP tools: every AI write can be reviewed and undone in one click (snapshot taken before writing); the MCP client supports HTTP and stdio servers',
+                h4: 'AI calls built-in plugin tools (15 pure-compute tools plus file encryption, image and PDF) and drives the terminal: commands run only in the visible terminal panel with confirmation and risk hints'
+            },
+            features: {
+                f1: 'Agent tool set: 10 read-only tools, 4 write tools and 1 execution tool; writes require diff approval and commands require confirmation, while rejected or cancelled actions are fed back to the model and the loop continues',
+                f2: 'AI editing with 30 actions: rewrite, polish, proofread, shorten, expand, adjust tone, translate, bilingual comparison, glossary, to table, to diagram, summary and more; entry points are the editor context menu AI Edit and the command palette',
+                f3: 'MCP client: Settings → AI Settings → MCP → MCP Client adds HTTP or stdio servers (stdio disabled by default and commands confirmed before enabling); models without function calling automatically use Suggest and Confirm mode',
+                f4: 'Knowledge base maintenance and PDF: automatic broken-link repair, incremental compile based on raw fingerprints, orphan page cleanup, controlled raw management (rename, move to Recycle Bin, archive, all rollbackable); PDF summaries (up to 8 MB, 200 pages, text layer required)'
+            },
+            improvements: {
+                i1: 'Unified visuals and interactions for the tool-call trace, approval dialog and maintenance dialog; the command palette can search all AI editing actions',
+                i2: 'Help docs add sections 26.10 to 26.13: AI Agent tools and approval, AI editing actions, LLM Wiki maintenance, and PDF summaries',
+                i3: 'Every AI write is approvable, rollbackable and auditable: the latest 100 pre-write snapshots are kept and audit logs record metadata only (no content or keys)',
+                i4: 'The MCP client config file is generated on first launch (empty by default and harmless); AI config, operation history and backup directories upgrade compatibly'
+            },
+            fixes: {
+                x1: 'Fixed tool results being mismatched across multi-step AI rounds: tool calls without ids get stable placeholders and late events are dropped by request sequence so old responses never overwrite new results',
+                x2: 'Fixed compatibility with legacy incremental compile records that lacked raw fingerprints: old records are normalized and compiled once to backfill the fingerprint, avoiding false unchanged results'
+            }
+        },
+        v157: {
+            title: '1.5.7 LLM Wiki Mode and Workbench Upgrade',
+            highlights: {
+                h1: 'LLM Wiki workspace mode: a new choice between Traditional Workspace and LLM Wiki; raw/ holds source material (read-only and excluded from search) while wiki/ stores AI-compiled structured knowledge, documented in chapter 26 of the help guide',
+                h2: 'One-click migration wizard: choose Do not migrate, Copy to raw or Move to raw, pick formats to migrate, and decide whether to compile immediately (all, selected folders or batches); includes broken-link warnings, rollback and direct switching for initialized workspaces',
+                h3: 'AI compile with diff approval: raw material becomes AI-generated wiki page drafts, reviewed one by one or in batches with line-level diffs before writing; supports incremental skipping, protection of manual edits and privacy hints for remote models',
+                h4: 'Redesigned AI assistant settings: left navigation for Models, MCP and API, separate local and API models, masked API keys; the read-only MCP bridge exposes 7 read-only tools over loopback with token authentication'
+            },
+            features: {
+                f1: 'LLM Wiki initialization: one click creates raw/, wiki/ and schema.md (idempotent, never overwrites an existing schema.md); the raw/ read-only guard blocks 14 write entry points and index, search, backlink and graph features exclude raw/',
+                f2: 'Migration wizard: scan and copy or move, broken-link scan, batch compile queue (approval, manual edit protection, incremental, privacy hints), result page and rollback',
+                f3: 'AI assistant settings: the MCP page detects installed AI CLI agents (Claude Code, Codex, GitHub Copilot, OpenCode and others) and copies the MCP config, while the API page manages remote model keys with masked display and clearing',
+                f4: 'Read-only MCP bridge: external AI clients can read the wiki through search_wiki, read_page, list_pages, read_schema, list_tags, get_backlinks and read_raw, with loopback-only binding and token authentication'
+            },
+            improvements: {
+                i1: 'Right sidebar terminal: a persistent button opens the system command prompt in the current folder, with restart, clear, copy and paste, sharing the AI panel layout',
+                i2: 'Configurable menu bar: Settings → Menu Bar lets users add, remove, enable, reorder, import and export groups and items for the Online, AI Navigation and GitHub menus',
+                i3: 'Edit, Preview and Edit plus Preview toggles plus the Traditional and LLM Wiki quick switch moved to the right side of the top menu bar; AI and terminal panels resize freely and collapse into the right sidebar',
+                i4: 'Settings menu regrouped (appearance and themes merged, interface customization, AI settings, new About); the Online menu regrouped by purpose with 14 new sites; custom status commands for querying running models'
+            },
+            fixes: {
+                x1: 'Fixed false success in local model connection tests: when the service is reachable but no model is installed or loaded, the test now fails with clear guidance',
+                x2: 'Fixed the AI panel becoming impossible to drag wider past a certain point'
+            }
+        },
         v156: {
             title: '1.5.6 Tool Window Usability',
             highlights: {

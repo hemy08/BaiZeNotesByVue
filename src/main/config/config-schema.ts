@@ -177,7 +177,6 @@ const SYSTEM_BOOLEAN_FIELDS: ReadonlySet<string> = new Set([
     'helpAboutModal',
     'helpContactUsModal',
     'insertImageModal',
-    'admonitionsModal',
     'fontSelectModal',
     'mathTextModal',
     'mdSheetModal',

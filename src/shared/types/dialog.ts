@@ -65,7 +65,6 @@ export type VueDialogStateName =
     | 'systemSettings'
     | 'mermaidEdit'
     | 'plantumlEdit'
-    | 'admonition'
     | 'mathText'
     | 'insertImage'
     | 'mdSheet'
@@ -95,7 +94,7 @@ export type VueDialogName = VueDialogStateName | MessageDialogPseudoName
  *   （文件管理器右键通道转 Vue 请求）与 shortcutKeys / updateLog / releaseNotes
  *   （帮助菜单 request* 函数）；
  * - `src/main/ipc/menu/menu-file.ts`：createFileFolder ×2（新建文件/新建文件夹）；
- * - `src/main/ipc/menu/menu-view.ts`：admonition / mathText / mdSheet / insertLink；
+ * - `src/main/ipc/menu/menu-view.ts`：mathText / mdSheet / insertLink；
  * - `src/main/ipc/menu/menu-tools.ts`：mermaidEdit / mathText / mdSheet / insertImage；
  * - `src/main/config/short-key-register.ts`（Ctrl+N）：createFileFolder；
  * - `src/main/utils/file-utils/dialog-helpers.ts`：message ×3（错误/信息/警告）；
@@ -111,7 +110,6 @@ export type MainProcessDialogName =
     | 'updateLog'
     | 'releaseNotes'
     | 'importOption'
-    | 'admonition'
     | 'mathText'
     | 'mdSheet'
     | 'insertLink'
@@ -216,7 +214,6 @@ export interface MainProcessDialogDataMap {
     importOption: ImportOptionDialogData
     shortcutKeys: undefined
     updateLog: undefined
-    admonition: undefined
     mathText: undefined
     mdSheet: undefined
     insertLink: undefined

@@ -7,7 +7,7 @@
  *
  * 1. 主进程全部 `OPEN_VUE_DIALOG` 发送点的 dialogName 集合 == MainProcessDialogName；
  * 2. MainProcessDialogName ⊆ VueDialogName（主进程发送集合是渲染层可接收集合的子集）；
- * 3. VueDialogName == useConfigStore 的 `keyof DialogState` + 消息伪名称（30 个）；
+ * 3. VueDialogName == useConfigStore 的 `keyof DialogState` + 消息伪名称（29 个）；
  * 4. 主进程发送的 data 键集合与 MainProcessDialogDataMap 各对话框 data 契约一致；
  * 5. 渲染层消费端（MessageDialog.vue / CreateFileFolderDialog.vue / RenameFileFolderDialog.vue /
  *    ConfirmDeleteDialog.vue / ReleaseNotesDialog.vue / DialogState）的字段集合与 shared
@@ -341,11 +341,11 @@ const MESSAGE_PSEUDO_NAMES = new Set(['message', ...MESSAGE_TYPE_NAMES])
 describe('对话框名集合核对（主进程 ↔ 渲染层）', () => {
     it('主进程全部 OPEN_VUE_DIALOG 发送点的 dialogName 应与 MainProcessDialogName 完全一致', () => {
         // 发送点：dialogs.ts（帮助请求 ×3 + 文件管理器转 Vue ×3）、menu-file ×2、
-        // menu-view ×4、menu-tools ×4、short-key ×1、dialog-helpers ×3、import ×1、
-        // file-operations ×2（去重后 14 个对话框名）
+        // menu-view ×3、menu-tools ×4、short-key ×1、dialog-helpers ×3、import ×1、
+        // file-operations ×2（去重后 13 个对话框名）
         expect(SEND_SITES.length).toBeGreaterThanOrEqual(8)
-        expect(MAIN_DIALOG_NAMES.size).toBe(14)
-        expect(DECLARED_MAIN_DIALOG_NAMES.size).toBe(14)
+        expect(MAIN_DIALOG_NAMES.size).toBe(13)
+        expect(DECLARED_MAIN_DIALOG_NAMES.size).toBe(13)
         expect(sorted(MAIN_DIALOG_NAMES)).toEqual(sorted(DECLARED_MAIN_DIALOG_NAMES))
     })
 
@@ -355,12 +355,12 @@ describe('对话框名集合核对（主进程 ↔ 渲染层）', () => {
         )
     })
 
-    it('VueDialogName 应与 useConfigStore 的 DialogState 键 + 消息伪名称完全一致（30 个）', () => {
+    it('VueDialogName 应与 useConfigStore 的 DialogState 键 + 消息伪名称完全一致（29 个）', () => {
         const expected = new Set([...DIALOG_STATE_KEYS, ...MESSAGE_PSEUDO_NAMES])
-        expect(DIALOG_STATE_KEYS.size).toBe(24)
+        expect(DIALOG_STATE_KEYS.size).toBe(23)
         expect(MESSAGE_PSEUDO_NAMES.size).toBe(6)
-        expect(expected.size).toBe(30)
-        expect(VUE_DIALOG_NAMES.size).toBe(30)
+        expect(expected.size).toBe(29)
+        expect(VUE_DIALOG_NAMES.size).toBe(29)
         expect(sorted(VUE_DIALOG_NAMES)).toEqual(sorted(expected))
     })
 })
@@ -461,9 +461,8 @@ describe('对话框 data 契约核对（主进程发送 ↔ 渲染层消费）',
         expect(sorted(importOptionDataKeys)).toEqual(['content'])
     })
 
-    it('其余 8 个对话框（admonition/mathText/mdSheet/insertLink/mermaidEdit/insertImage/shortcutKeys/updateLog）发送时不携带 data', () => {
+    it('其余 7 个对话框（mathText/mdSheet/insertLink/mermaidEdit/insertImage/shortcutKeys/updateLog）发送时不携带 data', () => {
         const noDataNames = [
-            'admonition',
             'mathText',
             'mdSheet',
             'insertLink',

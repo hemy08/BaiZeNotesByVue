@@ -1,4 +1,4 @@
-# 白泽笔记使用指导
+﻿# 白泽笔记使用指导
 
 > 平台：Windows x64
 > 在线文档：[hemy08.github.io](https://hemy08.github.io)
@@ -76,8 +76,7 @@
 | Markdown 表格             | 工具 → Markdown表格                                | 设行列/对齐 → 编辑单元格 → 插入表格或应用修改                                       | 表格内打开为编辑，否则为插入；支持导入 Excel/CSV |
 | 插入图片                  | 工具 → 配图制作                                    | 选本地/网络图片 → 填 Alt/标题/宽度/对齐/图注 → 插入                                 | 本地图片复制到 `images/`；远程图片受隐私开关限制 |
 | 网页链接                  | 工具 → 网页链接                                    | 填链接文本与 URL → 插入                                                             | 生成 Markdown 链接，不访问网络                   |
-| Admonition                | 插入 → Material → Admonition                       | 选类型 → 填标题/内容 → 插入                                                         | 生成提示块语法                                   |
-| Material 语法             | 插入 → Material → 选择子项                         | 选择任务列表/脚注/定义列表等 → 按提示插入                                           | 15 项 mkdocs-material 扩展语法                   |
+| Material 语法             | 插入 → Material                                    | 选择任务列表/脚注/定义列表等 → 按提示插入                                           | 15 项 mkdocs-material 扩展语法                   |
 | Mermaid/PlantUML 基础框架 | 插入 → Mermaid 绘图/PlantUML 绘图                  | 选入口 → 在光标处插入基础模板                                                       | 随后在代码块内编辑；预览自动渲染                 |
 | Mermaid/PlantUML 模板     | 插入 → Mermaid/PlantUML → 第一部分/第二部分        | 悬停分组 → 选具体模板 → 插入                                                        | 适合快速创建常见图结构                           |
 | Mermaid 图表编辑器        | 工具 → mermaid绘图                                 | 左侧写定义 → 右侧实时 SVG 预览 → 插入图表                                           | 语法错误在预览区提示；非模态窗口可继续编辑背景   |
@@ -195,57 +194,47 @@
 
 <figure class="shot">
   <img src="images/insert-material-menu.webp" alt="插入菜单 Material 子菜单截图" />
-  <figcaption>图 3-3 Material 子菜单：Admonition 与 15 项 Material 语法入口，随菜单逐级展开。</figcaption>
-</figure>
-
-<figure class="shot">
-  <img src="images/insert-mermaid-templates.webp" alt="插入菜单 Mermaid 模板子菜单截图" />
-  <figcaption>图 3-4 Mermaid 模板：按第一部分/第二部分分组，继续展开可选择具体模板。</figcaption>
+  <figcaption>图 3-3 Material 语法入口：点击「Material」打开 Material 语法对话框（15 项 mkdocs-material 扩展语法）。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/insert-writing-templates.webp" alt="插入菜单写作模板子菜单截图" />
-  <figcaption>图 3-5 写作模板：在光标处插入模板，不覆盖全文。</figcaption>
+  <figcaption>图 3-4 写作模板：在光标处插入模板，不覆盖全文。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/insert-from-file-menu.webp" alt="插入菜单来自文件子菜单截图" />
-  <figcaption>图 3-6 来自文件：从文件系统导入内容并插入当前笔记。</figcaption>
+  <figcaption>图 3-5 来自文件：从文件系统导入内容并插入当前笔记。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/special-text-dialog.webp" alt="特殊文字编辑窗口截图" />
-  <figcaption>图 3-7 特殊文字编辑：选择字体/字号/对齐与颜色后，右侧实时预览并插入光标处。</figcaption>
+  <figcaption>图 3-6 特殊文字编辑：选择字体/字号/对齐与颜色后，右侧实时预览并插入光标处。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/math-dialog.webp" alt="数学公式编辑器截图" />
-  <figcaption>图 3-8 数学公式：上方为 KaTeX 实时预览，下方为公式源码编辑区。</figcaption>
+  <figcaption>图 3-7 数学公式：上方为 KaTeX 实时预览，下方为公式源码编辑区。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/table-editor-dialog.webp" alt="Markdown 表格编辑器截图" />
-  <figcaption>图 3-9 Markdown 表格编辑器：顶部设置行列与对齐，中部按列排序，底部为表格画布。</figcaption>
+  <figcaption>图 3-8 Markdown 表格编辑器：顶部设置行列与对齐，中部按列排序，底部为表格画布。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/mermaid-dialog.webp" alt="Mermaid 图表编辑器截图" />
-  <figcaption>图 3-10 Mermaid 图表编辑：左侧定义图表源码，右侧实时渲染 SVG 预览。</figcaption>
-</figure>
-
-<figure class="shot">
-  <img src="images/admonition-dialog.webp" alt="Admonition 提示块窗口截图" />
-  <figcaption>图 3-11 Admonition：选择提示类型、标题与内容，底部提供插入预览。</figcaption>
+  <figcaption>图 3-9 Mermaid 图表编辑：左侧定义图表源码，右侧实时渲染 SVG 预览。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/insert-image-dialog.webp" alt="插入图片窗口截图" />
-  <figcaption>图 3-12 插入图片：可填写文件路径/Alt/标题，并设置宽度、对齐方式与图注。</figcaption>
+  <figcaption>图 3-10 插入图片：可填写文件路径/Alt/标题，并设置宽度、对齐方式与图注。</figcaption>
 </figure>
 
 <figure class="shot">
   <img src="images/web-link-dialog.webp" alt="插入链接窗口截图" />
-  <figcaption>图 3-13 插入链接：分别填写链接文本与 URL 地址，确认后插入当前光标处。</figcaption>
+  <figcaption>图 3-11 插入链接：分别填写链接文本与 URL 地址，确认后插入当前光标处。</figcaption>
 </figure>
 
 ### 3.2 智能输入
@@ -490,7 +479,7 @@ aliases:
 
 ### 8.4 三级子菜单的展开规则
 
-- 层级：顶层菜单 → 下拉（一级）→ 分组子菜单（二级）→ 更深一层（三级），例如「插入 → Mermaid → 第一部分 → 具体模板」。当前最多三级子菜单，没有第四级。
+- 层级：顶层菜单 → 下拉（一级）→ 分组子菜单（二级）→ 更深一层（三级），例如「插入 → 写作模板 → 具体模板」。当前最多三级子菜单，没有第四级。
 - 鼠标：悬停或点击有子菜单的分组即展开下一级；同一层同时只展开一个分组，移入其他分组会收起上一个。
 - 键盘：在分组上按 `→` 或 `Enter`/空格展开并进入下一级；`←` 返回上一级；`Esc` 一次收起整个菜单。
 - 空间与滚动：下拉菜单不再出现纵向滚动条；三级子菜单完整显示、不再被裁剪；靠近窗口右缘时顶级下拉会自动向左收进窗口，展开三级子菜单时若右侧空间不足会自动向左翻转；调整窗口大小后重新定位。
@@ -509,7 +498,7 @@ aliases:
 
 > 版本说明：非模态工具窗自 **1.5.3** 起支持；**1.5.5** 起统一外观、键盘和密度行为。
 
-适用工具窗：Mermaid 图表、表格编辑器、数学公式、插入图片、特殊文字、Material 语法、网页链接、提示块（Admonition）等插入/编辑面板。界面截图见第 3.1.1 节。
+适用工具窗：Mermaid 图表、表格编辑器、数学公式、插入图片、特殊文字、Material 语法、网页链接等插入/编辑面板。界面截图见第 3.1.1 节。
 
 1. 保持「系统设置 → 功能 → 非模态工具对话框」开启（默认开启）。
 2. 从菜单或工具栏打开工具窗后，它浮在编辑区上方；点击工具窗外（包括编辑器）不会关闭，可以继续在编辑区输入、选中文本。

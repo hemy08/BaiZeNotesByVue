@@ -33,7 +33,7 @@ export interface MaterialSyntaxFeature {
 
 /**
  * 15 项 mkdocs-material 扩展语法（顺序即展示顺序）。
- * 注意：既有的 material:admonition 走原主进程链路，不在本 manifest 内（其菜单项在 menu-config 中单独保留）。
+ * 注意：Admonition 旧独立对话框/入口已移除；Markdown admonition 语法仍由预览渲染支持。
  */
 export const MATERIAL_SYNTAX_FEATURES = [
     { id: 'collapsible', menuLabelKey: `${MATERIAL_SYNTAX_MENU_LABEL_PREFIX}.collapsible` },

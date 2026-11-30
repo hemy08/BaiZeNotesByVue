@@ -97,12 +97,10 @@ export const viewMenuHandlers = {
     // 'editor-fold-level' 通道渲染端零监听，均为死路径。
 }
 
+// 旧「Admonition 插入对话框」链路（material.admonition → OPEN_VUE_DIALOG）已整体移除；
+// Markdown 的 !!! / ??? admonition 渲染与 MaterialSyntaxDialog 的语法插入不受影响。
+// 主进程不再发送旧的 Admonition 对话框名（渲染层同名 DialogState 已删除）。
 export const insertMenuHandlers = {
-    material: {
-        admonition: (mainWindow: Electron.CrossProcessExports.BrowserWindow) => {
-            mainWindow.webContents.send(IPC.DIALOG.OPEN_VUE_DIALOG, 'admonition')
-        }
-    },
     math: (mainWindow: Electron.CrossProcessExports.BrowserWindow) => {
         mainWindow.webContents.send(IPC.DIALOG.OPEN_VUE_DIALOG, 'mathText')
     },

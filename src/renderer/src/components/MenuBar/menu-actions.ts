@@ -64,15 +64,15 @@ import {
 } from '../dialogs/complex/menu-bar-config-dialog-state'
 
 /**
- * mkdocs-material 扩展语法插入入口（15 项，对应 menu-config.ts 的 Material 子菜单，
- * 除既有的 material:admonition 外的 15 项新语法）。
+ * mkdocs-material 扩展语法插入入口（15 项，见 shared/constants/ui/material-syntax.ts 的
+ * MATERIAL_SYNTAX_FEATURES 单一 manifest）。
  *
  * 动作 id 契约：`baize:menu:insert:material:<featureId>`，命中后打开
  * configStore.showDialog('materialSyntax', { preset: <featureId> })，
  * 由 MaterialSyntaxDialog 按 preset 展示对应语法的说明与插入操作。
  *
- * M3（结构优化第 5 批）：featureId 清单与动作 id 均由 shared/constants/ui/material-syntax.ts
- * 单一 manifest 派生（原「本数组 + menu-config + i18n 三处同步」收敛为 manifest 一处新增）。
+ * M3（结构优化第 5 批）：featureId 清单与动作 id 均由该 manifest 派生
+ * （原「本数组 + menu-config + i18n 三处同步」收敛为 manifest 一处新增）。
  */
 
 /**
@@ -250,15 +250,9 @@ export function HandleMenuAction(action: string) {
         return
     }
 
-    // 插入 Admonition
-    if (action === 'baize:menu:insert:admonition') {
-        configStore.showDialog('admonition')
-        return
-    }
-
     // 插入 Material 扩展语法（15 项 mkdocs-material 语法，见 MATERIAL_SYNTAX_FEATURE_IDS）
     // 动作 id 精确匹配 baize:menu:insert:material:<featureId>，打开 materialSyntax 对话框并
-    // 通过 preset 指明语法类型；既有 material:admonition 不在此表内，保持原主进程对话框链路。
+    // 通过 preset 指明语法类型（旧 Admonition 独立对话框已移除，不再有主进程对话框链路）。
     for (const featureId of MATERIAL_SYNTAX_FEATURE_IDS) {
         if (action === getMaterialSyntaxMenuAction(featureId)) {
             configStore.showDialog('materialSyntax', { preset: featureId })

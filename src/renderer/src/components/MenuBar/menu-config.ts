@@ -429,14 +429,14 @@ const codingMenu: BaiZeMenuEntry = {
 
 // FE-28：下列模板分组标签原为硬编码 label（Material/Mermaid/PlantUML/Part1/Part2），
 // 现统一存 menu 命名空间 labelKey，由 MenuBar.vue 渲染时 t(labelKey) 输出。
-// Material 语法插入扩展（15 项 mkdocs-material 语法入口，排在 Admonition 之后）。
+// Material 语法插入扩展（15 项 mkdocs-material 语法入口；Admonition 独立入口/对话框已移除）。
 // 动作 id 契约：baize:menu:insert:material:<featureId>，由 menu-actions.ts 统一拦截并
 // 打开 materialSyntax 对话框（configStore 名为 'materialSyntax'，第二参 preset 指定语法
 // 类型，见 useConfigStore 的 DialogState）。labelKey 采用 menu.insert.material.<camelCase>，
 // 中英文案见 shared/i18n/messages/{zh-CN,en-US}/menu.ts。
 // 顺序即菜单展示顺序：折叠提示块/任务列表/高亮/插入删除/上下标/键盘按键/属性列表/脚注/
 // 定义列表/网格卡片/代码块增强/Material 图标/块语法/文件片段/标签页深链。
-// 现有 material:admonition 保持原有链路（主进程 Vue 对话框）不变。
+// Admonition 语法仍由 Markdown 预览支持；旧 material:admonition 独立对话框链路已移除。
 // M3（结构优化第 5 批）：15 项扩展语法的 labelKey/menuAction 不再手写，统一由
 // shared/constants/ui/material-syntax.ts 的 MATERIAL_SYNTAX_FEATURES 生成（单一真源）；
 // 菜单顺序即 manifest 顺序。
@@ -707,6 +707,11 @@ const helpMenu: BaiZeMenuEntry = {
         {
             labelKey: 'menu.help.release',
             submenu: [
+                // REL-16：CHANGELOG → RELEASE-NOTES → 应用内版本发布三段链路，最新在前；
+                // 1.6.0 当前开发中（未发布），应用内发布说明如实标注「开发中」。
+                { label: 'v1.6.0', menuAction: 'baize:menu:help:release-notes:v1.6.0' },
+                { label: 'v1.5.8', menuAction: 'baize:menu:help:release-notes:v1.5.8' },
+                { label: 'v1.5.7', menuAction: 'baize:menu:help:release-notes:v1.5.7' },
                 { label: 'v1.5.6', menuAction: 'baize:menu:help:release-notes:v1.5.6' },
                 { label: 'v1.5.5', menuAction: 'baize:menu:help:release-notes:v1.5.5' },
                 { label: 'v1.5.2', menuAction: 'baize:menu:help:release-notes:v1.5.2' },

@@ -102,7 +102,6 @@ const DIALOG_FILES = [
     'simple/AppMessageDialog.vue',
     'simple/UnsavedChangesDialog.vue',
     'medium/ImportOptionDialog.vue',
-    'medium/AdmonitionDialog.vue',
     'medium/InsertImageDialog.vue',
     'medium/MathTextDialog.vue',
     'medium/MdSheetDialog.vue',

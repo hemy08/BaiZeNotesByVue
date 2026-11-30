@@ -23,6 +23,7 @@ const menuMocks = vi.hoisted(() => ({
     githubResolve: vi.fn(),
     dynamicHandler: vi.fn(),
     helpAbout: vi.fn(),
+    helpReleaseNotesV160: vi.fn(),
     helpReleaseNotesV130: vi.fn(),
     helpReleaseNotesV122: vi.fn()
 }))
@@ -76,6 +77,7 @@ vi.mock('../../../src/main/ipc/menu/menu-help', () => ({
     helpMenuHandlers: {
         about: menuMocks.helpAbout,
         'release-notes': {
+            'v1.6.0': menuMocks.helpReleaseNotesV160,
             'v1.3.0': menuMocks.helpReleaseNotesV130,
             'v1.2.2': menuMocks.helpReleaseNotesV122
         }
@@ -135,6 +137,12 @@ describe('HandleBaiZeMenuAction routing', () => {
     it('should route the v1.3.0 release-notes action', () => {
         HandleBaiZeMenuAction('baize:menu:help:release-notes:v1.3.0', {} as never)
         expect(menuMocks.helpReleaseNotesV130).toHaveBeenCalled()
+    })
+
+    // REL-16：1.6.0（开发中）等新增版本动作必须与 menu-config 子菜单项逐字对齐。
+    it('should route the v1.6.0 release-notes action (REL-16)', () => {
+        HandleBaiZeMenuAction('baize:menu:help:release-notes:v1.6.0', {} as never)
+        expect(menuMocks.helpReleaseNotesV160).toHaveBeenCalled()
     })
 
     // 1.5.7 批次 B：在线 / AI 导航 / GitHub 三个菜单的动作 id 集合由用户配置决定，

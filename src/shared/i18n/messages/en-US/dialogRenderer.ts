@@ -54,13 +54,6 @@ const dialogRenderer = {
         createFile: 'New file',
         createFolder: 'New folder'
     },
-    admonition: {
-        title: 'Insert Admonition',
-        titlePlaceholder: 'Optional title',
-        contentPlaceholder: 'Admonition content',
-        contentFallback: 'Admonition content',
-        defaultContent: 'This is the content...'
-    },
     importOption: {
         title: 'Import options',
         header: 'Choose an import method',

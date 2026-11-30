@@ -105,7 +105,6 @@ export const RenameFileFolderDialog = lazyDialog(
 )
 export const ConfirmDeleteDialog = lazyDialog(() => import('./simple/ConfirmDeleteDialog.vue'))
 
-export const AdmonitionDialog = lazyDialog(() => import('./medium/AdmonitionDialog.vue'))
 export const ImportOptionDialog = lazyDialog(() => import('./medium/ImportOptionDialog.vue'))
 export const InsertImageDialog = lazyDialog(() => import('./medium/InsertImageDialog.vue'))
 export const MathTextDialog = lazyDialog(() => import('./medium/MathTextDialog.vue'))

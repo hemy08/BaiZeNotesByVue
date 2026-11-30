@@ -3,7 +3,7 @@
  *
  * 覆盖链路（真实主进程 + 真实窗口 + 隔离用户数据）：
  * 1. 首开列表回归：进入主界面 → 菜单「设置 → 外观与主题」→ 断言左侧 4 个页签、
- *    3 个分类标题与 28 张主题卡片在**第一次打开**时即渲染（回归 2026-11-20 修复的
+ *    3 个分类标题与 30 张主题卡片在**第一次打开**时即渲染（回归 2026-11-20 修复的
  *    `watch(() => props.visible, ..., { immediate: true })` 首开空列表缺陷）；关闭后二次
  *    打开仍能重新加载（重载语义保留）。
  * 2. 取消回滚：打开对话框 → 切到「编辑器主题」→ 点选非当前编辑器主题（只更新对话框草稿，
@@ -42,10 +42,13 @@ test.skip(
     '缺少 out/build/main/index.js：请先执行 npx electron-vite build'
 )
 
-/** 应用主题分类（与 shared/constants/ui/theme.ts 的 THEME_GROUPS 单一真源一致：13 / 8 / 7） */
+/**
+ * 应用主题分类（与 shared/constants/ui/theme.ts 的 THEME_GROUPS 单一真源一致：
+ * 浅色 14 / 深色 9 / 护眼 7，合计 30 套）
+ */
 const EXPECTED_CATEGORY_TITLES = ['浅色主题', '深色主题', '护眼主题']
-const EXPECTED_CATEGORY_CARD_COUNTS = [13, 8, 7]
-const EXPECTED_APP_THEME_CARD_TOTAL = 28
+const EXPECTED_CATEGORY_CARD_COUNTS = [14, 9, 7]
+const EXPECTED_APP_THEME_CARD_TOTAL = 30
 /** 默认应用主题（主进程 theme-config 默认 currentTheme='baize'）的 i18n 显示名 */
 const DEFAULT_APP_THEME_NAME = '白泽紫韵'
 /** 默认编辑器主题（内置 vs）的显示名 */
@@ -83,7 +86,7 @@ test.describe('外观与主题首开与取消回滚', () => {
      * 最终仍要求 launchAttempts===1 && reloadRecoveries===0，因此 CI 启动稳定性 job
      * 以 E2E_STRICT_LAUNCH=1 单跑本用例即可硬验证「零恢复启动路径存在」。
      */
-    test('@zero-recovery-baseline 首次打开外观与主题：4 个页签 / 3 个分类 / 28 张主题卡片即时渲染（首开回归）', async () => {
+    test('@zero-recovery-baseline 首次打开外观与主题：4 个页签 / 3 个分类 / 30 张主题卡片即时渲染（首开回归）', async () => {
         const testInfo = test.info()
         const profile: TempProfile = createTempProfile('baize-e2e-theme-first-open-')
         const sandbox: ConfigSandbox = createConfigSandbox(profile)
@@ -133,7 +136,7 @@ test.describe('外观与主题首开与取消回滚', () => {
             await expect(dialog.locator('.theme-category')).toHaveCount(3, { timeout: 15_000 })
             await expect(dialog.locator('.category-title')).toHaveText(EXPECTED_CATEGORY_TITLES)
 
-            // 3) 28 张主题卡片按 13 / 8 / 7 分组渲染（首开空列表缺陷的回归防线）
+            // 3) 30 张主题卡片按 14 / 9 / 7 分组渲染（首开空列表缺陷的回归防线）
             await expect(dialog.locator('.theme-list .theme-card')).toHaveCount(
                 EXPECTED_APP_THEME_CARD_TOTAL
             )

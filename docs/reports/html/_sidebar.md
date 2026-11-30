@@ -1,4 +1,4 @@
-﻿> 白泽笔记历史报告 HTML Wiki · 口径说明见 [README](README.html) · 顶部整体导航已内置（首页 + 分类下拉）
+> 白泽笔记历史报告 HTML Wiki · 口径说明见 [README](README.html) · 顶部整体导航已内置（首页 + 分类下拉）
 
 - [**Wiki 首页**](README.html)
 - [报告总索引（md/html 对照）](../README.md)

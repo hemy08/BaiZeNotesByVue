@@ -2,7 +2,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-import AdmonitionDialog from '@renderer/components/dialogs/medium/AdmonitionDialog.vue'
 import InsertImageDialog from '@renderer/components/dialogs/medium/InsertImageDialog.vue'
 import MdSheetDialog from '@renderer/components/dialogs/medium/MdSheetDialog.vue'
 import MathTextDialog from '@renderer/components/dialogs/medium/MathTextDialog.vue'
@@ -10,122 +9,6 @@ import ImportOptionDialog from '@renderer/components/dialogs/medium/ImportOption
 
 // 对话框使用 <Teleport to="body">，测试时 stub 成内联渲染以便断言
 const dialogMountOptions = { global: { stubs: { teleport: true } } }
-
-describe('AdmonitionDialog', () => {
-    it('does not render the overlay when visible is false', () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: false }
-        })
-        expect(wrapper.find('.dialog-overlay').exists()).toBe(false)
-    })
-
-    it('renders 12 admonition types with note selected by default', () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        const cards = wrapper.findAll('.type-card')
-        expect(cards).toHaveLength(12)
-        expect(cards[0].classes()).toContain('selected')
-        expect(cards[0].text()).toContain('Note')
-        expect(cards[11].text()).toContain('Quote')
-    })
-
-    it('renders 12 SVG type icons (24 grid / currentColor / decorative) instead of emoji', () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        // P2 T14 遗留项 5：12 个 emoji 功能图标替换为 MDI fill 型 SVG
-        const icons = wrapper.findAll('.type-icon svg')
-        expect(icons).toHaveLength(12)
-        for (const icon of icons) {
-            expect(icon.attributes('viewBox')).toBe('0 0 24 24')
-            expect(icon.attributes('fill')).toBe('currentColor')
-            expect(icon.attributes('aria-hidden')).toBe('true')
-            expect(icon.find('path').attributes('d')).toBeTruthy()
-        }
-        // 不得残留 emoji 功能图标；可访问名由可见的 type-name 文案承载
-        expect(wrapper.find('.type-grid').text()).not.toMatch(
-            /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u
-        )
-        expect(wrapper.findAll('.type-name').map((name) => name.text())).toEqual([
-            'Note',
-            'Tip',
-            'Warning',
-            'Danger',
-            'Info',
-            'Abstract',
-            'Todo',
-            'Success',
-            'Question',
-            'Bug',
-            'Example',
-            'Quote'
-        ])
-    })
-
-    it('selects a type when clicking its card', async () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        const tipCard = wrapper.findAll('.type-card').find((card) => card.text().includes('Tip'))!
-        await tipCard.trigger('click')
-        expect(tipCard.classes()).toContain('selected')
-        expect(wrapper.findAll('.type-card')[0].classes()).not.toContain('selected')
-    })
-
-    it('emits insert with the markdown built from type, title and content', async () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        await wrapper
-            .findAll('.type-card')
-            .find((card) => card.text().includes('Tip'))!
-            .trigger('click')
-        await wrapper.find('input.text-input').setValue('小提示')
-        await wrapper.find('textarea.textarea-input').setValue('注意备份数据')
-        await wrapper.find('.btn-confirm').trigger('click')
-
-        expect(wrapper.emitted('insert')).toHaveLength(1)
-        expect(wrapper.emitted('insert')![0][0]).toBe('!!! tip "小提示"\n    注意备份数据\n')
-    })
-
-    it('uses the default content when the textarea is empty', async () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        await wrapper.find('.btn-confirm').trigger('click')
-        expect(wrapper.emitted('insert')![0][0]).toBe('!!! note\n这里是内容...\n')
-    })
-
-    it('emits close when clicking cancel or the close button', async () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        await wrapper.find('.btn-cancel').trigger('click')
-        expect(wrapper.emitted('close')).toHaveLength(1)
-
-        await wrapper.find('.close-btn').trigger('click')
-        expect(wrapper.emitted('close')).toHaveLength(2)
-    })
-
-    it('shows the live preview with the selected type color', async () => {
-        const wrapper = mount(AdmonitionDialog, {
-            ...dialogMountOptions,
-            props: { visible: true }
-        })
-        await wrapper.find('input.text-input').setValue('预览标题')
-        expect(wrapper.find('.preview-title').text()).toBe('预览标题')
-        // note 类型颜色 #667eea，jsdom 将其归一化为 rgb 形式
-        expect(wrapper.find('.preview-card').attributes('style')).toContain('rgb(102, 126, 234)')
-    })
-})
 
 describe('InsertImageDialog', () => {
     it('does not render the overlay when visible is false', () => {

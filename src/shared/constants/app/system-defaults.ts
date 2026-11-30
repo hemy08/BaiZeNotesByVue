@@ -54,7 +54,6 @@ export const SYSTEM_SETTING_FALLBACK: SystemSettingFallback = {
     helpAboutModal: false,
     helpContactUsModal: false,
     insertImageModal: false,
-    admonitionsModal: false,
     fontSelectModal: false,
     mathTextModal: false,
     mdSheetModal: false,

@@ -117,8 +117,6 @@ export interface DialogState {
     systemSettings: { visible: boolean }
     mermaidEdit: { visible: boolean }
     plantumlEdit: { visible: boolean }
-    // 第 4 批 P3：删除主进程从不发送、零消费方的 data 死字段（保留 visible 开关）。
-    admonition: { visible: boolean }
     mathText: { visible: boolean }
     insertImage: { visible: boolean }
     mdSheet: { visible: boolean }
@@ -152,7 +150,6 @@ const defaultDialogState: DialogState = {
     systemSettings: { visible: false },
     mermaidEdit: { visible: false },
     plantumlEdit: { visible: false },
-    admonition: { visible: false },
     mathText: { visible: false },
     insertImage: { visible: false },
     mdSheet: { visible: false },

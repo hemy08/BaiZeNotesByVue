@@ -167,16 +167,20 @@ test.describe('Electron 主窗口冒烟', () => {
      *
      * 背景：第 1 批把整个主界面（BaiZeNotes.vue）改为异步 chunk（9.44 MB，含 Monaco/
      * highlight.js/KaTeX）；本批次再做二级拆分——主界面壳（页面框架/工具栏/编辑器编排）
-     * 首个 chunk ≤2 MB，Monaco 与预览渲染管线各自独立成按需 chunk，由壳 chunk 动态 import
-     * 引用，入口 HTML 不预载，从而保证「进入主界面先渲染壳/骨架，重型依赖随后加载」。
+     * 首个 chunk ≤2 MB，Monaco 与预览渲染管线各自独立成按需 chunk，入口 HTML 不预载，
+     * 从而保证「进入主界面先渲染壳/骨架，重型依赖随后加载」。拆分后的预览链路为
+     * 壳 → MarkdownPreviewComponent（动态 import）→ preview-markdown-it（静态依赖），
+     * 因此预览 chunk 相对壳是「一级间接按需加载」，Monaco 仍由壳 chunk 直接动态 import。
      *
      * 断言口径（只读构建产物，不额外启动 Electron；describe 的 beforeAll 已启动一次）：
      * 1. 入口 chunk ≤150 KB，入口 + modulepreload 的初始 JS <1 MB；
      * 2. 入口仅通过动态 import 引用主界面壳 chunk，HTML 不预载该 chunk；
      * 3. 壳 chunk ≤2 MB，且不含 Monaco / highlight.js / KaTeX 运行时标记（未同步求值）；
      * 4. Monaco（editor.api + MarkdownMonacoEditor，合计 >5 MB）与预览
-     *    （MarkdownPreviewComponent，>1 MB）是独立 chunk，均由壳 chunk 动态 import；
-     * 5. 上述大依赖 chunk 既不出现在入口 HTML 的 modulepreload 中，也不出现在入口代码中。
+     *    （preview-markdown-it，含 highlight.js 运行时）是独立 chunk，均按需加载：
+     *    由壳 chunk 直接动态 import，或由壳动态 import 的一级中间 chunk 再引用；
+     * 5. 上述大依赖 chunk 不进入入口 HTML 的 modulepreload、不被入口 chunk 引用，
+     *    也不进入壳 chunk 的静态依赖闭包（避免放宽为「任意 chunk 都算按需」）。
      */
     test('构建产物契约：主界面壳 ≤2MB，Monaco/预览为未预载的二级异步 chunk', () => {
         const rendererDir = path.join(ROOT, 'out', 'build', 'renderer')
@@ -194,6 +198,11 @@ test.describe('Electron 主窗口冒烟', () => {
         /** 解析某 chunk 代码中动态 import 的目标 chunk 文件名集合 */
         const dynamicImportsOf = (code: string): Set<string> =>
             new Set([...code.matchAll(/import\("\.\/([^"]+\.js)"\)/g)].map((match) => match[1]))
+        /** 解析某 chunk 代码中静态 import/export 的目标 chunk 文件名集合 */
+        const staticImportsOf = (code: string): Set<string> =>
+            new Set(
+                [...code.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)].map((match) => match[1])
+            )
 
         // 1) 入口脚本 + modulepreload 的初始 JS 总量 < 1MB，且入口 chunk 自身 ≤150 KB
         const scriptSrc = html.match(/<script[^>]+src="([^"]+)"/)?.[1]
@@ -227,7 +236,8 @@ test.describe('Electron 主窗口冒烟', () => {
         expect(shellCode).not.toContain('hljs.highlight')
         expect(shellCode).not.toContain('katex.renderToString')
 
-        // 4) Monaco / 预览均为独立按需 chunk，且由壳 chunk 动态 import 引用
+        // 4) Monaco / 预览均为独立按需 chunk：由壳 chunk 直接动态 import，或由壳动态 import 的
+        //    一级中间 chunk 再引用（即「直接或一级间接按需加载」）
         const monacoChunkNames = findChunksByMarker('MonacoEnvironment')
         expect(monacoChunkNames.length, '应存在独立的 Monaco 分块').toBeGreaterThan(0)
         const monacoBytes = monacoChunkNames.reduce(
@@ -243,11 +253,30 @@ test.describe('Electron 主窗口冒烟', () => {
         const previewChunkNames = findChunksByMarker('hljs.highlight')
         expect(previewChunkNames.length, '应存在独立的预览分块').toBeGreaterThan(0)
         const shellDynamicImports = dynamicImportsOf(shellCode)
+        const shellStaticImports = staticImportsOf(shellCode)
+        // 壳直接动态 import 的每个中间 chunk 的静态/动态依赖 = 一级间接按需 chunk；
+        // 预览链路（壳 → MarkdownPreviewComponent → preview-markdown-it）即此形态
+        const firstLevelIndirectImports = new Set<string>()
+        for (const intermediate of shellDynamicImports) {
+            const intermediateCode = readAsset(intermediate)
+            for (const name of staticImportsOf(intermediateCode))
+                firstLevelIndirectImports.add(name)
+            for (const name of dynamicImportsOf(intermediateCode))
+                firstLevelIndirectImports.add(name)
+        }
+        /** 直接或一级间接按需加载：壳可直达，或经壳动态 import 的中间 chunk 再引用 */
+        const isLazyFromShell = (name: string): boolean =>
+            shellDynamicImports.has(name) || firstLevelIndirectImports.has(name)
         for (const name of [...monacoChunkNames, ...previewChunkNames]) {
-            expect(shellDynamicImports.has(name), `${name} 应由主界面壳 chunk 动态按需加载`).toBe(
-                true
+            expect(
+                isLazyFromShell(name),
+                `${name} 应由主界面壳 chunk 直接或一级间接按需加载（壳直接动态 import，或经壳动态 import 的中间 chunk 再引用）`
+            ).toBe(true)
+            // 5) 未预载：不进入入口 HTML 的 modulepreload、不被入口 chunk 引用，
+            //    也不进入壳 chunk 的静态依赖闭包（避免放宽为「任意 chunk 都算按需」）
+            expect(shellStaticImports.has(name), `${name} 不得进入主界面壳 chunk 的静态依赖`).toBe(
+                false
             )
-            // 5) 未预载：既不进入入口 HTML 的 modulepreload，也不被入口 chunk 静态/动态引用
             expect(html).not.toContain(name)
             expect(entryCode).not.toContain(name)
         }

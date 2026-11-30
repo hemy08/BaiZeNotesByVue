@@ -42,7 +42,7 @@ function resetDialogs() {
             store.dialogs.importOption.visible = false
             store.dialogs.importOption.content = undefined
         } else {
-            // 第 4 批 P3：admonition 的 data 死字段已删除，与其他普通对话框一致只重置 visible
+            // 其余普通对话框只需统一重置 visible 开关
             store.dialogs[key].visible = false
         }
     }

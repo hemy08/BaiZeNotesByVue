@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 帮助文档截图采集脚本（1.5.6 REQ-07：可复跑的 22 张帮助截图）
+ * 帮助文档截图采集脚本（1.5.6 REQ-07：可复跑的 21 张帮助截图）
  *
  * ## 定位
- * `docs/help/usage-guide.md` 的 22 个 `<figure>` 使用真实界面截图；UI 每次升级（如 1.5.6 的
+ * `docs/help/usage-guide.md` 的 21 个 `<figure>` 使用真实界面截图；UI 每次升级（如 1.5.6 的
  * 工具窗最大化/最小化按钮）都需要重采集。本脚本用 Playwright 启动**真实 Electron 应用**
  * （`out/build/main/index.js` + `--user-data-dir` 隔离临时用户目录），真实操作菜单/对话框后
  * 截图，替代此前「并行会话一次性手工截图、脚本未入库」的做法，做到长期可复跑。
@@ -30,7 +30,7 @@
  *    的 ①②③ 对应），由脚本注入临时 DOM 叠加层后截图，截图后移除，不改产品代码。
  *
  * ## 用法
- *   node build/capture/capture-help-screenshots.js            # 采集全部 22 张并发布
+ *   node build/capture/capture-help-screenshots.js            # 采集全部 21 张并发布
  *   node build/capture/capture-help-screenshots.js --list     # 列出场景名
  *   node build/capture/capture-help-screenshots.js --only entry-top-menu,insert-menu
  *   node build/capture/capture-help-screenshots.js --out out/tmp/help-capture-preview --quality 80
@@ -41,8 +41,8 @@
  * 的 electron 副本（与 E2E helper 同一策略，避免受限环境直接执行 node_modules 内 exe）。
  *
  * 产物结构：
- *   docs/help/images/<name>.webp          22 张显示用 WebP（usage-guide.md 引用）
- *   docs/help/images/print/<name>.png     22 张打印专用无损 PNG（仅 PDF 生成链引用）
+ *   docs/help/images/<name>.webp          21 张显示用 WebP（usage-guide.md 引用）
+ *   docs/help/images/print/<name>.png     21 张打印专用无损 PNG（仅 PDF 生成链引用）
  *   out/tmp/help-capture/manifest.json    采集清单（尺寸/体积/sha256；out/ 不入库，可作报告证据）
  */
 const fs = require('fs')
@@ -584,15 +584,6 @@ async function clickLeafItem(page, text) {
     await locator.click()
 }
 
-/** 在当前展开的嵌套层（level 1）中点击叶子项 */
-async function clickNestedItem(page, text) {
-    const locator = page
-        .locator('.nested-submenu .submenu-list[data-menu-level="1"] > .menu-submenu-item')
-        .filter({ hasText: text })
-        .first()
-    await locator.click()
-}
-
 /** 等待对话框/工具窗出现（可附加内容选择器，证明是目标窗口而非残留浮层） */
 async function waitForDialog(page, contentSelector, timeout = 20_000) {
     await page.locator('.dialog-overlay .dialog-container').last().waitFor({
@@ -997,7 +988,7 @@ async function captureToolWindow(ctx, name, open, contentSelector) {
 async function openSystemFeatures(page) {
     await openTopMenu(page, '设置')
     await clickLeafItem(page, '系统设置')
-    await waitForDialog(page, '.dialog-container .sidebar')
+    await waitForDialog(page, '.dialog-container .sidebar-item')
     await page
         .locator('.dialog-container .sidebar-item')
         .filter({ hasText: '功能' })
@@ -1146,7 +1137,7 @@ async function composeNonModalCompare(ctx, bufferEnabled, bufferDisabled) {
 }
 
 /* ============================================================================================
- * 场景清单（22 张，与 docs/help/usage-guide.md 的 <figure> 一一对应）
+ * 场景清单（21 张，与 docs/help/usage-guide.md 的 <figure> 一一对应）
  * ========================================================================================== */
 
 const ENTRY_INSERT_GROUPS = [
@@ -1373,35 +1364,28 @@ const SCENES = [
     },
     {
         name: 'insert-writing-templates',
-        description: '图 3-5 插入 → 写作模板子菜单',
+        description: '图 3-4 插入 → 写作模板子菜单',
         run(ctx) {
             return captureMenuScene(ctx, this.name, { top: '插入', chain: [3] })
         }
     },
     {
         name: 'insert-from-file-menu',
-        description: '图 3-6 插入 → 来自文件子菜单',
+        description: '图 3-5 插入 → 来自文件子菜单',
         run(ctx) {
             return captureMenuScene(ctx, this.name, { top: '插入', chain: [5] })
         }
     },
     {
         name: 'insert-material-menu',
-        description: '图 3-3 插入 → Material 子菜单（Admonition + 15 项语法）',
+        description: '图 3-3 插入 → Material 语法入口（15 项 mkdocs-material 扩展语法）',
         run(ctx) {
             return captureMenuScene(ctx, this.name, { top: '插入', chain: [7] })
         }
     },
     {
-        name: 'insert-mermaid-templates',
-        description: '图 3-4 插入 → Mermaid → 第一部分三级子菜单',
-        run(ctx) {
-            return captureMenuScene(ctx, this.name, { top: '插入', chain: [8, 0] })
-        }
-    },
-    {
         name: 'special-text-dialog',
-        description: '图 3-7 特殊文字编辑工具窗（含 1.5.6 最大化/最小化按钮）',
+        description: '图 3-6 特殊文字编辑工具窗（含 1.5.6 最大化/最小化按钮）',
         run(ctx) {
             return captureToolWindow(
                 ctx,
@@ -1416,7 +1400,7 @@ const SCENES = [
     },
     {
         name: 'math-dialog',
-        description: '图 3-8 数学公式工具窗（KaTeX 预览 + 源码）',
+        description: '图 3-7 数学公式工具窗（KaTeX 预览 + 源码）',
         run(ctx) {
             return captureToolWindow(
                 ctx,
@@ -1431,14 +1415,14 @@ const SCENES = [
     },
     {
         name: 'table-editor-dialog',
-        description: '图 3-9 Markdown 表格编辑器工具窗',
+        description: '图 3-8 Markdown 表格编辑器工具窗',
         run(ctx) {
             return captureToolWindow(ctx, this.name, openTableEditor, '.table-editor-grid')
         }
     },
     {
         name: 'mermaid-dialog',
-        description: '图 3-10 Mermaid 图表编辑器工具窗（源码 + SVG 预览）',
+        description: '图 3-9 Mermaid 图表编辑器工具窗（源码 + SVG 预览）',
         run(ctx) {
             return captureToolWindow(
                 ctx,
@@ -1452,28 +1436,8 @@ const SCENES = [
         }
     },
     {
-        name: 'admonition-dialog',
-        description: '图 3-11 Admonition 提示块工具窗',
-        run(ctx) {
-            return captureToolWindow(
-                ctx,
-                this.name,
-                async (page) => {
-                    await openTopMenu(page, '插入')
-                    await hoverByLocator(page, menuItemLocator(page, 0, 7), 480)
-                    await page
-                        .locator('.submenu-list[data-menu-level="1"]')
-                        .first()
-                        .waitFor({ state: 'visible', timeout: 10_000 })
-                    await clickNestedItem(page, 'Admonition')
-                },
-                '.dialog-container .content .type-grid'
-            )
-        }
-    },
-    {
         name: 'insert-image-dialog',
-        description: '图 3-12 插入图片工具窗',
+        description: '图 3-10 插入图片工具窗',
         run(ctx) {
             return captureToolWindow(
                 ctx,
@@ -1488,7 +1452,7 @@ const SCENES = [
     },
     {
         name: 'web-link-dialog',
-        description: '图 3-13 插入网页链接工具窗',
+        description: '图 3-11 插入网页链接工具窗',
         run(ctx) {
             return captureToolWindow(
                 ctx,
