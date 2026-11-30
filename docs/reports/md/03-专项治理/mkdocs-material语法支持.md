@@ -37,7 +37,7 @@
 
 ##### 3.1 新增 markdown-it block 插件（核心）
 
-新增 [`preview-mkdocs-material.ts`](../../../../src/renderer/src/components/Markdown/preview-mkdocs-material.ts)，导出 `mkdocsMaterialPlugin(md)`：
+新增 [`preview-mkdocs-material.ts`](../../../../src/renderer/src/components/Markdown/preview-md/preview-mkdocs-material.ts)，导出 `mkdocsMaterialPlugin(md)`：
 
 - **admonition rule**：匹配 `!!! type "title"`；收集空行或缩进 ≥4 空格/Tab 的后续行并去缩进，调用 `state.md.block.parse()` **递归解析**内容；产出 `mkdocs_admonition_open/title/close` token，渲染为 `.admonition.<type> > .admonition-title`（复用已引入的 mkdocs CSS，Success 等类型自带彩色/图标样式）；
 - **tabbed set rule**：匹配 `=== "标签"`（兼容双空格），收集连续标签段并递归解析每段内容；渲染为与 `tableset.css` 选择器完全匹配的结构：
@@ -198,7 +198,7 @@
 
 #### 1. 架构：三批次插件 + 统一注册
 
-新增统一注册入口 [`preview-markdown-extensions.ts`](../../../../src/renderer/src/components/Markdown/preview-markdown-extensions.ts)：
+新增统一注册入口 [`preview-markdown-extensions.ts`](../../../../src/renderer/src/components/Markdown/preview/preview-markdown-extensions.ts)：
 
 ```ts
 export function installPreviewExtensions(md) {

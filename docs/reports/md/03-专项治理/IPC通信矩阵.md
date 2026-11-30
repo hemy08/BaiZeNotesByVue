@@ -512,7 +512,7 @@
 | 监听器台账 | `ipcListenerManager` | `register/registerOnce/registerHandleOnce`、`unregister/cleanupComponent/cleanupChannel/cleanupAll`、`getStats/getInventory`；防重复注册（ARC-06） |
 | 窗口生命周期 | `WindowManager` 单例 | 窗口 `closed` → `cleanupComponent(componentId)` 自动清理该窗口注册的监听器 |
 | 关闭落盘协议 | `baize:editor:flush-content` → `baize:baize:editor:flush-content-done` | 主进程等待渲染层回执（2s 超时兜底）后关闭窗口/退出 |
-| 防回归 | `tests/unit/ipc-channel-constants.test.ts`、`preload-dialog.test.ts`、`main-index.test.ts` | 常量唯一性、无字面量绕过、无死常量、白名单放行/丢弃 |
+| 防回归 | `tests/unit/ipc/ipc-channel-constants.test.ts`、`preload-dialog.test.ts`、`main-index.test.ts` | 常量唯一性、无字面量绕过、无死常量、白名单放行/丢弃 |
 
 #### 六、通道矩阵 A 组（WINDOW / CONFIG / THEME / MENU / EDITOR / FILE，61 个）
 

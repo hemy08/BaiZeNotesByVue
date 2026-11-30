@@ -143,7 +143,7 @@
 <td>src/main/constants/</td>
 <td>1</td>
 <td>外链 URL 常量</td>
-<td>shared/constants/urls.ts 与其完全重复</td>
+<td>shared/constants/app/urls.ts 与其完全重复</td>
 </tr>
 <tr>
 <td>src/preload/</td>
@@ -513,9 +513,9 @@
 <h3 id="sub-15">ARC-13 共享层名存实亡：类型/常量本应收敛于 src/shared 却散落并重复（P2）</h3>
 <p>→ 🟡 部分修复</p>
 <ul>
-<li><strong>位置</strong>：<code>src/shared/ipc-channels.ts:1-168</code>、<code>src/shared/constants/urls.ts:1-63</code>、<code>src/shared/types/index.ts:1-81</code>、<code>src/main/global-types.d.ts:86-170</code>、<code>src/main/constants/urls.ts:1-73</code>、<code>src/main/config/theme-config.ts:11-24</code></li>
+<li><strong>位置</strong>：<code>src/shared/ipc-channels.ts:1-168</code>、<code>src/shared/constants/app/urls.ts:1-63</code>、<code>src/shared/types/index.ts:1-81</code>、<code>src/main/global-types.d.ts:86-170</code>、<code>src/main/constants/urls.ts:1-73</code>、<code>src/main/config/theme-config.ts:11-24</code></li>
 <li><strong>描述</strong>：<code>src/shared</code> 三个文件中有两个零引用：<code>ipc-channels.ts</code>（见 ARC-03）与 <code>constants/urls.ts</code>（与 <code>main/constants/urls.ts</code> 逐行重复，后者被 menu_tools.ts:14、OpenMermaidRenderFrame.ts:2、useConfigStore.ts:6 引用）。类型定义三重散落：<code>SystemSetting</code> 同时定义在 <code>shared/types/index.ts:1-27</code> 与 <code>main/global-types.d.ts:86-113</code>；<code>ThemeStyles</code> 在 shared/types、main/global-types、theme-config.ts:11-24 三处；<code>MenuContext/BaiZeMenuItem/FileItem/MarkdownTOC</code> 在 shared 与 main 各一份。渲染层 6 处类型 import 指向 main/global-types 而非 shared。</li>
-<li><strong>证据</strong>：对比 <code>shared/constants/urls.ts</code> 与 <code>main/constants/urls.ts</code> 内容一致；grep <code>shared/constants|shared/ipc-channels</code> 在 src 下零命中。</li>
+<li><strong>证据</strong>：对比 <code>shared/constants/app/urls.ts</code> 与 <code>main/constants/urls.ts</code> 内容一致；grep <code>shared/constants|shared/ipc-channels</code> 在 src 下零命中。</li>
 <li><strong>影响</strong>：双份类型漂移后互相不一致（main 版带注释、shared 版精简）；重构时改一处漏一处；shared 目录失去存在意义。</li>
 <li><strong>修复建议</strong>：以 src/shared 为唯一类型/常量真源，main/global-types.d.ts 仅保留主进程专属声明（Global 命名空间清理见 ARC-22），渲染层统一 <code>import type</code> 自 shared。</li>
 <li><strong>工作量</strong>：1-2 人日。</li>
@@ -659,7 +659,7 @@
 </table>
 <p><strong>总体结论</strong>：进程安全基线与基础设施意识良好，但项目处于&quot;主进程旧架构 → 渲染层新架构&quot;迁移的中途状态：双配置系统、双对话框体系、双菜单注册表、双向 import、零引用共享常量并存，并由此产生 1 个 P0（远程内容→特权 IPC 调用链）与多个用户可见功能缺陷（设置不生效、插件菜单占位、编辑器设置对话框损坏）。建议按上述四阶段推进收敛，核心动作是&quot;确立单一真源&quot;（配置、通道、菜单、插件清单各一处）。</p>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

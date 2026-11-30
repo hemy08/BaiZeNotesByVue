@@ -437,15 +437,15 @@ Select-String -Path (Get-ChildItem src -Recurse -Include *.ts,*.vue | % FullName
 </thead>
 <tbody>
 <tr>
-<td><code>tests/unit/ipc-channel-constants.test.ts</code></td>
+<td><code>tests/unit/ipc/ipc-channel-constants.test.ts</code></td>
 <td>常量唯一性、无字面量绕过、无死常量、EventBus 事件同规则</td>
 </tr>
 <tr>
-<td><code>tests/unit/preload-dialog.test.ts</code></td>
+<td><code>tests/unit/preload/preload-dialog.test.ts</code></td>
 <td>对话框 send 白名单放行/丢弃、on 事件剥离、broadcastTheme</td>
 </tr>
 <tr>
-<td><code>tests/unit/main-index.test.ts</code></td>
+<td><code>tests/unit/main/main-index.test.ts</code></td>
 <td>启动注册流程、close 前 flush 协议、清理</td>
 </tr>
 <tr>
@@ -1008,7 +1008,7 @@ Select-String -Path (Get-ChildItem src -Recurse -Include *.ts,*.vue | % FullName
 <h5>2.4 格式校验正则</h5>
 <pre><code class="language-regex">^baize:[a-z][a-z-]*:[a-z][a-z0-9-]*$
 </code></pre>
-<p>并断言 domain ∈ 18 个白名单。建议新增 <code>tests/unit/ipc-channel-naming.test.ts</code> 固化。</p>
+<p>并断言 domain ∈ 18 个白名单。建议新增 <code>tests/unit/ipc/ipc-channel-naming.test.ts</code> 固化。</p>
 <h4>三、完整通道清单（123 个）</h4>
 <table>
 <thead>
@@ -2036,13 +2036,13 @@ Select-String -Path (Get-ChildItem src -Recurse -Include *.ts,*.vue | % FullName
 </tr>
 <tr>
 <td>2</td>
-<td><code>tests/unit/ipc-channel-constants.test.ts</code> 等</td>
+<td><code>tests/unit/ipc/ipc-channel-constants.test.ts</code> 等</td>
 <td>若有硬编码旧值断言则同步</td>
 <td>预计少量</td>
 </tr>
 <tr>
 <td>3</td>
-<td><code>tests/unit/ipc-channel-naming.test.ts</code>（新增）</td>
+<td><code>tests/unit/ipc/ipc-channel-naming.test.ts</code>（新增）</td>
 <td>格式正则 + domain 白名单 + 唯一性</td>
 <td>防回归</td>
 </tr>
@@ -2161,7 +2161,7 @@ Select-String -Path (Get-ChildItem src -Recurse -Include *.ts,*.vue | % FullName
 <li>✅ <strong>通道值统一</strong>：<code>src/shared/ipc-channels.ts</code> 123 个通道全部改为 <code>baize:&lt;domain&gt;:&lt;name&gt;</code>（旧值零残留）；</li>
 <li>✅ <strong>测试用例更新</strong>：46 个测试文件共 216 处硬编码旧通道名同步为新值（<code>keydown</code> 歧义单独处理），全部通过；</li>
 <li>✅ <strong>顺带收口</strong>：<code>src/renderer/src/common/templates.ts</code> 的通道字面量副本改为引用 <code>IPC</code> 常量（通信检查报告 P3-2 / ARC-03 收口）；</li>
-<li>✅ <strong>新增防回归测试</strong>：<code>tests/unit/ipc-channel-naming.test.ts</code>（格式正则/domain 白名单/唯一性/历史前缀 6 用例）；</li>
+<li>✅ <strong>新增防回归测试</strong>：<code>tests/unit/ipc/ipc-channel-naming.test.ts</code>（格式正则/domain 白名单/唯一性/历史前缀 6 用例）；</li>
 <li>✅ <strong>文档同步</strong>：IPC 通信矩阵与通信检查报告的通道名已更新，并加统一说明注记；</li>
 <li>✅ <strong>门禁</strong>：typecheck 双绿 · 测试 <strong>116 文件 / 1849 用例</strong>全过 · ESLint 0 error · electron-vite build 通过。</li>
 </ul>
@@ -2169,7 +2169,7 @@ Select-String -Path (Get-ChildItem src -Recurse -Include *.ts,*.vue | % FullName
 <p>说明：死通道（16 个）本轮仅统一命名、未删除（删除属 <a href="IPC通信治理报告.html">13-IPC通信问题修复计划</a> 批次 3 范围）。</p>
 </blockquote>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

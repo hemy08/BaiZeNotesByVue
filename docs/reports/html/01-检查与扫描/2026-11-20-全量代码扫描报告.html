@@ -137,9 +137,9 @@
 <td>3</td>
 <td>架构</td>
 <td><strong>首屏体积预算盲区</strong>：<code>index.html</code> modulepreload 348.5 KiB 共享 chunk（Vue 运行时 + 中英双语 i18n 24 个词典文件 + ipc/logger）未纳入预算；真实首屏 JS <strong>482 KiB</strong>，现有入口预算只测 136.8 KiB</td>
-<td><code>out/build/renderer/index.html:28-29</code>；<code>build/check-bundle-budget.js:57</code>；<code>out/build/renderer/assets/_plugin-vue_export-helper-*.js</code>（356,817 B）</td>
+<td><code>out/build/renderer/index.html:28-29</code>；<code>build/checks/check-bundle-budget.js:57</code>；<code>out/build/renderer/assets/_plugin-vue_export-helper-*.js</code>（356,817 B）</td>
 <td>预算无法防住首屏回归；i18n 双语全量进首屏（单语用户加载另一语言）；结构报告首屏口径低估约 3.8 倍</td>
-<td>预算增加「入口 + modulepreload 静态闭包」断言（建议 ≤400 KiB）；i18n 按语言拆 chunk、首屏只加载当前语言；修正结构报告首屏口径 <br><strong>状态（2026-11-20 性能批）</strong>：<strong>部分修复</strong>——<code>build/check-bundle-budget.js</code> 已增加首屏初始 JS 断言（入口 + <code>index.html</code> 中 modulepreload 的本地 JS，阈值 <strong>512 KiB</strong>，实测 <strong>482.0 KiB</strong>；逐文件打印组成并在 <code>index.html</code> 缺失/modulepreload 产物缺失时失败），预算盲区闭环；i18n 双语词典全量进首屏的拆包未在本批做，仍需「首屏只装当前语言 + 语言切换兜底」的后续改造 <br><strong>状态（2026-11-21 复核）</strong>：✅ <strong>已修复</strong>（第一批 <code>15d2248</code> 首屏预算断言闭环 + 第四批 <code>c76f77a</code> i18n 按语言拆包：首屏 487.5→<strong>321.9 KiB</strong>，中英词典各为独立异步 chunk，<code>budget:check</code> 增加「词典不得进首屏」断言）</td>
+<td>预算增加「入口 + modulepreload 静态闭包」断言（建议 ≤400 KiB）；i18n 按语言拆 chunk、首屏只加载当前语言；修正结构报告首屏口径 <br><strong>状态（2026-11-20 性能批）</strong>：<strong>部分修复</strong>——<code>build/checks/check-bundle-budget.js</code> 已增加首屏初始 JS 断言（入口 + <code>index.html</code> 中 modulepreload 的本地 JS，阈值 <strong>512 KiB</strong>，实测 <strong>482.0 KiB</strong>；逐文件打印组成并在 <code>index.html</code> 缺失/modulepreload 产物缺失时失败），预算盲区闭环；i18n 双语词典全量进首屏的拆包未在本批做，仍需「首屏只装当前语言 + 语言切换兜底」的后续改造 <br><strong>状态（2026-11-21 复核）</strong>：✅ <strong>已修复</strong>（第一批 <code>15d2248</code> 首屏预算断言闭环 + 第四批 <code>c76f77a</code> i18n 按语言拆包：首屏 487.5→<strong>321.9 KiB</strong>，中英词典各为独立异步 chunk，<code>budget:check</code> 增加「词典不得进首屏」断言）</td>
 </tr>
 <tr>
 <td>4</td>
@@ -264,7 +264,7 @@
 <td>8</td>
 <td>架构</td>
 <td>体积预算余量过小：Setup 113.92/115（0.94%）、portable 100.48/101（0.51%）、asar 45.21/47（3.8%）</td>
-<td><code>build/check-bundle-budget.js:57-63</code></td>
+<td><code>build/checks/check-bundle-budget.js:57-63</code></td>
 <td>改为「基线+允许增量」；发布前重建复验；余量 ≥2% <br><strong>状态（2026-11-21 复核）</strong>：🟡 <strong>部分修复</strong>（第六批 <code>d5b92d7</code> asar 裁剪 −10.53%、体积余量显著改善；「基线 + 允许增量」预算策略尚未改）</td>
 </tr>
 <tr>
@@ -306,7 +306,7 @@
 <td>14</td>
 <td>质量</td>
 <td>质量基线门禁过窄：只解析 docs/reports/README 一行，默认不校验用例数；<code>docs:check</code> 只扫 docs 下 md</td>
-<td><code>build/generate-quality-baseline.js:24、151</code>；<code>check-doc-links.js:26</code></td>
+<td><code>build/generate/generate-quality-baseline.js:24、151</code>；<code>check-doc-links.js:26</code></td>
 <td>CI quality:check 加 <code>--test-json</code>；扩展 README/wiki/用例数/白名单；根 md 纳入 link check <br><strong>状态（2026-11-21 复核）</strong>：✅ <strong>已修复</strong>（第六批 <code>19a8eb7</code>：quality baseline 扩为三文档 <strong>27 条规则 / 87 项事实</strong>（含用例数、白名单、报告页数），根 README/SECURITY 纳入 docs:check）</td>
 </tr>
 <tr>
@@ -591,7 +591,7 @@
 <td>性能基线 CI</td>
 <td><code>672f717</code></td>
 <td>P2 性能</td>
-<td>新增 <code>build/perf-ci.js</code> 与 <code>perf:baseline/perf:ci/perf:ci:startup/perf:snapshot</code>：26 项指标（bundle 12 + 冷启动 14），与基线快照偏离 &gt;20% 仅 warning annotation、不阻断；CI 新增 <code>perf-baseline</code> job（build:unpack + artifact + Step Summary）；开发 preview-ready 478.7ms、打包版 476.8ms、窗口可见 368.8ms</td>
+<td>新增 <code>build/perf/perf-ci.js</code> 与 <code>perf:baseline/perf:ci/perf:ci:startup/perf:snapshot</code>：26 项指标（bundle 12 + 冷启动 14），与基线快照偏离 &gt;20% 仅 warning annotation、不阻断；CI 新增 <code>perf-baseline</code> job（build:unpack + artifact + Step Summary）；开发 preview-ready 478.7ms、打包版 476.8ms、窗口可见 368.8ms</td>
 </tr>
 </tbody>
 </table>
@@ -829,7 +829,7 @@
 <li>2026-11-21：<strong>修复状态复核（仅追加状态标注，不改原结论/数字）</strong>——按 §6 十一批修复记录与提交逐条核对：P1 <strong>10/10 ✅ 已修复</strong>；P2 <strong>11 ✅ 已修复 / 6 🟡 部分修复 / 1 ❌ 未修复</strong>（#13 Node 基线）；§0 增加状态总览、§1/§2 各行「建议」列末尾追加「状态（2026-11-21 复核）」、§6「未收口」清单更新为已收口说明（仅签名与巨型文件拆分待跟进）。</li>
 </ul>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

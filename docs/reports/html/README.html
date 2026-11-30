@@ -27,7 +27,7 @@
 
 
 <blockquote>
-<p>本目录为项目历史报告的 <strong>HTML Wiki</strong>（2026-11-18 整理，2026-11-28 更新）：34 个页面（1 首页 + 33 份报告）按分类存放，<strong>每页顶部均有整体导航</strong>（首页 + 3 个分类下拉 + 当前页高亮），报告页自带<strong>固定悬浮目录</strong>（随滚动保持可见），由 <code>node build/generate-report-wiki.js</code> 从 <a href="../md/">../md/</a> 同名 Markdown 批量生成。</p>
+<p>本目录为项目历史报告的 <strong>HTML Wiki</strong>（2026-11-18 整理，2026-11-28 更新）：34 个页面（1 首页 + 33 份报告）按分类存放，<strong>每页顶部均有整体导航</strong>（首页 + 3 个分类下拉 + 当前页高亮），报告页自带<strong>固定悬浮目录</strong>（随滚动保持可见），由 <code>node build/reports/generate-report-wiki.js</code> 从 <a href="../md/">../md/</a> 同名 Markdown 批量生成。</p>
 <p><strong>口径说明</strong>：报告均为历史快照，数字与结论以报告时点为准；当前唯一现行口径见 <a href="03-%E4%B8%93%E9%A1%B9%E6%B2%BB%E7%90%86/IPC%E9%80%9A%E4%BF%A1%E7%9F%A9%E9%98%B5.html">IPC 通信矩阵</a>（108 通道 / 18 组、白名单 send 74 + receive 28 + window.api 6）与最新门禁（371 测试文件 / 6,857 用例）；待办跟踪见 <a href="03-%E4%B8%93%E9%A1%B9%E6%B2%BB%E7%90%86/%E5%BD%93%E5%89%8D%E9%81%97%E7%95%99%E9%97%AE%E9%A2%98%E6%B8%85%E5%8D%95.html">当前遗留问题清单</a>（22 项：21 ✅ / 0 🟡 / 1 ⏸️）。完整索引与口径详见 <a href="../README.md">../README.md</a>。</p>
 </blockquote>
 <h2 id="sec-1">分类导航</h2>
@@ -203,10 +203,10 @@
 <li><strong>页内目录</strong>：每份报告页面自带固定悬浮目录（h2/h3 两级锚点），点击跳转对应章节。</li>
 <li><strong>Markdown 版</strong>：见 <a href="../md/">../md/</a>（与 HTML 版同名分类一一对应，顶部同样带报告导航行）。</li>
 <li><strong>报告总索引</strong>：见 <a href="../README.md">../README.md</a>（含合并明细与一致性核对结论）。</li>
-<li><strong>维护约定</strong>：报告正文为历史快照不随状态回写；新增报告只需把 Markdown 放入 <code>../md/</code>（顶部带 <code>report-nav</code> 导航标记），并在 <code>build/generate-report-wiki.js</code> 的 <code>REPORT_NAV_DATA</code> 数据表对应分类登记条目，然后执行 <code>node build/generate-report-wiki.js</code>（自动生成页面并更新 <code>assets/</code> 共享导航/样式、补齐 <code>_sidebar.md</code>、剥离 Markdown 导航标记）；既有页面均引用共享资源，无需逐页改动。</li>
+<li><strong>维护约定</strong>：报告正文为历史快照不随状态回写；新增报告只需把 Markdown 放入 <code>../md/</code>（顶部带 <code>report-nav</code> 导航标记），并在 <code>build/reports/generate-report-wiki.js</code> 的 <code>REPORT_NAV_DATA</code> 数据表对应分类登记条目，然后执行 <code>node build/reports/generate-report-wiki.js</code>（自动生成页面并更新 <code>assets/</code> 共享导航/样式、补齐 <code>_sidebar.md</code>、剥离 Markdown 导航标记）；既有页面均引用共享资源，无需逐页改动。</li>
 </ul>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="./assets/report-nav.js" defer></script>
 </body>

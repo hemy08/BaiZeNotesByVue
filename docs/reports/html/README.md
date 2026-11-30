@@ -1,6 +1,6 @@
 # 白泽笔记报告 HTML Wiki
 
-> 本目录为项目历史报告的 **HTML Wiki**（2026-11-18 整理，2026-11-28 更新）：34 个页面（1 首页 + 33 份报告）按分类存放，**每页顶部均有整体导航**（首页 + 3 个分类下拉 + 当前页高亮），报告页自带**固定悬浮目录**（随滚动保持可见），由 `node build/generate-report-wiki.js` 从 [../md/](../md/) 同名 Markdown 批量生成。
+> 本目录为项目历史报告的 **HTML Wiki**（2026-11-18 整理，2026-11-28 更新）：34 个页面（1 首页 + 33 份报告）按分类存放，**每页顶部均有整体导航**（首页 + 3 个分类下拉 + 当前页高亮），报告页自带**固定悬浮目录**（随滚动保持可见），由 `node build/reports/generate-report-wiki.js` 从 [../md/](../md/) 同名 Markdown 批量生成。
 >
 > **口径说明**：报告均为历史快照，数字与结论以报告时点为准；当前唯一现行口径见 [IPC 通信矩阵](03-专项治理/IPC通信矩阵.html)（108 通道 / 18 组、白名单 send 74 + receive 28 + window.api 6）与最新门禁（371 测试文件 / 6,857 用例）；待办跟踪见 [当前遗留问题清单](03-专项治理/当前遗留问题清单.html)（22 项：21 ✅ / 0 🟡 / 1 ⏸️）。完整索引与口径详见 [../README.md](../README.md)。
 
@@ -61,4 +61,4 @@
 - **页内目录**：每份报告页面自带固定悬浮目录（h2/h3 两级锚点），点击跳转对应章节。
 - **Markdown 版**：见 [../md/](../md/)（与 HTML 版同名分类一一对应，顶部同样带报告导航行）。
 - **报告总索引**：见 [../README.md](../README.md)（含合并明细与一致性核对结论）。
-- **维护约定**：报告正文为历史快照不随状态回写；新增报告只需把 Markdown 放入 `../md/`（顶部带 `report-nav` 导航标记），并在 `build/generate-report-wiki.js` 的 `REPORT_NAV_DATA` 数据表对应分类登记条目，然后执行 `node build/generate-report-wiki.js`（自动生成页面并更新 `assets/` 共享导航/样式、补齐 `_sidebar.md`、剥离 Markdown 导航标记）；既有页面均引用共享资源，无需逐页改动。
+- **维护约定**：报告正文为历史快照不随状态回写；新增报告只需把 Markdown 放入 `../md/`（顶部带 `report-nav` 导航标记），并在 `build/reports/generate-report-wiki.js` 的 `REPORT_NAV_DATA` 数据表对应分类登记条目，然后执行 `node build/reports/generate-report-wiki.js`（自动生成页面并更新 `assets/` 共享导航/样式、补齐 `_sidebar.md`、剥离 Markdown 导航标记）；既有页面均引用共享资源，无需逐页改动。

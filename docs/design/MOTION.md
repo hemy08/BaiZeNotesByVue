@@ -5,7 +5,7 @@
 
 ## 1. 动效令牌表
 
-真源：`src/shared/constants/ui-style.ts` 的 `UI_MOTION_TOKENS`；变量声明在 `src/renderer/src/styles/ui-style.css` 的 `:root`。
+真源：`src/shared/constants/ui/ui-style.ts` 的 `UI_MOTION_TOKENS`；变量声明在 `src/renderer/src/styles/ui-style.css` 的 `:root`。
 
 | 场景                                | 令牌                    | 时长  | 缓动                                                 |
 | ----------------------------------- | ----------------------- | ----- | ---------------------------------------------------- |
@@ -61,10 +61,10 @@
 
 ## 5. 验收与守护
 
-- 令牌完整性：`tests/unit/ui-style-tokens.test.ts`（动效令牌表与 CSS `:root` 逐项一致、reduced-motion 降级存在）。
+- 令牌完整性：`tests/unit/theme/ui-style-tokens.test.ts`（动效令牌表与 CSS `:root` 逐项一致、reduced-motion 降级存在）。
 - 组件批次验收：动效相关改动需在 4 风格 × 3 密度下走查「悬停 / 焦点 / 打开关闭」，并验证减少动效降级。
 
 ## 6. 相关文件
 
-- 动效常量：[`src/shared/constants/ui-style.ts`](../../src/shared/constants/ui-style.ts)
+- 动效常量：[`src/shared/constants/ui/ui-style.ts`](../../src/shared/constants/ui/ui-style.ts)
 - 动效变量表：[`src/renderer/src/styles/ui-style.css`](../../src/renderer/src/styles/ui-style.css)

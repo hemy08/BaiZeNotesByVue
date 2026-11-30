@@ -26,7 +26,7 @@
 # 这里同时忽略，避免异常中断时未跟踪目录污染工作区。
 *.tmpdir/
 
-# ET-14：构建期生成物（build/generate-version-config.js 从实际安装依赖读取版本后写入）。
+# ET-14：构建期生成物（build/generate/generate-version-config.js 从实际安装依赖读取版本后写入）。
 # 所有打包脚本均先执行 `npm run generate-version` 再 electron-vite build/electron-builder，
 # 因此无需入库；避免每次构建产生未提交变更、以及入库版本值与实际安装版本漂移。
 /resources/config/version.json

@@ -11,14 +11,14 @@
 
 | 测试文件                               | 被测模块                                                            | 用例数  |
 | -------------------------------------- | ------------------------------------------------------------------- | ------- |
-| tests/unit/NetWork.test.ts             | src/renderer/src/components/PluginTools/NetWork/NetWork.ts          | 21      |
-| tests/unit/Information.test.ts         | src/renderer/src/components/PluginTools/Informations/Information.ts | 39      |
-| tests/unit/plugin_tools_const.test.ts  | src/renderer/src/components/PluginTools/plugin_tools_const.ts       | 7       |
+| tests/unit/plugin/NetWork.test.ts             | src/renderer/src/components/PluginTools/NetWork/NetWork.ts          | 21      |
+| tests/unit/plugin/Information.test.ts         | src/renderer/src/components/PluginTools/Informations/Information.ts | 39      |
+| tests/unit/plugin/plugin_tools_const.test.ts  | src/renderer/src/components/PluginTools/plugin_tools_const.ts       | 7       |
 | tests/unit/menu_consts.test.ts         | src/renderer/src/components/MenuBar/menu_consts.ts                  | 49      |
-| tests/unit/menu_config.test.ts         | src/renderer/src/components/MenuBar/menu_config.ts                  | 16      |
-| tests/unit/menu_actions.test.ts        | src/renderer/src/components/MenuBar/menu_actions.ts                 | 18      |
-| tests/unit/resource-manager.test.ts    | src/renderer/src/components/ResourceManager/resource-manager.ts     | 23      |
-| tests/unit/useWindowManagement.test.ts | src/renderer/src/composables/useWindowManagement.ts                 | 20      |
+| tests/unit/menu/menu_config.test.ts         | src/renderer/src/components/MenuBar/menu_config.ts                  | 16      |
+| tests/unit/menu/menu_actions.test.ts        | src/renderer/src/components/MenuBar/menu_actions.ts                 | 18      |
+| tests/unit/workspace/resource-manager.test.ts    | src/renderer/src/components/ResourceManager/resource-manager.ts     | 23      |
+| tests/unit/window/useWindowManagement.test.ts | src/renderer/src/composables/useWindowManagement.ts                 | 20      |
 | **合计**                               |                                                                     | **193** |
 
 ## 二、覆盖模块

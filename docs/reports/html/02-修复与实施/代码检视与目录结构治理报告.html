@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代码检视与目录结构治理报告</title>
+<link rel="stylesheet" href="../assets/report.css">
+</head>
+<body>
+<!-- baize-report-nav-slot -->
+<div id="report-nav"></div>
+  <nav class="toc">
+    <h4>目录</h4>
+    <a class="toc-l2" href="#sec-1">一、检视方法与门禁基线</a>
+    <a class="toc-l2" href="#sec-2">二、代码检视发现（P1：类型/运行时回归）</a>
+    <a class="toc-l3" href="#sub-1">2.1 问题清单与修复</a>
+    <a class="toc-l3" href="#sub-2">2.2 其他检视发现（记录，未阻塞）</a>
+    <a class="toc-l2" href="#sec-3">三、目录结构治理（单目录 ≤ 20 文件）</a>
+    <a class="toc-l3" href="#sub-3">3.1 治理前（11 个超限目录）</a>
+    <a class="toc-l3" href="#sub-4">3.2 治理后结构（每个目录 ≤ 20，约 660 个文件移动）</a>
+    <a class="toc-l3" href="#sub-5">3.3 引用更新与等价性</a>
+    <a class="toc-l2" href="#sec-4">四、其余修复</a>
+    <a class="toc-l2" href="#sec-5">五、最终门禁（集成后实测）</a>
+    <a class="toc-l2" href="#sec-6">六、遗留事项（后续批次）</a>
+  </nav>
+
+<div class="wrap">
+  <header>
+    <h1>代码检视与目录结构治理报告</h1>
+    <p>报告归档 · 02-修复与实施</p>
+    <p>历史快照 · 顶部导航可切换其他报告</p>
+  </header>
+
+
+<blockquote>
+<p><strong>性质</strong>：代码检视（review）+ 目录结构治理实施记录。
+<strong>范围</strong>：<code>src/</code>、<code>tests/</code>、<code>build/</code>、<code>e2e/</code> 全仓；目标「单目录文件数 ≤ 20」。
+<strong>基线</strong>：<code>04b116c1</code>（v1.6.0 UI 设计优化后）。
+<strong>结论</strong>：发现并修复 <strong>1 个 P1 类型/运行时回归</strong>（6 条 TS 错误 + 1 个组件未导入的运行时缺陷）、完成 <strong>11 个超限目录的重构</strong>（约 660 个文件移动、数千处引用更新）、修复 5 处文档断链与 5 处测试死代码；最终四段 typecheck / ESLint / 全量单测 / docs:check / quality:check / 构建全部通过。</p>
+</blockquote>
+<h2 id="sec-1">一、检视方法与门禁基线</h2>
+<table>
+<thead>
+<tr>
+<th>检视项</th>
+<th>方法</th>
+<th>结果（基线）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>类型系统</td>
+<td><code>npm run typecheck</code>（node/web/test/e2e 四段）</td>
+<td>❌ <strong>失败 6 条</strong>（1.6.0 UI 迁移回归，见 §二）</td>
+</tr>
+<tr>
+<td>静态规范</td>
+<td><code>npx eslint .</code></td>
+<td>❌ 5 个未使用变量（并行测试重写残留）</td>
+</tr>
+<tr>
+<td>单元/契约测试</td>
+<td><code>npx vitest run</code></td>
+<td>✅ 491 文件 / 9,231 用例（9,226 通过）</td>
+</tr>
+<tr>
+<td>文档链接</td>
+<td><code>npm run docs:check</code></td>
+<td>✅ 1,282 链接（954 相对链接）全有效</td>
+</tr>
+<tr>
+<td>文档口径</td>
+<td><code>npm run quality:check</code></td>
+<td>✅ 27 条规则 / 77 项事实一致</td>
+</tr>
+<tr>
+<td>构建</td>
+<td><code>npx electron-vite build</code></td>
+<td>✅ 成功</td>
+</tr>
+<tr>
+<td>目录规模</td>
+<td>脚本递归统计文件数</td>
+<td>❌ <strong>11 个目录 &gt; 20 文件</strong>（见 §三）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-2">二、代码检视发现（P1：类型/运行时回归）</h2>
+<h3 id="sub-1">2.1 问题清单与修复</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>文件</th>
+<th>问题</th>
+<th>成因</th>
+<th>修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>common/ui/UiSearchField.vue</code></td>
+<td>TS7020 调用签名隐式 any 返回</td>
+<td><code>defineEmits</code> 重载缺返回类型</td>
+<td>补 <code>: void</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>common/ui/UiTable.vue</code></td>
+<td>TS2339 <code>editable</code> 不存在</td>
+<td>模板引用未声明的可编辑能力</td>
+<td>补 <code>editable?: boolean</code> prop（默认 false，保留分支）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>dialogs/medium/table-editor/TableEditorDialog.vue</code></td>
+<td>TS7006/18047/2339 三连锁</td>
+<td>1.6.0 迁移 <code>&lt;table&gt;</code>→<code>&lt;UiEditableTable&gt;</code> 时<strong>遗漏 import</strong>；模板内 ref 自动解包导致 <code>gridRef.value.value</code> 非法访问</td>
+<td>补 <code>import UiEditableTable</code> + 新增 <code>handleGridReady</code>（真实修复：修复前 <code>@ready</code> 永不触发、控制台 <code>Failed to resolve component</code>）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Markdown/history/FileHistoryDialog.vue</code></td>
+<td>TS2322 <code>DiffLine[]</code> 类型不匹配</td>
+<td><code>oldLine/newLine: number | null</code> 赋给 <code>number | undefined</code></td>
+<td>适配层 <code>?? undefined</code> 归一（与 AiToolDiffView/LlmIngestDiffView 既有写法一致）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sub-2">2.2 其他检视发现（记录，未阻塞）</h3>
+<ul>
+<li><code>UiTable</code> 的 <code>editable</code> 分支当前无消费者（可编辑变体实际是 <code>UiEditableTable</code>）；<code>&lt;UiEditableTable editable&gt;</code> 的 <code>editable</code> 属性会作为普通 attr 穿透——建议后续收敛（非本次范围）。</li>
+<li><code>build/</code> 迁移后 <code>electron-builder.yml#buildResources</code> 与 <code>include: build/config/uninstaller.nsh</code> 已同步，构建验证通过。</li>
+</ul>
+<h2 id="sec-3">三、目录结构治理（单目录 ≤ 20 文件）</h2>
+<h3 id="sub-3">3.1 治理前（11 个超限目录）</h3>
+<table>
+<thead>
+<tr>
+<th>目录</th>
+<th>文件数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tests/unit</code>（散落根）</td>
+<td>273</td>
+</tr>
+<tr>
+<td><code>tests/unit/vue</code></td>
+<td>138</td>
+</tr>
+<tr>
+<td><code>src/renderer/src/components/Markdown</code></td>
+<td>76</td>
+</tr>
+<tr>
+<td><code>tests/unit/vue2</code></td>
+<td>46</td>
+</tr>
+<tr>
+<td><code>src/main/utils</code></td>
+<td>42</td>
+</tr>
+<tr>
+<td><code>src/main/ipc</code></td>
+<td>32</td>
+</tr>
+<tr>
+<td><code>src/shared/constants</code></td>
+<td>25</td>
+</tr>
+<tr>
+<td><code>src/renderer/src/components/llm-wiki</code></td>
+<td>24</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td>24</td>
+</tr>
+<tr>
+<td><code>src/renderer/public/help-images</code></td>
+<td>22</td>
+</tr>
+<tr>
+<td><code>src/renderer/src/components/common/ui</code></td>
+<td>22</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sub-4">3.2 治理后结构（每个目录 ≤ 20，约 660 个文件移动）</h3>
+<table>
+<thead>
+<tr>
+<th>原目录</th>
+<th>新结构（子目录 · 文件数）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>components/Markdown</code></td>
+<td>根 6 ｜ <code>preview/</code> 12 ｜ <code>preview-md/</code> 11 ｜ <code>editor/</code> 14 ｜ <code>hemy/</code> 16 ｜ <code>writing/</code> 10 ｜ <code>wiki/</code> 7（原有 attachments/embed/front-matter/history/knowledge/lint/writing-bubble/writing-style 不动）</td>
+</tr>
+<tr>
+<td><code>main/utils</code></td>
+<td>根 6 ｜ <code>app/</code> 12 ｜ <code>ipc/</code> 5 ｜ <code>llm-wiki/</code> 8 ｜ <code>security/</code> 5 ｜ <code>storage/</code> 6（既有 file-utils 19 / ocr 7 不动）</td>
+</tr>
+<tr>
+<td><code>main/ipc</code></td>
+<td>根 5 ｜ <code>menu/</code> 7 ｜ <code>llm/</code> 6 ｜ <code>file/</code> 5 ｜ <code>system/</code> 6 ｜ <code>workspace/</code> 3</td>
+</tr>
+<tr>
+<td><code>shared/constants</code></td>
+<td><code>ai/</code> 4 ｜ <code>ui/</code> 5 ｜ <code>files/</code> 5 ｜ <code>app/</code> 11（根 0）</td>
+</tr>
+<tr>
+<td><code>components/common/ui</code></td>
+<td><code>form/</code> 8 ｜ <code>display/</code> 8 ｜ <code>layout/</code> 3 ｜ <code>action/</code> 3（根 0）</td>
+</tr>
+<tr>
+<td><code>components/llm-wiki</code></td>
+<td><code>ai/</code> 14 ｜ <code>batch/</code> 5 ｜ <code>wiki/</code> 5 ｜ <code>ai-edit/</code> 8（不动）</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td><code>generate/</code> 7 ｜ <code>checks/</code> 5 ｜ <code>reports/</code> 4 ｜ <code>config/</code> 3 ｜ <code>perf/</code> 3 ｜ <code>capture/</code> 1 ｜ <code>e2e/</code> 1（根 0）</td>
+</tr>
+<tr>
+<td><code>public/help-images</code></td>
+<td><code>feature/</code> 11 ｜ <code>dialog/</code> 7 ｜ <code>settings/</code> 3 ｜ <code>misc/</code> 1（根 0）</td>
+</tr>
+<tr>
+<td><code>tests/unit</code>（根 273）</td>
+<td>33 个领域目录（最大 20：ai/menu 16、preview 14、shared 13…），根 0</td>
+</tr>
+<tr>
+<td><code>tests/unit/vue</code>（138）</td>
+<td>15 个子目录（dialog 20、markdown 18、shell 17、ai 13、llm 12…）</td>
+</tr>
+<tr>
+<td><code>tests/unit/vue2</code>（46）</td>
+<td><code>legacy-shell/</code> 16 ｜ <code>ai-dialogs/</code> 15 ｜ <code>setting-panels/</code> 15</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sub-5">3.3 引用更新与等价性</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>数量/结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>移动文件</td>
+<td>约 <strong>660 个</strong>（全部 <code>git mv</code> / 未跟踪文件迁移，无改名、无内容改写）</td>
+</tr>
+<tr>
+<td>导入说明符更新</td>
+<td><strong>约 4,000 处</strong>（AST 精确重写 + 脚本批量；含相对 import、<code>vi.mock</code>、<code>typeof import</code>、<code>path.join(__dirname)</code> 基段）</td>
+</tr>
+<tr>
+<td>全仓旧路径残留</td>
+<td><strong>0</strong>（<code>src/</code>、<code>tests/</code>、<code>build/</code>、<code>e2e/</code>、配置；文档中历史路径文字按规范保留/已同步链接）</td>
+</tr>
+<tr>
+<td>纯移动校验</td>
+<td>各批次逐文件比对：除 import/路径基准外<strong>内容 0 变更</strong>；测试文件/用例数拆分前后 <strong>491 文件 / 9,231 用例</strong> 一致</td>
+</tr>
+<tr>
+<td>特殊同步</td>
+<td><code>vitest.config.ts</code> 仅注释路径更新（include/globalSetup/setupFiles/coverage 阈值未动）；<code>electron-builder.yml</code>、<code>package.json</code> 15 个脚本 27 处、CI workflow、<code>electron.vite.config.ts</code> 路径已同步</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-4">四、其余修复</h2>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>问题</th>
+<th>修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>测试死代码</td>
+<td><code>tests/unit/vue/menubar/*</code> 5 个未使用 helper</td>
+<td>删除死代码（用例/断言不变）</td>
+</tr>
+<tr>
+<td>文档断链</td>
+<td>拆分后 5 处相对链接失效（mdi-icons-<em>、preview-</em>）</td>
+<td>更新为新路径，<code>docs:check</code> 恢复 0 断链</td>
+</tr>
+<tr>
+<td>口径回写</td>
+<td>README 测试代码行数因测试清理变化</td>
+<td>回写 <code>178,197</code>，<code>quality:check</code> 通过</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-5">五、最终门禁（集成后实测）</h2>
+<table>
+<thead>
+<tr>
+<th>门禁</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run typecheck</code>（node/web/test/e2e）</td>
+<td>✅ 0 错误</td>
+</tr>
+<tr>
+<td><code>npx eslint .</code></td>
+<td>✅ 0 problems</td>
+</tr>
+<tr>
+<td><code>npx vitest run</code>（全量）</td>
+<td>✅ <strong>491 文件 / 9,226 通过 / 5 skipped</strong>（0 失败）</td>
+</tr>
+<tr>
+<td><code>npx vitest run --coverage</code></td>
+<td>✅ 12 个 per-glob 覆盖率阈值全部通过（阈值未调整）</td>
+</tr>
+<tr>
+<td><code>npm run docs:check</code></td>
+<td>✅ 1,282 链接 / 954 相对链接 0 断链</td>
+</tr>
+<tr>
+<td><code>npm run quality:check</code></td>
+<td>✅ 27 条规则 / 77 项事实一致</td>
+</tr>
+<tr>
+<td><code>npm run budget:check</code></td>
+<td>✅ 9 项体积预算全过</td>
+</tr>
+<tr>
+<td><code>npx electron-vite build</code></td>
+<td>✅ 成功（main/preload/renderer）</td>
+</tr>
+<tr>
+<td>目录文件数复核</td>
+<td>✅ <code>src/</code>、<code>tests/</code>、<code>build/</code>、<code>e2e/</code> 全部目录 ≤ 20</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-6">六、遗留事项（后续批次）</h2>
+<ol>
+<li><code>docs/wiki/02-设计与架构/开发规范.md</code> 中 ARCH-13 示例仍写「ipc/<domain>-ipc.ts」，可同步为 <code>ipc/&lt;domain&gt;/&lt;name&gt;-ipc.ts</code> 新形态（规则本身未变）。</li>
+<li>源码注释/历史报告中仍有少量旧路径<strong>文字提及</strong>（非链接、非 import）——按「历史快照保留」原则不强制改写，可随文档批次清理。</li>
+<li><code>UiTable.editable</code> 遗留分支 / <code>&lt;UiEditableTable editable&gt;</code> 属性穿透建议后续收敛。</li>
+<li>建议将目录规模检查纳入 CI（如 <code>node build/checks/check-dir-size.js</code>，单目录 ≤ 20 报警），防止再次膨胀。</li>
+</ol>
+
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+</div>
+<script src="../assets/report-nav.js" defer></script>
+</body>
+</html>

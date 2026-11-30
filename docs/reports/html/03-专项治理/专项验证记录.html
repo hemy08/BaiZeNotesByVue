@@ -33,7 +33,7 @@
 <ul>
 <li>日期：2026-11-15</li>
 <li>任务：task-40（CQ-10 收尾）</li>
-<li>写作用域：<code>src/main/**</code>（排除 <code>src/main/ipc/ipc-listener-manager.ts</code>）、<code>src/main/utils/logger.ts</code>、<code>tests/unit/logger.test.ts</code></li>
+<li>写作用域：<code>src/main/**</code>（排除 <code>src/main/ipc/ipc-listener-manager.ts</code>）、<code>src/main/utils/logger.ts</code>、<code>tests/unit/main/logger.test.ts</code></li>
 <li>结论：可执行 <code>console.error/warn</code> 由 71 处降为 23 处（其中 3 处为另一任务负责的 <code>ipc-listener-manager.ts</code>，20 处按测试断言/模块设计约束保留）；logger 双写（文件 + console 镜像）已具备，并补充 Error 信息保真；全量验证通过。</li>
 </ul>
 <h4>一、统计总览</h4>
@@ -179,22 +179,22 @@
 <tr>
 <td><code>src/main/ipc/menu-handle.ts:117,148,178</code></td>
 <td><code>console.error/warn</code></td>
-<td><code>tests/unit/menu-handle.test.ts</code> 以<strong>精确实参</strong>断言：<code>('Error executing menu action: ', action, ', error: ', err)</code>、<code>('Unknown menu action: ', action)</code>、<code>('Failed to report menu action error to status bar: ', err)</code>。logger 镜像为单行格式化文本，改为 logger 会使 7 处断言全红</td>
+<td><code>tests/unit/menu/menu-handle.test.ts</code> 以<strong>精确实参</strong>断言：<code>('Error executing menu action: ', action, ', error: ', err)</code>、<code>('Unknown menu action: ', action)</code>、<code>('Failed to report menu action error to status bar: ', err)</code>。logger 镜像为单行格式化文本，改为 logger 会使 7 处断言全红</td>
 </tr>
 <tr>
 <td><code>src/main/ipc/menu-help.ts:19,49</code></td>
 <td><code>console.warn</code></td>
-<td><code>tests/unit/menu-ipc-trees.test.ts</code> 精确实参断言（<code>('[Menu] Change log not implemented yet')</code>、<code>('[Menu] 检查更新模块加载失败:', err)</code>）</td>
+<td><code>tests/unit/menu/menu-ipc-trees.test.ts</code> 精确实参断言（<code>('[Menu] Change log not implemented yet')</code>、<code>('[Menu] 检查更新模块加载失败:', err)</code>）</td>
 </tr>
 <tr>
 <td><code>src/main/utils/security.ts:145,152</code></td>
 <td><code>console.warn</code></td>
-<td><code>tests/unit/window-security.test.ts</code> 断言 console.warn（其中 152 为 <code>(msg, expect.any(Error))</code> 双实参精确断言）；且该测试 mock 了 logger 模块（无 warn，仅有 error/info/setMainWindow），迁移会既改变实参形态又调用未 mock 方法</td>
+<td><code>tests/unit/window/window-security.test.ts</code> 断言 console.warn（其中 152 为 <code>(msg, expect.any(Error))</code> 双实参精确断言）；且该测试 mock 了 logger 模块（无 warn，仅有 error/info/setMainWindow），迁移会既改变实参形态又调用未 mock 方法</td>
 </tr>
 <tr>
 <td><code>src/main/index.ts:166,178,213</code></td>
 <td><code>console.warn</code></td>
-<td><code>tests/unit/window-security.test.ts</code> 断言 console.warn 被调用；<code>main-index.test.ts</code>/<code>window-security.test.ts</code> 均 mock logger 且 mock 未提供 <code>warn</code> 方法</td>
+<td><code>tests/unit/window/window-security.test.ts</code> 断言 console.warn 被调用；<code>main-index.test.ts</code>/<code>window-security.test.ts</code> 均 mock logger 且 mock 未提供 <code>warn</code> 方法</td>
 </tr>
 <tr>
 <td><code>src/main/dialogs/OpenOnlineWebPages.ts:40,47,63</code></td>
@@ -231,7 +231,7 @@
 <li>普通对象仍 <code>JSON.stringify</code>（失败 String 兜底），与历史日志格式兼容；用户主目录脱敏在最终整行统一执行（AS-11 不变）。</li>
 </ul>
 </li>
-<li><strong>补充单元测试</strong>（<code>tests/unit/logger.test.ts</code>，+2 用例）：
+<li><strong>补充单元测试</strong>（<code>tests/unit/main/logger.test.ts</code>，+2 用例）：
 <ul>
 <li>文件日志保留 Error message/stack，不出现 <code>{}</code>；控制台镜像同样保留错误信息；</li>
 <li>状态栏镜像 Error 参数为单行 <code>保存失败 Error: disk full</code>（无堆栈）。</li>
@@ -541,7 +541,7 @@
 </tr>
 <tr>
 <td>仓库级防护</td>
-<td>新增 <code>build/prepare-build-dirs.js</code>：在 electron-builder 运行前检查 <code>dist</code>/<code>out</code> 完整性级别，非 Medium 时自动提升（幂等、跨平台 no-op、失败仅告警不阻塞）</td>
+<td>新增 <code>build/generate/prepare-build-dirs.js</code>：在 electron-builder 运行前检查 <code>dist</code>/<code>out</code> 完整性级别，非 Medium 时自动提升（幂等、跨平台 no-op、失败仅告警不阻塞）</td>
 </tr>
 <tr>
 <td>接线</td>
@@ -556,7 +556,7 @@
 <h5>1.4 验证</h5>
 <ul>
 <li><code>npm run build:win</code> <strong>exit 0</strong>：成功产出 <code>dist\BaiZeNotes_Setup_1.3.0_windows_x64.exe</code>（118.18 MB）、<code>dist\BaiZeNotes_1.3.0_windows_x64.exe</code>（便携版 107.28 MB）及 blockmap；</li>
-<li><code>node build/prepare-build-dirs.js</code> 输出&quot;构建目录完整性级别正常（Medium）&quot;。</li>
+<li><code>node build/generate/prepare-build-dirs.js</code> 输出&quot;构建目录完整性级别正常（Medium）&quot;。</li>
 </ul>
 <h4>2. 问题二：新建文件时主进程崩溃</h4>
 <h5>2.1 现象</h5>
@@ -597,7 +597,7 @@ TypeError: Object has been destroyed
 </tr>
 </tbody>
 </table>
-<h5>2.4 回归测试（<code>tests/unit/ipc-security.test.ts</code> 新增 2 例，共 19 例）</h5>
+<h5>2.4 回归测试（<code>tests/unit/ipc/ipc-security.test.ts</code> 新增 2 例，共 19 例）</h5>
 <ol>
 <li><code>closed</code> 监听器触发时窗口已销毁（<code>webContents</code> getter 抛错）→ 不抛异常且登记表正确清理；</li>
 <li>对已销毁窗口显式注销 → 不抛异常。</li>
@@ -630,7 +630,7 @@ TypeError: Object has been destroyed
 </tr>
 <tr>
 <td>构建防护脚本</td>
-<td><code>build/prepare-build-dirs.js</code></td>
+<td><code>build/generate/prepare-build-dirs.js</code></td>
 </tr>
 <tr>
 <td>修复证据</td>
@@ -674,14 +674,14 @@ TypeError: Object has been destroyed
 </table>
 <h5>4.3 测试与验证</h5>
 <ul>
-<li><code>tests/unit/vue2/complex-dialogs.test.ts</code>：更新 2 例——插入按钮 emit apply 且不 close；确定按钮只 close、不 emit apply；</li>
-<li><code>tests/unit/vue2/baize-notes-dialog-wiring.test.ts</code>：断言按钮文案为「取消/插入/确定」、点击插入触发一次 <code>MONACO_INSERT_TEXT</code> 且窗口保持、点击确定仅关闭且不产生第二次插入；</li>
+<li><code>tests/unit/vue2/ai-dialogs/complex-dialogs.test.ts</code>：更新 2 例——插入按钮 emit apply 且不 close；确定按钮只 close、不 emit apply；</li>
+<li><code>tests/unit/vue2/legacy-shell/baize-notes-dialog-wiring.test.ts</code>：断言按钮文案为「取消/插入/确定」、点击插入触发一次 <code>MONACO_INSERT_TEXT</code> 且窗口保持、点击确定仅关闭且不产生第二次插入；</li>
 <li>全量 <strong>133 文件 / 2211 用例全过</strong>、typecheck 三工程 0 错误、ESLint 0 error；</li>
 <li>打包产物验证：<code>dist\win-unpacked\resources\app.asar</code> 内 <code>FontSelectDialog</code> 资源已无 <code>btn-apply</code>，<code>handleInsert</code> 发射 apply、<code>handleConfirm</code> 仅发射 close；<code>dist</code> 最新安装包（20:02）与便携版（20:04）均包含该修复。</li>
 </ul>
 <p><strong>人工验证路径</strong>：插入 → 特殊字体 → 输入文字 → 点「插入」（插入一次、窗口不关）→ 再点「确定」（仅关闭，不再插入）。</p>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

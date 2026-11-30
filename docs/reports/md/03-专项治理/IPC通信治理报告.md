@@ -182,9 +182,9 @@ Select-String -Path (Get-ChildItem src -Recurse -Include *.ts,*.vue | % FullName
 
 | 测试文件 | 覆盖内容 |
 | --- | --- |
-| `tests/unit/ipc-channel-constants.test.ts` | 常量唯一性、无字面量绕过、无死常量、EventBus 事件同规则 |
-| `tests/unit/preload-dialog.test.ts` | 对话框 send 白名单放行/丢弃、on 事件剥离、broadcastTheme |
-| `tests/unit/main-index.test.ts` | 启动注册流程、close 前 flush 协议、清理 |
+| `tests/unit/ipc/ipc-channel-constants.test.ts` | 常量唯一性、无字面量绕过、无死常量、EventBus 事件同规则 |
+| `tests/unit/preload/preload-dialog.test.ts` | 对话框 send 白名单放行/丢弃、on 事件剥离、broadcastTheme |
+| `tests/unit/main/main-index.test.ts` | 启动注册流程、close 前 flush 协议、清理 |
 | `tests/unit/dialog-defaults.test.ts` | 对话框公共 webPreferences 配置 |
 
 #### 七、修复路线图
@@ -380,7 +380,7 @@ baize:<domain>:<name>
 ^baize:[a-z][a-z-]*:[a-z][a-z0-9-]*$
 ```
 
-并断言 domain ∈ 18 个白名单。建议新增 `tests/unit/ipc-channel-naming.test.ts` 固化。
+并断言 domain ∈ 18 个白名单。建议新增 `tests/unit/ipc/ipc-channel-naming.test.ts` 固化。
 
 #### 三、完整通道清单（123 个）
 
@@ -523,8 +523,8 @@ baize:<domain>:<name>
 | # | 文件/对象 | 改动 | 说明 |
 |---|---|---|---|
 | 1 | `src/shared/ipc-channels.ts` | 123 个字符串值替换为建议值 | 唯一真源，风险集中一处 |
-| 2 | `tests/unit/ipc-channel-constants.test.ts` 等 | 若有硬编码旧值断言则同步 | 预计少量 |
-| 3 | `tests/unit/ipc-channel-naming.test.ts`（新增） | 格式正则 + domain 白名单 + 唯一性 | 防回归 |
+| 2 | `tests/unit/ipc/ipc-channel-constants.test.ts` 等 | 若有硬编码旧值断言则同步 | 预计少量 |
+| 3 | `tests/unit/ipc/ipc-channel-naming.test.ts`（新增） | 格式正则 + domain 白名单 + 唯一性 | 防回归 |
 | 4 | `../../md|html/2026-11-15-IPC通信矩阵.md/html` | 重生成（脚本或人工） | 报告同步 |
 | 5 | `out/tool-results/ipc-channel-rename-map.json` | 作为执行依据 | 已生成 |
 
@@ -577,7 +577,7 @@ baize:<domain>:<name>
 - ✅ **通道值统一**：`src/shared/ipc-channels.ts` 123 个通道全部改为 `baize:<domain>:<name>`（旧值零残留）；
 - ✅ **测试用例更新**：46 个测试文件共 216 处硬编码旧通道名同步为新值（`keydown` 歧义单独处理），全部通过；
 - ✅ **顺带收口**：`src/renderer/src/common/templates.ts` 的通道字面量副本改为引用 `IPC` 常量（通信检查报告 P3-2 / ARC-03 收口）；
-- ✅ **新增防回归测试**：`tests/unit/ipc-channel-naming.test.ts`（格式正则/domain 白名单/唯一性/历史前缀 6 用例）；
+- ✅ **新增防回归测试**：`tests/unit/ipc/ipc-channel-naming.test.ts`（格式正则/domain 白名单/唯一性/历史前缀 6 用例）；
 - ✅ **文档同步**：IPC 通信矩阵与通信检查报告的通道名已更新，并加统一说明注记；
 - ✅ **门禁**：typecheck 双绿 · 测试 **116 文件 / 1849 用例**全过 · ESLint 0 error · electron-vite build 通过。
 

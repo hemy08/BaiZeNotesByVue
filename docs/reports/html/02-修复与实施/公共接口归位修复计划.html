@@ -394,21 +394,21 @@
 <td>1.12</td>
 <td>窗口 bounds 极限</td>
 <td>3 份（handlers.ts:114-119 导出、config-schema.ts:205-210、window-bounds.ts:31-35，后两者注释自认&quot;就地复制&quot;）</td>
-<td><code>shared/constants/window.ts</code>（<code>WINDOW_COORDINATE_LIMIT/WINDOW_MIN_SIZE/WINDOW_MAX_SIZE</code>）</td>
+<td><code>shared/constants/app/window.ts</code>（<code>WINDOW_COORDINATE_LIMIT/WINDOW_MIN_SIZE/WINDOW_MAX_SIZE</code>）</td>
 <td>低</td>
 </tr>
 <tr>
 <td>1.13</td>
 <td>文件大小上限</td>
 <td>128MB（utils.ts:47）、5MB（file-encoding）、20MB（auto-backup）、10MB（logger）、20MB（ImageBase64）、2MB/5万行（preview-local-render）、1MB/4MB（preview-md-blocks）</td>
-<td><code>shared/constants/limits.ts</code>（按域分组；进程私有项可留原地并注释）</td>
+<td><code>shared/constants/files/limits.ts</code>（按域分组；进程私有项可留原地并注释）</td>
 <td>低（值不变，仅引用）</td>
 </tr>
 <tr>
 <td>1.14</td>
 <td>编码清单</td>
 <td>4 处：<code>menu-file.ts:80-120</code>、<code>menu-config.ts:214-248</code>、<code>file-encoding.ts:26-55</code> 别名表、状态栏</td>
-<td><code>shared/constants/encodings.ts</code>（<code>FileEncoding</code> 联合 + 菜单项 + 别名）</td>
+<td><code>shared/constants/files/encodings.ts</code>（<code>FileEncoding</code> 联合 + 菜单项 + 别名）</td>
 <td>中（菜单 action id 是跨进程路由契约，需两端一次性改）</td>
 </tr>
 <tr>
@@ -422,21 +422,21 @@
 <td>1.16</td>
 <td>文件扩展名清单</td>
 <td>main 2 套（树 8 项 / 图片 7 项）、renderer 多份（图标映射/.md/.html/.pdf 判断）</td>
-<td><code>shared/constants/file-extensions.ts</code>（MARKDOWN/IMAGE/TREE/SNIPPET）</td>
+<td><code>shared/constants/files/file-extensions.ts</code>（MARKDOWN/IMAGE/TREE/SNIPPET）</td>
 <td>低</td>
 </tr>
 <tr>
 <td>1.17</td>
 <td>超时/缓存上限</td>
 <td>PlantUML 10s/20s/8s/60s/cache50、渲染层 12s/cache50/并发 3</td>
-<td><code>shared/constants/render.ts</code></td>
+<td><code>shared/constants/app/render.ts</code></td>
 <td>低</td>
 </tr>
 <tr>
 <td>1.18</td>
 <td>最近文件条数</td>
 <td>4 处写死 20/5；<code>config-schema.ts</code> MAX_RECENT_FOLDERS=50 与 20 口径不一致</td>
-<td>统一引用现有 <code>shared/constants/recent-files.ts</code></td>
+<td>统一引用现有 <code>shared/constants/files/recent-files.ts</code></td>
 <td>低（先业务确认口径）</td>
 </tr>
 </tbody>
@@ -463,7 +463,7 @@
 <td><strong>IPC 载荷契约</strong></td>
 <td>92 通道仅约 10% 有 shared 类型；<code>invoke</code> 返回 <code>any</code>；handler 参数被 <code>never/any</code> 泛型擦除</td>
 <td><code>shared/types/ipc.ts</code>：<code>IpcRequests</code>/<code>IpcResponses</code> + 可选 typed helper</td>
-<td>先覆盖查询类与高频写通道；新增 <code>tests/unit/ipc-payload-contract.test.ts</code> 静态护栏</td>
+<td>先覆盖查询类与高频写通道；新增 <code>tests/unit/contract/ipc-payload-contract.test.ts</code> 静态护栏</td>
 <td>低（纯类型）；typed helper 灰度替换</td>
 </tr>
 <tr>
@@ -747,7 +747,7 @@
 <ol>
 <li>每批完成后 <code>npm run typecheck</code>（node/web/test 三工程）、<code>npx eslint .</code>、<code>npx vitest run</code> 全绿、<code>npx electron-vite build</code> 成功；</li>
 <li>涉及 preload 的改动后检查 <code>out/preload/</code> 产物为<strong>自包含单文件</strong>（<code>isolatedEntries: true</code> 硬约束，禁止出现 <code>chunks/</code> 目录）；</li>
-<li>涉及 IPC 的改动同步维护 <code>tests/unit/ipc-payload-contract.test.ts</code>（新增护栏）与 <code>ipc-channel-constants.test.ts</code>；</li>
+<li>涉及 IPC 的改动同步维护 <code>tests/unit/contract/ipc-payload-contract.test.ts</code>（新增护栏）与 <code>ipc-channel-constants.test.ts</code>；</li>
 <li>每批收尾更新本计划状态、台账「修复批次」记录、CHANGELOG。</li>
 </ol>
 <h2 id="sec-9">8. 风险登记</h2>
@@ -802,7 +802,7 @@
 <p>完整扫描明细见 <a href="../01-检查与扫描/代码整体结构分析报告.html">代码整体结构分析报告</a> 与台账「修复批次」记录；本计划不重复列出全部证据行号，仅保留可执行条目与验收标准。</p>
 </blockquote>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

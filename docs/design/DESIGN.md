@@ -6,19 +6,19 @@
 
 ## 1. 目标与分层
 
-- **目标**：把「颜色 / 尺寸 / 形状 / 阴影 / 层级 / 动效」收敛为语义令牌，让 28 套主题、4 种界面风格、3 档界面密度互不干扰地组合。
+- **目标**：把「颜色 / 尺寸 / 形状 / 阴影 / 层级 / 动效」收敛为语义令牌，让 30 套主题、4 种界面风格、3 档界面密度互不干扰地组合。
 - **主题**只提供颜色（由 10 个基础配色字段派生 18 个语义颜色令牌）。
 - **风格**只提供材质与装饰（透明度、模糊、阴影、边框、圆角），由根元素 `data-style` 切换。
 - **密度**只提供尺寸节奏（行高、控件高、内边距、标题栏高、UI 字号），由根元素 `data-density` 切换。
 - **正交约束**：风格不改变颜色；密度不改变颜色与字号层级；两者均不改变布局结构。
 
-| 层                    | 真源                                                                        | 消费方式                                      |
-| --------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
-| 主题颜色（28 套）     | `src/main/config/theme-config.ts`                                           | `useTheme.applyThemeStyles` 写根元素 CSS 变量 |
-| 语义颜色令牌（18 个） | `src/shared/theme-tokens.ts`                                                | 根元素 `--ui-*` 变量                          |
-| 风格层（4 风格）      | `src/shared/constants/ui-style.ts` + `src/renderer/src/styles/ui-style.css` | 根元素 `data-style` + `--ui-*` 材质变量       |
-| 密度层（3 档）        | 同上（`data-density`）                                                      | 根元素 `--ui-row-height` 等尺寸变量           |
-| 动效 / 层级           | `src/shared/constants/ui-style.ts` + `ui-style.css`                         | `--ui-duration-*` / `--ui-z-*`                |
+| 层                    | 真源                                                                           | 消费方式                                      |
+| --------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| 主题颜色（30 套）     | `src/main/config/theme-config.ts`                                              | `useTheme.applyThemeStyles` 写根元素 CSS 变量 |
+| 语义颜色令牌（18 个） | `src/shared/theme-tokens.ts`                                                   | 根元素 `--ui-*` 变量                          |
+| 风格层（4 风格）      | `src/shared/constants/ui/ui-style.ts` + `src/renderer/src/styles/ui-style.css` | 根元素 `data-style` + `--ui-*` 材质变量       |
+| 密度层（3 档）        | 同上（`data-density`）                                                         | 根元素 `--ui-row-height` 等尺寸变量           |
+| 动效 / 层级           | `src/shared/constants/ui/ui-style.ts` + `ui-style.css`                         | `--ui-duration-*` / `--ui-z-*`                |
 
 ## 2. 语义颜色令牌（18 个）
 
@@ -68,7 +68,7 @@
 
 ## 3. 风格层令牌（4 种材质）
 
-真源：`src/shared/constants/ui-style.ts` 的 `UI_STYLE_TOKENS`。
+真源：`src/shared/constants/ui/ui-style.ts` 的 `UI_STYLE_TOKENS`。
 运行时：根元素 `data-style="paper | glass | workbench | hybrid"`。
 
 | 令牌             | paper          | glass           | workbench（默认）   | hybrid（外壳 / 内容区）                |
@@ -100,7 +100,7 @@
 
 ## 4. 密度层令牌（3 档）
 
-真源：`src/shared/constants/ui-style.ts` 的 `UI_DENSITY_TOKENS`；运行时根元素 `data-density`。
+真源：`src/shared/constants/ui/ui-style.ts` 的 `UI_DENSITY_TOKENS`；运行时根元素 `data-density`。
 
 | 令牌                                    | compact | default（默认 = 既有观感） | spacious |
 | --------------------------------------- | ------- | -------------------------- | -------- |
@@ -173,6 +173,24 @@
 - **风险说明（唯一行为差异，已评估）**：旧值下缩放热区「边」9999 与对话框遮罩 9999 **同值**，遮罩因 DOM 后渲染覆盖窗口 6px 边缘；相对化后「边」119 严格高于对话框遮罩 110（仍低于命令面板 120）。实际影响仅限「模态遮罩打开时，窗口最外侧约 3px 可见条带可拖拽缩放」——热区为透明条带、不遮挡任何可见内容，且窗口边缘缩放本为预期交互，判定为可接受且更一致的行为；欢迎页 / 命令面板 / 工具窗的层序与命中优先级不变。
 - 组件消费 `var(--ui-z-*-app)`，禁止再写裸值（`visual-p2-acceptance.test.ts` 全局护栏，全仓已 0 处）；组件内 `var(--ui-z-*-app, 9999/10000)` 的兜底是「样式表未加载」时的退化安全值，不参与正常路径。
 
+### 5.5 布局与字号令牌（2.0）
+
+| 令牌                                                  | 值                                       | 用途                |
+| ----------------------------------------------------- | ---------------------------------------- | ------------------- |
+| `--ui-titlebar-shell-height`                          | 30 / 32 / 36（compact/default/spacious） | 主窗口标题栏        |
+| `--ui-statusbar-height`                               | 24 / 24 / 28                             | 状态栏              |
+| `--ui-tab-height`                                     | 34 / 36 / 38                             | 文档标签栏          |
+| `--ui-rail-width`                                     | 40 / 40 / 48                             | 左右活动栏          |
+| `--ui-toolbar-height`                                 | 40                                       | 编辑/工具页工具条   |
+| `--ui-panel-header-height`                            | 32                                       | 面板页头            |
+| `--ui-resource-width` / `--ui-side-panel-width`       | 300 / 360                                | 左资源面板 / 右面板 |
+| `--ui-dialog-head-height` / `--ui-dialog-foot-height` | 44 / 56                                  | 对话框骨架          |
+| `--ui-icon-size-sm/md/lg`                             | 14 / 16 / 18                             | 图标尺寸            |
+| `--ui-font-size-2xs … xl` / `code`                    | 10.5 / 11 / 12 / 13 / 14 / 20 / 12       | 字号阶梯 7 档       |
+
+- 纯数值真源：`src/shared/constants/ui/ui-style.ts` 的 `UI_LAYOUT_TOKENS`、`UI_LAYOUT_DENSITY_TOKENS`、`UI_FONT_SCALE_TOKENS`；CSS 变量在 `styles/ui-style.css` 的 `:root` 与三档密度块逐项声明。
+- 一致性由 `tests/unit/theme/ui-layout-tokens.test.ts` 静态校验（改一处不同步即失败）。
+
 ## 6. 使用规则（必须 / 禁止）
 
 **必须**
@@ -208,18 +226,18 @@
 
 ## 8. 验收与守护
 
-- 令牌派生：`tests/unit/theme-tokens.test.ts`（颜色工具、派生规则、非法值兜底、分组判定）。
-- 28 主题覆盖：`tests/unit/theme-contract.test.ts`（28 × 18 完整性、分组、`theme.css` 默认值）。
-- 风格/密度：`tests/unit/ui-style-tokens.test.ts`（4 × 3 令牌完整性、CSS 与 TS 单一真源、默认值 = 既有观感）。
+- 令牌派生：`tests/unit/theme/theme-tokens.test.ts`（颜色工具、派生规则、非法值兜底、分组判定）。
+- 30 主题覆盖：`tests/unit/contract/theme-contract.test.ts`（30 × 18 完整性、分组、`theme.css` 默认值）。
+- 风格/密度：`tests/unit/theme/ui-style-tokens.test.ts`（4 × 3 令牌完整性、CSS 与 TS 单一真源、默认值 = 既有观感）。
 - 主题单真源：`tests/unit/composables/useTheme.test.ts`（20 + 18 变量写入、幂等、降级路径）。
-- P2 跨组件验收：`tests/unit/visual-p2-acceptance.test.ts`（层级收敛 / 菜单栏高度单一实现 / 宽度阶梯迁移 / 纸感版式 / 图标规范 / 硬编码清理不变量 / 78 张矩阵组合数 / 28 主题对比度扫描；1.5.6 追加 **z-index 应用层相对阶梯化**（100~120 相对档位、层序逐对保持、常量与 CSS 变量单一真源）与 **REQ-14 glass 弱效果增强**（0.72 低透明度 + 0.30 高光边、平坦背景可感知实现链、其它风格/降级档不受影响）静态契约）。
+- P2 跨组件验收：`tests/unit/visual/visual-p2-acceptance.test.ts`（层级收敛 / 菜单栏高度单一实现 / 宽度阶梯迁移 / 纸感版式 / 图标规范 / 硬编码清理不变量 / 78 张矩阵组合数 / 28 主题对比度扫描；1.5.6 追加 **z-index 应用层相对阶梯化**（100~120 相对档位、层序逐对保持、常量与 CSS 变量单一真源）与 **REQ-14 glass 弱效果增强**（0.72 低透明度 + 0.30 高光边、平坦背景可感知实现链、其它风格/降级档不受影响）静态契约）。
 - 真实截图软门禁：`e2e/visual-matrix.spec.ts`（`E2E_VISUAL=1` 触发，截图归档 `out/visual-1.5.5-p2/`，像素差异只告警不阻塞）。
 - 清理清单：`docs/design/P2-VERIFICATION.md`（T15 剩余硬编码分类与处置）。
 
 ## 9. 相关文件
 
 - 语义令牌派生：[`src/shared/theme-tokens.ts`](../../src/shared/theme-tokens.ts)
-- 风格 / 密度常量：[`src/shared/constants/ui-style.ts`](../../src/shared/constants/ui-style.ts)
+- 风格 / 密度常量：[`src/shared/constants/ui/ui-style.ts`](../../src/shared/constants/ui/ui-style.ts)
 - 风格 / 密度变量表：[`src/renderer/src/styles/ui-style.css`](../../src/renderer/src/styles/ui-style.css)
 - 主题默认变量：[`src/renderer/src/styles/theme.css`](../../src/renderer/src/styles/theme.css)
 - 主题单真源：[`src/renderer/src/composables/useTheme.ts`](../../src/renderer/src/composables/useTheme.ts)

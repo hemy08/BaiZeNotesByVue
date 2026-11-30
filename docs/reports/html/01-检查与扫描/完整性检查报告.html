@@ -265,7 +265,7 @@
 <td>CMP-22</td>
 <td>P2</td>
 <td>version.json 生成链路缺陷：chromeVersion 恒空、nodeVersion 取构建机</td>
-<td>build/generate-version-config.js:6、:16</td>
+<td>build/generate/generate-version-config.js:6、:16</td>
 <td>从 Electron 运行时读取</td>
 <td>✅ 已修复</td>
 </tr>
@@ -805,7 +805,7 @@
 <p><strong>工作量</strong>：2-3 人日。</p>
 <h3 id="sub-22">CMP-22 version.json 生成链路缺陷【P2】</h3>
 <p>→ ✅ 已修复</p>
-<p><strong>位置</strong>：build/generate-version-config.js:6、:16；resources/config/version.json:4、:5</p>
+<p><strong>位置</strong>：build/generate/generate-version-config.js:6、:16；resources/config/version.json:4、:5</p>
 <p><strong>描述</strong>：链路本身完整（package.json:21-26 各 build/dev 脚本前置 <code>generate-version</code>，脚本写入 resources/config/version.json，electron-builder.yml:15-17 打包为 extraResources）✓。但两个缺陷：① <code>chromeVersion</code> 声明后从未赋值（generate-version-config.js:6 <code>let chromeVersion = ''</code>，全脚本无赋值处），产物 version.json:4 恒为 <code>&quot;&quot;</code>——而 v1.2.2 发布说明自称「修复 generate-version-config.js 在 Node.js 环境下 electron/chrome 版本为空的问题」（ShowReleaseNotesDialog.ts:46），实际只修复了 electronVersion，chrome 仍空；② <code>nodeVersion</code> 取 <code>process.versions.node</code>（:16，构建机 Node，当前 24.6.0），并非 Electron 运行时内置的 Node 版本 → 「关于/技术栈」页展示的 Node 版本可能与实际运行不符。</p>
 <p><strong>证据</strong>：generate-version-config.js:5-21；version.json:4-5；ShowReleaseNotesDialog.ts:46。</p>
 <p><strong>影响</strong>：关于页版本信息失真（Chrome 空、Node 错源）；「已修复」宣称与实际不符。</p>
@@ -960,7 +960,7 @@
 <li><strong>主题资产无孤儿</strong>：24 个 app_themes 全部被 theme-config.ts 引用，55 个 monaco 主题由 theme-registry.ts:119 动态扫描，架构上支持即插即用。</li>
 <li><strong>应用内版本信息完善</strong>：ShowReleaseNotesDialog.ts 维护 11 个版本（v1.0.0~v1.2.2）的结构化发布说明，含技术栈明细（ShowReleaseNotesDialog.ts:51-57）。</li>
 <li><strong>组件生命周期治理意识</strong>：MarkdownPreviewComponent.vue:139-152、PluginTools.vue:65-69 等均成对清理事件监听，此前内存泄漏专项有沉淀（docs/wiki/04-优化与专项报告）。</li>
-<li><strong>NSIS 卸载保留用户数据</strong>：deleteAppDataOnUninstall: false（electron-builder.yml:54）+ 自定义卸载问询（build/uninstaller.nsh）。</li>
+<li><strong>NSIS 卸载保留用户数据</strong>：deleteAppDataOnUninstall: false（electron-builder.yml:54）+ 自定义卸载问询（build/config/uninstaller.nsh）。</li>
 </ol>
 <h2 id="sec-6">五、修复优先级路线图</h2>
 <table>
@@ -1038,7 +1038,7 @@
 <hr>
 <p><em>白泽笔记全量检查报告 · 完整性 · 由 AI 检查子代理生成（completeness）</em></p>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

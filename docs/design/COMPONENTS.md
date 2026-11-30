@@ -12,6 +12,23 @@
 - 键盘可达：交互元素必须有可见焦点（`--ui-focus-shadow`）、`Esc` 语义明确、`Tab` 顺序符合阅读顺序。
 - 动效使用 `--ui-duration-*` / `--ui-ease-*`，减少动效自动降级。
 
+### 1.1 2.0 基座组件（`components/common/ui`）
+
+| 组件                                       | 用途                        | 关键契约                                   |
+| ------------------------------------------ | --------------------------- | ------------------------------------------ |
+| `UiButton`                                 | 主/次/幽灵/危险/应用 5 变体 | sm/md/lg、loading 不跳宽、block            |
+| `UiIconButton`                             | 纯图标按钮                  | 必填 `label` → `aria-label`/`title`；28×28 |
+| `UiSwitch`                                 | 开关                        | `role=switch`、Space/Enter、disabled       |
+| `UiBadge` / `UiChip`                       | 状态徽标 / 上下文胶囊       | 4 状态色、999 圆角                         |
+| `UiCard`                                   | 指标/插件/选项/主题卡片     | 5 变体、selected 态                        |
+| `UiNotice` / `UiErrorCard`                 | 降级条 / 错误卡             | `role=status` / `role=alert`               |
+| `UiSegmented` / `UiTabs`                   | 分段 / 页签                 | ←→ 切换、aria-checked/selected             |
+| `UiInput` / `UiTextarea` / `UiSearchField` | 输入                        | focus 环、invalid、Esc 清空                |
+| `UiDiffView`                               | 差异视图                    | add/del/context + `+N −M`                  |
+| `UiTable` / `UiStepper`                    | 表格 / 步骤条               | 行选中 / done/current                      |
+| `UiSettingsShell` / `UiSettingRow`         | 设置壳 / 设置行             | 左导航 150、行 30                          |
+| `QuickLinkIcon`                            | 快捷链接图标                | 104 枚内置、`builtin:<key>`、未知回落      |
+
 ## 2. 菜单栏
 
 | 项       | 规格                                                                                                              |
@@ -24,6 +41,7 @@
 | 分隔符   | 1px `--ui-border`，上下间距 6                                                                                     |
 | 快捷键   | 右对齐、字号 11、颜色 `--ui-text-tertiary`                                                                        |
 | 键盘     | `role=menubar/menu/menuitem`；方向键移动、Enter 打开、Esc 关闭、Home/End 首尾跳转                                 |
+| 右侧动作 | 28×28 图标按钮、间距 2、圆角 `--ui-radius-md`、图标描边 1.6；DOM id/aria/keydown 契约不变                         |
 | 实现状态 | ✅ 已实现（P1：`menu-keyboard.ts` + `MenuSubmenu.vue` / `MenuSubmenuItem.vue`，含 roving focus 与子菜单焦点管理） |
 
 ## 3. 非模态工具窗
@@ -31,7 +49,7 @@
 | 项       | 规格                                                                                                                                                                                     |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 壳       | 圆角 `--ui-radius-lg`、阴影 `--ui-shadow-2`、1px `--ui-border` 边框                                                                                                                      |
-| 标题栏   | 高 `--ui-titlebar-height`（36 / 40 / 44）；标题字号 13 / 字重 600；关闭按钮 28×28                                                                                                        |
+| 标题栏   | 高 `--ui-dialog-head-height`（44，统一不随密度变化）；标题字号 13 / 字重 600；关闭按钮 28×28                                                                                             |
 | 内容区   | 内边距 `--ui-pad`（8 / 12 / 16）；`BaseDialog` 提供可选 `contentPadding` 包裹层（T12 落地、默认关闭，保持 25 个已迁移对话框的 DOM 子节点契约），后续批次在正文无内边距的工具窗上逐个启用 |
 | 拖拽把手 | 标题栏左侧 6 点纹理；拖拽时提升到 `--ui-z-toolwindow`                                                                                                                                    |
 | 缩放     | 限制在主窗口可视区内；缩放过程中不使用过渡                                                                                                                                               |
@@ -56,17 +74,17 @@
 
 ## 5. 对话框（BaseDialog）
 
-| 项       | 规格                                                                                                                                                                                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 宽度阶梯 | 360（确认）/ 520（表单）/ 720（中等，默认）/ 960（复杂）/ 全宽（特殊）；禁止调用方自由传任意宽度。P2 T12 已把 4 个像素等值调用点迁移到 `widthSize`（520/720/960），其余风险较大的调用点保持既有 `width` 原值 |
-| 标题栏   | 高 40、标题 15 / 字重 600                                                                                                                                                                                    |
-| 内容区   | 内边距 16                                                                                                                                                                                                    |
-| 底部按钮 | 高 `--ui-control-height`、主按钮 `--ui-accent`                                                                                                                                                               |
-| 遮罩     | 浅色主题 `rgba(0, 0, 0, 0.32)`，深色主题 `rgba(0, 0, 0, 0.48)`；可选 2px 模糊                                                                                                                                |
-| 壳       | 圆角 `--ui-radius-lg`、阴影 `--ui-shadow-3`                                                                                                                                                                  |
-| a11y     | `role="dialog"` + `aria-modal="true"` + `aria-labelledby`/`aria-label`；关闭按钮有 `aria-label`                                                                                                              |
-| 焦点     | 打开移入、关闭归还；Tab/Shift+Tab 框内循环；`Esc` 只关最顶层；body 滚动锁按引用计数                                                                                                                          |
-| 兼容     | 保持既有 `overlayStyle` / `titleBarStyle` 迁移语义                                                                                                                                                           |
+| 项       | 规格                                                                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 宽度阶梯 | 360（确认）/ 520（表单）/ 720（中等，默认）/ 960（复杂）/ 全宽（特殊）；2.0 已把 32 个静态像素调用点全部迁移到 `widthSize`，棘轮测试禁止新增静态像素宽度 |
+| 标题栏   | 高 44、标题 15 / 字重 600                                                                                                                                |
+| 内容区   | 内边距 16                                                                                                                                                |
+| 底部按钮 | 高 `--ui-control-height`、主按钮 `--ui-accent`                                                                                                           |
+| 遮罩     | 浅色主题 `rgba(0, 0, 0, 0.32)`，深色主题 `rgba(0, 0, 0, 0.48)`；可选 2px 模糊                                                                            |
+| 壳       | 圆角 `--ui-radius-lg`、阴影 `--ui-shadow-3`                                                                                                              |
+| a11y     | `role="dialog"` + `aria-modal="true"` + `aria-labelledby`/`aria-label`；关闭按钮有 `aria-label`                                                          |
+| 焦点     | 打开移入、关闭归还；Tab/Shift+Tab 框内循环；`Esc` 只关最顶层；body 滚动锁按引用计数                                                                      |
+| 兼容     | 保持既有 `overlayStyle` / `titleBarStyle` 迁移语义                                                                                                       |
 
 ## 6. 命令面板
 
@@ -87,7 +105,7 @@
 
 | 项       | 规格                                                    |
 | -------- | ------------------------------------------------------- |
-| 高度     | 24                                                      |
+| 高度     | `--ui-statusbar-height`（24 / 24 / 28）                 |
 | 字号     | 12                                                      |
 | 文字     | `--ui-text-secondary`                                   |
 | 分隔     | 1px `--ui-border`                                       |
@@ -110,7 +128,7 @@
 
 | 档位               | 网格 / 形态                                                                     | 适用                                                                                     | 约束                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 功能图标（线框）   | 24 网格、`fill="none"`、`stroke="currentColor"`、`stroke-width="1.5"`、16/20/24 | 工具栏、空态、按钮、对话框类型选择器等 UI 图标                                           | 不得使用 emoji 作功能图标；不得用 fill 型图形库替代手写线框图标                                                                          |
+| 功能图标（线框）   | 24 网格、`fill="none"`、`stroke="currentColor"`、`stroke-width="1.6"`、16/20/24 | 工具栏、空态、按钮、对话框类型选择器等 UI 图标                                           | 2.0 新组件统一 1.6；存量组件按批次迁移，未迁移处仍为 1.5；不得使用 emoji 作功能图标；不得用 fill 型图形库替代手写线框图标                |
 | 图形库图标（MDI）  | 24 网格、`fill="currentColor"`、单段 `path d`、无 stroke                        | mkdocs-material `:material-xxx:` 行内图标；`AdmonitionDialog` 等「图标集」               | fill 型例外：不适用 stroke 1.5 规则，也不得逐条改写成线框；数据须来自上游 `@mdi/js`（当前 7.4.47，Apache-2.0 / MIT），按图标名字母序维护 |
 | 品牌大图标（例外） | 512 网格、渐变 / 多色、非 `currentColor`                                        | `logo-baize-dark-A-ultra.svg` / `logo-baize-light-A-large.svg` / `baize_mirror_dark.svg` | 白名单仅这 3 个文件；不得按 24 网格重绘，也不得用作品牌以外场景                                                                          |
 
@@ -151,7 +169,7 @@
     - 每组件在 4 种风格 × 3 档密度下截图走查（真实截图归档 `out/visual-1.5.5-p2/`，不入库；软门禁见 `e2e/visual-matrix.spec.ts`）；
     - 键盘走查：Tab 顺序、焦点可见、`Esc` 语义一致（`dialog-a11y.test.ts` / `menu-keyboard` 测试守护）；
     - 既有 a11y 契约（对话框 role/焦点/滚动锁）不得回退；
-    - 静态矩阵断言：`tests/unit/visual-p2-acceptance.test.ts`（48 + 18 + 12 + 6 组合数、144 组组件观测点、28 主题对比度扫描）；
+    - 静态矩阵断言：`tests/unit/visual/visual-p2-acceptance.test.ts`（48 + 18 + 12 + 6 组合数、144 组组件观测点、28 主题对比度扫描）；
     - 门禁：类型检查、ESLint、Prettier、全量单测、覆盖率、文档链接检查全绿。
 
 ## 10. 相关文件
@@ -162,5 +180,5 @@
 - 对话框外壳：[`src/renderer/src/components/dialogs/BaseDialog.vue`](../../src/renderer/src/components/dialogs/BaseDialog.vue)
 - 风格/密度变量：[`src/renderer/src/styles/ui-style.css`](../../src/renderer/src/styles/ui-style.css)
 - 图标资产目录：[`src/renderer/src/assets/icons/`](../../src/renderer/src/assets/icons/)
-- MDI 核心子集：[`mdi-icons-core.ts`](../../src/renderer/src/components/Markdown/mdi-icons-core.ts) ｜ 全量数据：[`mdi-icons-data.ts`](../../src/renderer/src/components/Markdown/mdi-icons-data.ts) ｜ 懒加载器：[`mdi-icons-loader.ts`](../../src/renderer/src/components/Markdown/mdi-icons-loader.ts)
+- MDI 核心子集：[`mdi-icons-core.ts`](../../src/renderer/src/components/Markdown/hemy/mdi-icons-core.ts) ｜ 全量数据：[`mdi-icons-data.ts`](../../src/renderer/src/components/Markdown/hemy/mdi-icons-data.ts) ｜ 懒加载器：[`mdi-icons-loader.ts`](../../src/renderer/src/components/Markdown/hemy/mdi-icons-loader.ts)
 - 本批图标清理证据（临时产物，不入库）：`out/tmp/icons-cleanup-evidence.md`、`out/tmp/unreferenced-icons-report.json`

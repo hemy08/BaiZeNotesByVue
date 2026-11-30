@@ -405,20 +405,20 @@ preload 与 monaco 无关，但同属构建关键配置：`isolatedEntries: true
 
 | 测试文件 | 覆盖点 |
 | --- | --- |
-| `tests/unit/editor-options.test.ts` | 初始选项取值（markdown 语言、换行/缩进、minimap/字体、Unicode 高亮、find、quickSuggestions、scrollbar、光标/滚动、hover/goto、可编辑性、ariaLabel、大文件限制）与空 override |
-| `tests/unit/editor-option-maps.test.ts` | 映射表结构（value 非空、改名映射）、未知字段告警、minimap/rulers/guides 单值与批量转换、bracketPairColorization/unicodeHighlight/stickyScroll/quickSuggestions/occurrencesHighlight/selectionHighlight/renderIndentGuides/showAdjustSettingTip 转换 |
-| `tests/unit/monaco-worker-setup.test.ts` | 仅注册 editor worker、`MonacoEnvironment.getWorker` 全 label 回退、贡献/语言导入数量与关键路径 |
-| `tests/unit/register-languages.test.ts` | plantuml/mermaid 注册、Monarch tokenizer、括号与闭合配置 |
-| `tests/unit/editor-utils.test.ts` | 5 个 UPDATE_OPTIONS 开关（行号/主题/字号/tabSize/空白字符） |
-| `tests/unit/hemy-editor-shortcut.test.ts` | 14 个 addCommand 键位 |
-| `tests/unit/hemy-editor-quick-access.test.ts` | 35 个快速访问动作、模板子菜单与 templates 同源 |
-| `tests/unit/editor-setting.test.ts` | 主进程 `EditorSetting` 默认值与映射（与 Monaco 选项一致性） |
-| `tests/unit/preload-build-config.test.ts` | preload 单文件构建约束（与构建配置相关） |
+| `tests/unit/editor/editor-options.test.ts` | 初始选项取值（markdown 语言、换行/缩进、minimap/字体、Unicode 高亮、find、quickSuggestions、scrollbar、光标/滚动、hover/goto、可编辑性、ariaLabel、大文件限制）与空 override |
+| `tests/unit/editor/editor-option-maps.test.ts` | 映射表结构（value 非空、改名映射）、未知字段告警、minimap/rulers/guides 单值与批量转换、bracketPairColorization/unicodeHighlight/stickyScroll/quickSuggestions/occurrencesHighlight/selectionHighlight/renderIndentGuides/showAdjustSettingTip 转换 |
+| `tests/unit/markdown/monaco-worker-setup.test.ts` | 仅注册 editor worker、`MonacoEnvironment.getWorker` 全 label 回退、贡献/语言导入数量与关键路径 |
+| `tests/unit/markdown/register-languages.test.ts` | plantuml/mermaid 注册、Monarch tokenizer、括号与闭合配置 |
+| `tests/unit/editor/editor-utils.test.ts` | 5 个 UPDATE_OPTIONS 开关（行号/主题/字号/tabSize/空白字符） |
+| `tests/unit/hemy/hemy-editor-shortcut.test.ts` | 14 个 addCommand 键位 |
+| `tests/unit/hemy/hemy-editor-quick-access.test.ts` | 35 个快速访问动作、模板子菜单与 templates 同源 |
+| `tests/unit/editor/editor-setting.test.ts` | 主进程 `EditorSetting` 默认值与映射（与 Monaco 选项一致性） |
+| `tests/unit/preload/preload-build-config.test.ts` | preload 单文件构建约束（与构建配置相关） |
 
 回归命令：
 
 ```powershell
-npm test -- tests/unit/editor-options.test.ts tests/unit/editor-option-maps.test.ts tests/unit/monaco-worker-setup.test.ts tests/unit/register-languages.test.ts tests/unit/editor-utils.test.ts
+npm test -- tests/unit/editor/editor-options.test.ts tests/unit/editor/editor-option-maps.test.ts tests/unit/markdown/monaco-worker-setup.test.ts tests/unit/markdown/register-languages.test.ts tests/unit/editor/editor-utils.test.ts
 ```
 
 ---

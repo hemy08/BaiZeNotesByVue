@@ -172,7 +172,7 @@
 <h2 id="sec-6">6. 执行记录</h2>
 <h3 id="sub-5">2026-11-22 · 批次 1：E6 日记 / 模板 / 快速收件箱 ✅</h3>
 <ul>
-<li><strong>交付</strong>：<code>shared/constants/daily-entries.ts</code>（目录/文件名/模板变量纯函数）、<code>main/ipc/capture-ipc.ts</code>（新通道 <code>FILE.OPEN_OR_CREATE_ENTRY</code>，registry 编排 + sender 校验 + 内根校验 + <code>wx</code> 不覆盖 + 复用 OpenSelectFile 打开）、<code>renderer/src/common/capture-actions.ts</code>（invoke + 提示）</li>
+<li><strong>交付</strong>：<code>shared/constants/app/daily-entries.ts</code>（目录/文件名/模板变量纯函数）、<code>main/ipc/capture-ipc.ts</code>（新通道 <code>FILE.OPEN_OR_CREATE_ENTRY</code>，registry 编排 + sender 校验 + 内根校验 + <code>wx</code> 不覆盖 + 复用 OpenSelectFile 打开）、<code>renderer/src/common/capture-actions.ts</code>（invoke + 提示）</li>
 <li><strong>入口</strong>：命令面板「捕获」分类 2 条（开关关闭不注册、开关热切换即时）；工具菜单 2 项（关闭时提示开启）；能力开关 <code>featureDailyNotes</code> 第 7 项（默认关闭）</li>
 <li><strong>i18n</strong>：zh/en 各 16 键（命令/分类/菜单/设置/提示），词典门禁通过</li>
 <li><strong>IPC/白名单</strong>：104 通道 / 17 组；send/invoke 70 + on/once 28 + window.api 6（生成器 <code>--check</code> 通过）</li>
@@ -182,7 +182,7 @@
 </ul>
 <h3 id="sub-6">2026-11-22 · 批次 2：E1 剪藏（仅剪贴板/文件导入增强）✅</h3>
 <ul>
-<li><strong>交付</strong>：<code>shared/constants/clip-capture.ts</code>（元数据提取/YAML 转义/front matter/文件名）、<code>renderer/src/common/clip-capture-actions.ts</code>（剪贴板读取 + 转换 + 两动作）、<code>renderer/src/common/active-editor.ts</code>（活动编辑器注册表）</li>
+<li><strong>交付</strong>：<code>shared/constants/app/clip-capture.ts</code>（元数据提取/YAML 转义/front matter/文件名）、<code>renderer/src/common/clip-capture-actions.ts</code>（剪贴板读取 + 转换 + 两动作）、<code>renderer/src/common/active-editor.ts</code>（活动编辑器注册表）</li>
 <li><strong>复用</strong>：A8 的 <code>sanitizeClipboardHtml</code> + <code>htmlToMarkdown</code>（A8 改按需动态 import，首屏预算不受影响）；E6 的 <code>FILE.OPEN_OR_CREATE_ENTRY</code> 通道与内根校验/独占创建/打开链路</li>
 <li><strong>契约扩展</strong>（未新增通道）：kind 增加 <code>clip</code>；可选 <code>content</code>≤512 KiB / <code>title</code>≤120 / <code>sourceUrl</code>（仅 http/https）；新增 reason <code>content-too-large</code>；非 clip 载荷忽略额外字段</li>
 <li><strong>入口</strong>：命令面板「捕获」+2（剪藏到新笔记 / 插入当前笔记）、工具菜单 +2；能力开关 <code>featureClipCapture</code> 第 8 项（默认关闭）</li>
@@ -191,7 +191,7 @@
 </ul>
 <h3 id="sub-7">2026-11-22 · 批次 3：E2 PDF 标注与摘录 ✅</h3>
 <ul>
-<li><strong>交付</strong>：<code>shared/types/pdf-annotations.ts</code>、<code>shared/constants/pdf-annotations.ts</code>（13 常量 + 8 纯函数）、<code>main/ipc/pdf-annotations-ipc.ts</code>（双侧路径校验 + 容错读 + <code>tmp+rename</code> 原子写）、<code>renderer/src/common/pdf-annotations-actions.ts</code>、<code>ShowPdfEditor.vue</code> 增量改造（pdfjs <code>TextLayer</code> + 选择 + overlay 高亮 + 标注面板 + 摘录）</li>
+<li><strong>交付</strong>：<code>shared/types/pdf-annotations.ts</code>、<code>shared/constants/app/pdf-annotations.ts</code>（13 常量 + 8 纯函数）、<code>main/ipc/pdf-annotations-ipc.ts</code>（双侧路径校验 + 容错读 + <code>tmp+rename</code> 原子写）、<code>renderer/src/common/pdf-annotations-actions.ts</code>、<code>ShowPdfEditor.vue</code> 增量改造（pdfjs <code>TextLayer</code> + 选择 + overlay 高亮 + 标注面板 + 摘录）</li>
 <li><strong>IPC</strong>：新增 <code>FILE.LOAD_PDF_ANNOTATIONS</code> / <code>FILE.SAVE_PDF_ANNOTATIONS</code>（106 通道 / 17 组；白名单 send 72）；侧车 <code>&lt;pdf&gt;.annotations.json</code>（version 1，≤10 MiB）</li>
 <li><strong>开关</strong>：<code>featurePdfAnnotations</code> 第 9 项（默认关闭）；关闭时零行为差异</li>
 <li><strong>门禁</strong>：新增 98 用例；全量 <strong>328 文件 / 6,169 用例</strong>全通过；typecheck 四段 / ESLint / Prettier / coverage / 白名单 <code>--check</code> / docs:check 全绿</li>
@@ -200,7 +200,7 @@
 </ul>
 <h3 id="sub-8">2026-11-22 · 批次 4：E3 图片 OCR（MVP 剪贴板截图识别）✅</h3>
 <ul>
-<li><strong>交付</strong>：<code>shared/constants/ocr.ts</code> + <code>shared/types/ocr.ts</code>、<code>main/utils/ocr/**</code>（协议/任务/worker/客户端/tessdata 下载 7 件）、<code>main/ipc/ocr-ipc.ts</code>、<code>renderer/src/common/ocr-actions.ts</code>、<code>ShowPdfEditor</code> 无关；命令面板 2 条 + 工具菜单 2 项 + 开关 <code>featureImageOcr</code>（第 10 项，默认关闭）</li>
+<li><strong>交付</strong>：<code>shared/constants/ai/ocr.ts</code> + <code>shared/types/ocr.ts</code>、<code>main/utils/ocr/**</code>（协议/任务/worker/客户端/tessdata 下载 7 件）、<code>main/ipc/ocr-ipc.ts</code>、<code>renderer/src/common/ocr-actions.ts</code>、<code>ShowPdfEditor</code> 无关；命令面板 2 条 + 工具菜单 2 项 + 开关 <code>featureImageOcr</code>（第 10 项，默认关闭）</li>
 <li><strong>架构</strong>：主进程 worker_threads + tesseract.js v7（直接驱动 <code>worker-script</code>，自定义 <code>getCore</code> 固定 baseline LSTM 变体，不嵌套二级线程）；串行队列 + 超时/回收；图片仅在本地 wasm 识别、不上传</li>
 <li><strong>体积治理</strong>：core 仅保留 <code>tesseract-core-lstm.js/.wasm</code>（排除 10 个变体与全部 <code>*.wasm.js</code>）、tesseract 本体仅 <code>src/</code>、依赖树裁剪（zlibjs/idb-keyval/node-fetch/wasm-feature-detect/opencollective-postinstall）+ 回收既有死重 5.36 MiB → asar <strong>39.14 MiB（−1.92）</strong>、Setup <strong>111.54 MiB（−0.23）</strong>、portable <strong>100.93 MiB（+0.04）</strong>，9 项预算全过（未放宽阈值）</li>
 <li><strong>IPC</strong>：新域 <code>ocr</code>（第 18 组，108 通道 / 白名单 send 74）：<code>OCR.PREPARE_LANG</code> / <code>OCR.RECOGNIZE_IMAGE</code>（PNG 魔数 + ≤20 MiB + lang 白名单）</li>
@@ -267,7 +267,7 @@
 </tbody>
 </table>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

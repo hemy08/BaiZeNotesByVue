@@ -593,7 +593,7 @@
 - **L2**：`.editorconfig` / Prettier / 新增 `.gitattributes` 统一 LF；修复 3 个含 U+FFFD 替换字符的文件
 - **L3**：`installer.nsh`、两个 `.bat`、`build-win.ps1` 治理（能力并入 `prepare-build-dirs.js --exec`）；`docs/架构文档.html` 归档「非当前」；`_unused-assets` 287 文件移出；根目录 ico/log/tsbuildinfo/空目录清理
 - **巨型文件**：`pinyin-data` 20,914 行迁 `src/renderer/src/data/` 并动态 import 按需加载（独立 chunk 165.8 KB）
-- **M3**：Material 15 项语法收敛 `shared/constants/material-syntax.ts` 单一 manifest（菜单由 manifest 生成 + 4 条一致性测试）
+- **M3**：Material 15 项语法收敛 `shared/constants/ui/material-syntax.ts` 单一 manifest（菜单由 manifest 生成 + 4 条一致性测试）
 - 门禁：typecheck 三工程 0 错误、ESLint 0/0、Prettier 全绿、electron-vite build 成功、vitest 171 文件 / 3,265 用例全通过
 
 </code></pre></blockcode></details>

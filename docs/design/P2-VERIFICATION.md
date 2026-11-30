@@ -18,11 +18,11 @@
 
 ### 2.1 检查方法
 
-| 层          | 手段                                                                           | 文件                                                                            |
-| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| 静态契约    | 组件必需令牌清单 + 禁止写死风格/密度分支 + 禁止硬编码色值                      | `tests/unit/visual-style-b2.test.ts`、`tests/unit/visual-p2-acceptance.test.ts` |
-| 真实渲染    | Electron 真机截图：主窗口 / 对话框 / 命令面板 / 非模态工具窗 × 4 风格 × 3 密度 | `e2e/visual-matrix.spec.ts`（`out/visual-1.5.5-p2/real/`）                      |
-| 键盘与 a11y | 菜单 roving focus / 对话框 Esc-Tab 语义 / 焦点可见                             | 既有 `dialog-a11y.test.ts`、`menu-keyboard` 相关用例（P1 已建，本批未回退）     |
+| 层          | 手段                                                                           | 文件                                                                                          |
+| ----------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| 静态契约    | 组件必需令牌清单 + 禁止写死风格/密度分支 + 禁止硬编码色值                      | `tests/unit/visual/visual-style-b2.test.ts`、`tests/unit/visual/visual-p2-acceptance.test.ts` |
+| 真实渲染    | Electron 真机截图：主窗口 / 对话框 / 命令面板 / 非模态工具窗 × 4 风格 × 3 密度 | `e2e/visual-matrix.spec.ts`（`out/visual-1.5.5-p2/real/`）                                    |
+| 键盘与 a11y | 菜单 roving focus / 对话框 Esc-Tab 语义 / 焦点可见                             | 既有 `dialog-a11y.test.ts`、`menu-keyboard` 相关用例（P1 已建，本批未回退）                   |
 
 ### 2.2 各区域结论
 
@@ -172,7 +172,7 @@
 
 ### 5.5 守护
 
-- `tests/unit/visual-p2-acceptance.test.ts` 的「T15 硬编码清理不变量」：静态真源变量的颜色兜底不得回潮；
+- `tests/unit/visual/visual-p2-acceptance.test.ts` 的「T15 硬编码清理不变量」：静态真源变量的颜色兜底不得回潮；
 - `docs:check` 保证本清单路径可点击；
 - 后续批次以 inventory JSON 为输入继续清理，每批对照「像素零变化」原则跑相关测试。
 
@@ -197,7 +197,7 @@
 
 ### 6.2 静态矩阵（jsdom 断言，覆盖全组合的**契约**而非像素）
 
-`tests/unit/visual-p2-acceptance.test.ts`：
+`tests/unit/visual/visual-p2-acceptance.test.ts`：
 
 - 组合数：4 风格 × 2 代表主题 × 6 组件 = **48**；6 组件 × 3 密度 = **18**；4 风格 × 3 主题类别 = **12**；glass 专项 = **6**；合计 78（+6 = 84，见口径说明）；
 - 4 风格 × 3 密度变量块完整（含 glass steady / reduced 两个降级块）；
@@ -227,19 +227,19 @@
 
 ## 8. 门禁与质量基线（2026-11-27 全量实测）
 
-| 门禁                                                                                       | 结果      | 实测                                                                                                                       |
-| ------------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `npm run typecheck`（node / web / test / e2e 四段）                                        | ✅        | 四段均 0 错误                                                                                                              |
-| `eslint . --max-warnings=0`                                                                | ✅        | 0 错误 / 0 警告                                                                                                            |
-| `prettier --check .`                                                                       | ✅        | 全部匹配                                                                                                                   |
-| `vitest run`（全量）                                                                       | ✅        | **364 文件 / 6,693 用例**（6,688 通过 / 5 跳过 / 0 失败），19.1s                                                           |
-| `vitest run --coverage`                                                                    | ✅        | statements **93.08%** / branches **87.53%** / functions **93.79%** / lines **93.55%**（阈值 80/75/73/80）                  |
-| `npm run docs:check`                                                                       | ✅        | 77 个 Markdown、986 链接（658 相对链接）全部有效                                                                           |
-| `npm run build:unpack`                                                                     | ✅        | 主/预加载/渲染构建 + win-unpacked 打包成功                                                                                 |
-| `node build/check-bundle-budget.js`                                                        | ✅        | 全部预算项通过：壳 654.7 KiB / 2 MiB、app.asar 39.46 / 47 MiB、NSIS 111.59 / 115 MiB、portable 100.98 / 101 MiB、locales 2 |
-| `npm run verify:fuses`                                                                     | ✅        | 8 项 fuse 位与发布矩阵一致 + 硬化启动冒烟（appReady 207.3ms / windowCreate 239.1ms / rendererReady 1899ms）                |
-| `node build/generate-quality-baseline.js --check --test-json=out/test-results/vitest.json` | ⚠️ 预期红 | 仅 3 项数字需回写（见下）；其余口径（IPC 通道/白名单/报告页数/版本）一致                                                   |
-| E2E 视觉软门禁（`E2E_VISUAL=1 npx playwright test e2e/visual-matrix.spec.ts`）             | ✅ 软门禁 | 两次运行均通过；像素差异只告警不阻塞（详见 §7）                                                                            |
+| 门禁                                                                                                | 结果      | 实测                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`（node / web / test / e2e 四段）                                                 | ✅        | 四段均 0 错误                                                                                                              |
+| `eslint . --max-warnings=0`                                                                         | ✅        | 0 错误 / 0 警告                                                                                                            |
+| `prettier --check .`                                                                                | ✅        | 全部匹配                                                                                                                   |
+| `vitest run`（全量）                                                                                | ✅        | **364 文件 / 6,693 用例**（6,688 通过 / 5 跳过 / 0 失败），19.1s                                                           |
+| `vitest run --coverage`                                                                             | ✅        | statements **93.08%** / branches **87.53%** / functions **93.79%** / lines **93.55%**（阈值 80/75/73/80）                  |
+| `npm run docs:check`                                                                                | ✅        | 77 个 Markdown、986 链接（658 相对链接）全部有效                                                                           |
+| `npm run build:unpack`                                                                              | ✅        | 主/预加载/渲染构建 + win-unpacked 打包成功                                                                                 |
+| `node build/checks/check-bundle-budget.js`                                                          | ✅        | 全部预算项通过：壳 654.7 KiB / 2 MiB、app.asar 39.46 / 47 MiB、NSIS 111.59 / 115 MiB、portable 100.98 / 101 MiB、locales 2 |
+| `npm run verify:fuses`                                                                              | ✅        | 8 项 fuse 位与发布矩阵一致 + 硬化启动冒烟（appReady 207.3ms / windowCreate 239.1ms / rendererReady 1899ms）                |
+| `node build/generate/generate-quality-baseline.js --check --test-json=out/test-results/vitest.json` | ⚠️ 预期红 | 仅 3 项数字需回写（见下）；其余口径（IPC 通道/白名单/报告页数/版本）一致                                                   |
+| E2E 视觉软门禁（`E2E_VISUAL=1 npx playwright test e2e/visual-matrix.spec.ts`）                      | ✅ 软门禁 | 两次运行均通过；像素差异只告警不阻塞（详见 §7）                                                                            |
 
 **质量基线精确变化（供维护者回写三份对外文档）**：
 
@@ -249,7 +249,7 @@
 | 测试用例数   | 6,669    | **6,693**（6,688 通过 + 5 跳过） |
 | 测试代码行数 | 119,541  | **120,079**                      |
 
-> 变化来源：新增 `tests/unit/visual-p2-acceptance.test.ts`（1 文件 / 24 用例 / 504 行）+ 既有 `visual-style-b2.test.ts` 扩展（净增 34 行），测试代码合计净增 538 行。按约束本批**不修改** README / docs/wiki/README.md / docs/reports/README.md 的基线数字，由维护者统一回写。
+> 变化来源：新增 `tests/unit/visual/visual-p2-acceptance.test.ts`（1 文件 / 24 用例 / 504 行）+ 既有 `visual-style-b2.test.ts` 扩展（净增 34 行），测试代码合计净增 538 行。按约束本批**不修改** README / docs/wiki/README.md / docs/reports/README.md 的基线数字，由维护者统一回写。
 
 ## 9. 遗留与风险
 
@@ -268,8 +268,8 @@
 
 - 规格：[DESIGN.md](./DESIGN.md) ｜ [COMPONENTS.md](./COMPONENTS.md) ｜ [MOTION.md](./MOTION.md)
 - 方案与执行状态：[视觉升级方案-1.5.5.md](../wiki/04-优化与专项报告/视觉升级方案-1.5.5.md)（§9.8）
-- 令牌真源：[`src/shared/theme-tokens.ts`](../../src/shared/theme-tokens.ts) ｜ [`src/shared/constants/ui-style.ts`](../../src/shared/constants/ui-style.ts) ｜ [`src/renderer/src/styles/ui-style.css`](../../src/renderer/src/styles/ui-style.css)
-- 静态验收：[`tests/unit/visual-p2-acceptance.test.ts`](../../tests/unit/visual-p2-acceptance.test.ts) ｜ [`tests/unit/visual-style-b2.test.ts`](../../tests/unit/visual-style-b2.test.ts)
+- 令牌真源：[`src/shared/theme-tokens.ts`](../../src/shared/theme-tokens.ts) ｜ [`src/shared/constants/ui/ui-style.ts`](../../src/shared/constants/ui/ui-style.ts) ｜ [`src/renderer/src/styles/ui-style.css`](../../src/renderer/src/styles/ui-style.css)
+- 静态验收：[`tests/unit/visual/visual-p2-acceptance.test.ts`](../../tests/unit/visual/visual-p2-acceptance.test.ts) ｜ [`tests/unit/visual/visual-style-b2.test.ts`](../../tests/unit/visual/visual-style-b2.test.ts)
 - 真实截图软门禁：[`e2e/visual-matrix.spec.ts`](../../e2e/visual-matrix.spec.ts)
 - 清理清单（产物）：`out/visual-1.5.5-p2/hardcoded-colors-inventory.json`（不入库）
 - 截图产物（不入库）：`out/visual-1.5.5-p2/real/` ｜ `out/visual-1.5.5-p2/baseline/`
@@ -310,7 +310,7 @@ P2 验收后，1.5.5 进入发布准备（版本号此前保持 1.5.3，现正�
 | 5   | 表格编辑器 E2E 截图链路      | 根因=Playwright `isVisible` 不等待 + 绕过外观链路；真实截图 40 张、`skips=[]`                                                                                                     | `E2E_VISUAL=1` 连续两次 40/40 一致；`out/tmp/e2e-visual-table-fix*.log`                       |
 | 6   | 剩余硬编码清理               | 实测 338→314（−24，12 文件）；剩余 289 分类保留 + 25 待补令牌；数量棘轮护栏                                                                                                       | `visual-t15b-cleanup.test.ts` 18 用例；`out/visual-1.5.5-p2b/hardcoded-colors-inventory.json` |
 | 7   | 帮助文档配图（并行会话合并） | 使用指导 22 张真实界面截图（1.48 MiB）+ 帮助 PDF（610KB→1.82MB）+ 生成链 `copyHelpImages`；应用内 HTML/PDF 图文并茂                                                               | `docs/help/images/`、`src/renderer/public/help-images/`、`docs/help/usage-guide.md`           |
-| 8   | 体积预算（PERF-02 流程）     | 帮助配图使 portable 100.67→**103.21 MiB**；经评估阈值 101.1→**104.0 MiB**（+2.9，余 804 KiB）；NSIS(113.84/115)/asar(41.07/47)/入口/首屏均满足，其余 8 项不变；后续可压缩截图回收 | `build/check-bundle-budget.js` 注释记录依据                                                   |
+| 8   | 体积预算（PERF-02 流程）     | 帮助配图使 portable 100.67→**103.21 MiB**；经评估阈值 101.1→**104.0 MiB**（+2.9，余 804 KiB）；NSIS(113.84/115)/asar(41.07/47)/入口/首屏均满足，其余 8 项不变；后续可压缩截图回收 | `build/checks/check-bundle-budget.js` 注释记录依据                                            |
 
 > 集成后全量门禁：**368 文件 / 6,786 用例**、coverage 93.07/87.53/93.82/93.54、typecheck 四段、ESLint 0、Prettier、docs:check 990 链接、quality 基线一致（368 / 6,786 / 122,101）；另合并并行会话的帮助文档配图（22 张 1.48 MiB + PDF 1.82MB）。
 

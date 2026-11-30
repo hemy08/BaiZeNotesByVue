@@ -310,7 +310,7 @@
 <li><strong>现状</strong>：三份手工清单（主窗口 58 send + 25 on、对话框 2 + 1、<code>window.api</code> 6），与 92 通道常量无编译期对应；已有 <code>shared/types/ipc.ts</code> 契约与 <code>ipc-payload-contract</code> 测试。</li>
 <li><strong>改动点</strong>：
 <ol>
-<li>新增 <code>build/generate-preload-whitelist.js</code>（或 electron-vite 构建钩子）：从 <code>shared/types/ipc.ts</code> 的 <code>IpcRequests/IpcResponses/IpcEvents/window.api</code> 生成 <code>preload/allowed-channels.generated.ts</code>（静态 import，保持 preload 单文件产物约束）；</li>
+<li>新增 <code>build/generate/generate-preload-whitelist.js</code>（或 electron-vite 构建钩子）：从 <code>shared/types/ipc.ts</code> 的 <code>IpcRequests/IpcResponses/IpcEvents/window.api</code> 生成 <code>preload/allowed-channels.generated.ts</code>（静态 import，保持 preload 单文件产物约束）；</li>
 <li><code>preload/index.ts</code>、<code>preload/dialog.ts</code> 改为引用生成常量；</li>
 <li>测试改为「生成文件 vs 主进程注册/渲染层调用」双向核对（扩展既有 <code>ipc-payload-contract</code>）。</li>
 </ol>
@@ -401,8 +401,8 @@
 （<code>electron.vite.config.ts</code> 三处 <code>build.outDir</code>）；electron-builder 输出 → <code>out/build/dist</code>
 （<code>electron-builder.yml</code> <code>directories.output</code>）；历史 <code>dist/</code>（旧版安装包与 win-unpacked，约 867 MB）
 归档到 <code>out/archive/dist</code>；<code>.gitignore</code> / <code>package.json main</code> / build 脚本 / E2E / CI / release workflow /
-质量基线脚本路径同步更新；<code>node build/prepare-build-dirs.js</code>、<code>node build/generate-preload-whitelist.js --check</code>、
-<code>node build/generate-quality-baseline.js --check</code> 均通过。</p>
+质量基线脚本路径同步更新；<code>node build/generate/prepare-build-dirs.js</code>、<code>node build/generate/generate-preload-whitelist.js --check</code>、
+<code>node build/generate/generate-quality-baseline.js --check</code> 均通过。</p>
 </blockquote>
 <h2 id="sec-6">5. 第 4 批：真源收敛与可维护性（P2）</h2>
 <h3 id="sub-12">5.1 单一 manifest（M3）</h3>
@@ -797,7 +797,7 @@ UI 回归风险高）本轮未执行，仅做纯函数/常量抽取子集。M7 �
 <li>2026-11-19：结构优化收尾——M7 产物治理（out/build 拆分 + dist 归档 + 配置/脚本/CI/E2E 路径同步）；5.5 剩余巨型文件拆分（directory-tree / preview-md-basic / MaterialSyntaxDialog + SystemSettingDialog 纯函数子集）；设置页按页签拆组件因风险未执行；门禁全绿，vitest 172 文件 / 3,250 用例。</li>
 </ul>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

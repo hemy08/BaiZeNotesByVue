@@ -18,7 +18,7 @@
 
 | 方向 | 现状证据 | 结论 |
 | --- | --- | --- |
-| 契约 | `src/shared/types/ipc.ts` 三表（Requests 72 / Responses 39 / Events 28 量级）+ `tests/unit/ipc-payload-contract.test.ts` 做「契约 ↔ IPC 常量 ↔ preload 白名单 ↔ 注册点」双向核对；另有 `domain-contract`、`theme-contract`、`file-tree-contract`、`viewer-layout-contract`、`dialog-contract`、`event-bus-contract` | 已有契约测试，但无**独立 schema 工件**、无消费者 fixture、无契约变更协议 |
+| 契约 | `src/shared/types/ipc.ts` 三表（Requests 72 / Responses 39 / Events 28 量级）+ `tests/unit/contract/ipc-payload-contract.test.ts` 做「契约 ↔ IPC 常量 ↔ preload 白名单 ↔ 注册点」双向核对；另有 `domain-contract`、`theme-contract`、`file-tree-contract`、`viewer-layout-contract`、`dialog-contract`、`event-bus-contract` | 已有契约测试，但无**独立 schema 工件**、无消费者 fixture、无契约变更协议 |
 | 模块治理 | `src/renderer/src/components/` 9 个目录 + `src/main` 各域；`tests/architecture/dependency-boundaries.test.ts` 固化依赖方向；`docs/wiki/03-功能说明/` 5 篇功能文档 | 有边界测试与功能文档，但**无逐模块 MODULE.md**（职责/接口/陷阱/领域链接），新模块无合规检查 |
 | 设计系统 | `useTheme.ts:87` 的 `THEME_CSS_VARIABLE_BINDINGS`（20 变量）+ `theme-config.ts` 28 套主题 + `plugin-tools-theme.css`；`theme-contract.test.ts` 守护三处一致 | 令牌散落在代码与 CSS，**无 tokens 工件/理由文档/一致性评分**；UI-01"禁硬编码"无门禁 |
 | 交互链路 | **300+ 个可触发项**（1.5.3 菜单重组后）、48 个对话框 `.vue`（含面板子组件）、命令面板 20+ 条命令、13 个 E2E spec、**50 个** UI 状态/交互测试文件；1.5.3 新增「非模态工具窗（Mermaid/表格/插入与编辑工具）」与「表格电子表格化编辑」链路 | 单点覆盖好，**缺组合态矩阵**（"单独可用、组合后终态错误"类 bug 无系统防线） |

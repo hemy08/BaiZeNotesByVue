@@ -94,7 +94,7 @@
 </tr>
 <tr>
 <td>数据脚本</td>
-<td><code>build/fetch-dependabot-alerts.mjs</code>（拉取）、<code>build/analyze-dependabot-alerts.mjs</code>（核验分类）</td>
+<td><code>build/reports/fetch-dependabot-alerts.mjs</code>（拉取）、<code>build/reports/analyze-dependabot-alerts.mjs</code>（核验分类）</td>
 </tr>
 <tr>
 <td>数据产物</td>
@@ -1421,10 +1421,10 @@
 <h2 id="sec-9">9. 复现与产物</h2>
 <h3 id="sub-24">9.1 复现命令</h3>
 <pre><code class="language-powershell"># 1) 拉取全部 open 告警（Git 凭据读取 token，游标分页）
-node build/fetch-dependabot-alerts.mjs --out out/dependabot
+node build/reports/fetch-dependabot-alerts.mjs --out out/dependabot
 
 # 2) 与当前 package.json/package-lock.json 核验分类
-node build/analyze-dependabot-alerts.mjs
+node build/reports/analyze-dependabot-alerts.mjs
 
 # 3) npm audit（官方 registry，含 dev）
 npm audit --registry=https://registry.npmjs.org --json &gt; out/dependabot/npm-audit-final.json
@@ -1463,7 +1463,7 @@ npm audit --registry=https://registry.npmjs.org --json &gt; out/dependabot/npm-a
 <td>治理前基线 npm audit（0 漏洞）</td>
 </tr>
 <tr>
-<td><code>build/fetch-dependabot-alerts.mjs</code> / <code>build/analyze-dependabot-alerts.mjs</code></td>
+<td><code>build/reports/fetch-dependabot-alerts.mjs</code> / <code>build/reports/analyze-dependabot-alerts.mjs</code></td>
 <td>可复现脚本（入库）</td>
 </tr>
 </tbody>
@@ -2061,7 +2061,7 @@ npm audit --registry=https://registry.npmjs.org --json &gt; out/dependabot/npm-a
 <li>后续：依赖图刷新后复核剩余 239 条；9 项 major（electron 45 / TS 7 / vitest 5 / eslint 10 / jsdom 31 等）按报告排期，不自动合并</li>
 </ul>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

@@ -1215,7 +1215,7 @@
 <li>欢迎页与窗口按钮都直接调用 <code>window.electron.ipcRenderer.send(...)</code> → 点击时抛错被事件系统吞掉 → 表现为&quot;全部无反应&quot;。</li>
 </ol>
 <p><strong>修复</strong>：preload 构建启用 electron-vite 的 <code>isolatedEntries: true</code>（每个入口自包含、无共享 chunk），并按框架要求同时 <code>externalizeDeps: false</code>（第三方依赖内联，Electron sandbox 硬性要求）。修复后 <code>out/preload</code> 仅 <code>index.js</code>（7.7KB）+ <code>dialog.js</code>（6.7KB），产物内只剩 <code>require(&quot;electron&quot;)</code>，<code>contextBridge</code> 暴露语句齐全。</p>
-<p><strong>回归防护</strong>：新增 <code>tests/unit/preload-build-config.test.ts</code>，对 <code>electron.vite.config.ts</code> 做静态断言（preload 必须 <code>isolatedEntries: true</code> + <code>externalizeDeps: false</code>，禁止旧白名单写法），防止未来配置回退。</p>
+<p><strong>回归防护</strong>：新增 <code>tests/unit/preload/preload-build-config.test.ts</code>，对 <code>electron.vite.config.ts</code> 做静态断言（preload 必须 <code>isolatedEntries: true</code> + <code>externalizeDeps: false</code>，禁止旧白名单写法），防止未来配置回退。</p>
 <p><strong>验证</strong>：<code>out/preload</code> 单文件 + <code>contextBridge.exposeInMainWorld</code> 存在 + 打包 asar 内 <code>out/preload</code> 无 <code>chunks</code> 目录；全量 132 文件 / 2,205 用例通过。</p>
 <p><strong>教训</strong>：jsdom/node 单元测试覆盖不到 preload 沙箱与产物级问题；E2E 骨架（Playwright）已就绪，需在有桌面环境执行（本会话无 GUI 会话，<code>ELECTRON_RUN_AS_NODE</code> 环境变量亦会干扰 Electron 启动，已在 E2E 中剔除）。</p>
 <h5>9.9 实机回归修复（19:35~19:45）：启动总是显示欢迎页（产品决策调整）</h5>
@@ -1223,7 +1223,7 @@
 <p><strong>原因</strong>：用户机器上存在上次打开记录（<code>fileState.json</code> 的 <code>lastOpenedDirectory</code> / <code>lastOpenedFile</code>）；主进程 <code>ready-to-show</code> 时会 <code>restoreLastOpenedFile()</code> 恢复该目录/文件并下发 <code>FILE_SYSTEM_DATA</code> / <code>SHOW_SELECTED_FILE_CONTEXT</code>；此前 FE-18 的实现是「欢迎页可见期间收到恢复数据事件即自动进入主界面」，因此启动被自动切换。</p>
 <p><strong>产品决策（用户确认）</strong>：启动后<strong>始终显示欢迎页</strong>，由用户主动点击「最近文件夹 / 打开文件 / 打开文件夹」进入主界面（欢迎页是应用入口与最近工作列表，自动跳转会剥夺用户选择入口的机会）。</p>
 <p><strong>修复</strong>：移除 <code>App.vue</code> 中 FE-18 的自动进入逻辑（3 个恢复数据事件监听、<code>restoreSignals</code> 状态、延迟重同步定时器与 <code>resyncRestoredState</code>），仅保留 <code>WELCOME_ENTER_MAIN</code>（用户主动打开）进入路径；<code>show-welcome === false</code> 配置仍允许直接进入主界面。主进程恢复流程保持不变（后台恢复状态仍可供用户点「最近文件夹」时复用）。</p>
-<p><strong>测试</strong>：重写 <code>tests/unit/vue2/app-welcome-restore.test.ts</code>（7 用例）——恢复数据事件不切换界面、WELCOME_ENTER_MAIN 才切换、仅注册必要监听、卸载清理。</p>
+<p><strong>测试</strong>：重写 <code>tests/unit/vue2/legacy-shell/app-welcome-restore.test.ts</code>（7 用例）——恢复数据事件不切换界面、WELCOME_ENTER_MAIN 才切换、仅注册必要监听、卸载清理。</p>
 <p><strong>顺带</strong>：<code>eslint.config.js</code> 忽略 Playwright 产物目录（<code>test-results</code> / <code>playwright-report</code>），避免 E2E 报告里的压缩 JS 被 lint。</p>
 <p><strong>门禁</strong>：2,205 用例通过、typecheck 0 错误、ESLint 0/0、Prettier 通过。</p>
 <h5>9.10 实机回归修复（20:15~20:25）：主题设置保存报「An object could not be cloned」</h5>
@@ -1317,7 +1317,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>回归测试</strong>：新增 <code>tests/unit/mermaid-render-labels.test.ts</code>（3 用例）——初始化配置断言、DOMPurify 对 foreignObject 移除 vs text 保留的行为证明、<code>MermaidRender.vue</code> 挂载初始化参数断言。</p>
+<p><strong>回归测试</strong>：新增 <code>tests/unit/markdown/mermaid-render-labels.test.ts</code>（3 用例）——初始化配置断言、DOMPurify 对 foreignObject 移除 vs text 保留的行为证明、<code>MermaidRender.vue</code> 挂载初始化参数断言。</p>
 <p><strong>门禁</strong>：Mermaid 相关定向 26 用例通过、改动文件 ESLint 0 / Prettier 通过；全量测试与 typecheck 受另一并行开发会话中间态影响（<code>calculator-lib.ts</code>、<code>main-index</code>、<code>config-manager</code>、<code>i18n-dict</code> 等，与本修复无关）。</p>
 <h5>9.13 数据安全修复（21:45~21:55）：无修改关闭后文档被清空</h5>
 <p><strong>现象（用户实机反馈）</strong>：自动保存默认关闭；打开应用 → 打开 markdown 文档 → 未做任何修改 → 关闭应用 → 再次打开后文档内容被清空。</p>
@@ -1815,7 +1815,7 @@ npm run build                          # electron-vite build（不含 electron-b
 <p>门禁状态（审查基线）：typecheck 三工程 0 错误、ESLint 0/0、vitest 150 文件 / 2737 用例全通过、依赖审计 0 漏洞——以上问题均不破坏现有门禁。</p>
 </blockquote>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>

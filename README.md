@@ -384,7 +384,7 @@ BaiZeNotesByVue/
 │   ├── plantuml/                         # PlantUML 本地 teaVM 渲染资源
 │   ├── icon/                             # 应用图标（ico/svg）
 │   └── config/                           # 配置文件（version.json 构建时生成）
-├── tests/                                # 单元测试（481 个 .test.ts / 9,175 个用例）
+├── tests/                                # 单元测试（491 个 .test.ts / 9,175 个用例）
 ├── docs/                                 # 项目文档
 │   ├── wiki/                             # 知识库文档（4 类 25 篇）
 │   │   ├── README.md                     # 文档索引
@@ -394,7 +394,7 @@ BaiZeNotesByVue/
 │   │   └── 04-优化与专项报告/             # 优化专项报告（7 篇）
 │   ├── reports/                          # 报告归档（Markdown 版 + 独立 HTML Wiki）
 │   │   ├── README.md                     # 报告总索引（含口径说明与合并记录）
-│   │   ├── md/                           # Markdown 报告（34 篇：01 检查 13 / 02 修复 10 / 03 专项 11）
+│   │   ├── md/                           # Markdown 报告（35 篇：01 检查 13 / 02 修复 11 / 03 专项 11）
 │   │   └── html/                         # HTML 报告 Wiki（首页 + 侧边栏 + 33 份带悬浮目录页面，共 35 页）
 │   ├── images/                           # 文档配图
 │   ├── 历史归档/                          # 历史文档归档（非当前实现，见「文档导航」说明）
@@ -469,7 +469,7 @@ BaiZeNotesByVue/
 | :--------------------------------: | :-----: | :------------------------------------------ | :----------------------------------------------------- |
 |           electron-vite            |  6.0.0  | Electron + Vite 集成                        | [官网](https://electron-vite.org/)                     |
 |          electron-builder          | 26.18.1 | Electron 应用打包工具                       | [官网](https://www.electron.build/)                    |
-|               Vitest               |  5.1.1  | 单元测试框架（481 个测试文件 / 9,175 用例） | [官网](https://vitest.dev/)                            |
+|               Vitest               |  5.1.1  | 单元测试框架（491 个测试文件 / 9,175 用例） | [官网](https://vitest.dev/)                            |
 |               ESLint               | 10.15.0 | JavaScript 代码检查工具                     | [官网](https://eslint.org/)                            |
 |              Prettier              | 3.10.1  | 代码格式化工具                              | [官网](https://prettier.io/)                           |
 |  @electron-toolkit/eslint-config   |  3.0.0  | Electron ESLint 配置                        | [GitHub](https://github.com/alex8088/electron-toolkit) |
@@ -499,14 +499,14 @@ BaiZeNotesByVue/
 |   编辑器主题   |                          57 种                           | Monaco 主题（内置 3 + 磁盘 54；themes 目录含 54 个主题 json + themelist 索引）                                                                                                                                                                               |
 |    IPC 通道    |                          116 个                          | `baize:<domain>:<name>`（149 个 / 23 组常量），唯一真源 `src/shared/ipc-channels.ts`                                                                                                                                                                         |
 | preload 白名单 |              send 113 / receive 30 / api 6               | `src/preload/allowed-channels.generated.ts`（send/invoke 113、on/once 30 通道；`window.api` 6 方法 / 3 组）                                                                                                                                                  |
-|    插件工具    |                          38 个                           | src/shared/constants/plugin-tools-manifest.ts（单一 manifest，异步按需加载）                                                                                                                                                                                 |
-|    单元测试    |                       9,175 个用例                       | 481 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
+|    插件工具    |                          38 个                           | src/shared/constants/app/plugin-tools-manifest.ts（单一 manifest，异步按需加载）                                                                                                                                                                             |
+|    单元测试    |                       9,175 个用例                       | 491 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
 |    声明依赖    |                          49 个                           | 生产依赖 11 + 开发依赖 38（package.json 实测）                                                                                                                                                                                                               |
 |    依赖审计    |                          0 漏洞                          | 生产与全量依赖均为 0 漏洞（2026-11-20 官方 registry 实测，`npm ls` 干净；Dependabot 254 条告警全量分类 0 条可复现）                                                                                                                                          |
 |   安装包体积   |                        ≈114.0 MiB                        | NSIS 安装包 111.13 MiB / 便携版 100.33 MiB（app.asar 39.96 MiB、locales 2；2026-11-20 当前 dist 实测，发布前需从 HEAD 重建复验）                                                                                                                             |
 |   主进程产物   |                        ≈0.62 MiB                         | `out/build/main/index.js`（655,183 B；2026-11-20 构建实测）                                                                                                                                                                                                  |
 |  主渲染 chunk  | 143.2 KiB（入口）+ 490.1 KiB（主界面壳）；首屏 329.5 KiB | 入口 `index-*.js`（约 153,088 B）；主界面壳 `BaiZeNotes-*.js`（约 501,862 B）；首屏实际 = 入口 + modulepreload 共享 chunk 329.5 KiB（2026-11-21 构建实测）；Monaco/highlight.js/KaTeX 在异步 chunk 按需加载；欢迎页窗口控制条为异步 chunk，保证入口 ≤150 KiB |
-|    文档规模    |       wiki 4 类 25 篇 / 报告 md 34 篇 / HTML 35 页       | 报告分类：01 检查与扫描 13 / 02 修复与实施 10 / 03 专项治理 11；HTML Wiki = 1 首页 + 34 份报告                                                                                                                                                               |
+|    文档规模    |       wiki 4 类 25 篇 / 报告 md 35 篇 / HTML 36 页       | 报告分类：01 检查与扫描 13 / 02 修复与实施 11 / 03 专项治理 11；HTML Wiki = 1 首页 + 35 份报告                                                                                                                                                               |
 
 ### 代码规模分布（实测）
 
@@ -516,7 +516,7 @@ BaiZeNotesByVue/
 |    Vue SFC (.vue)    |   96    |   22,777   |
 |     **源码合计**     | **357** | **97,434** |
 |         CSS          |   22    |   3,563    |
-| 单元测试（.test.ts） |   481   |  177,981   |
+| 单元测试（.test.ts） |   491   |  178,197   |
 |   静态资源（.svg）   |   60    |    447     |
 
 ### 关键源码文件行数（实测）
@@ -605,7 +605,7 @@ npm run format:check
 # 类型检查（主进程 + 渲染层 + 测试三工程）
 npm run typecheck
 
-# 运行单元测试（481 个测试文件 / 9,175 个用例）
+# 运行单元测试（491 个测试文件 / 9,175 个用例）
 npm run test
 
 # 运行单元测试并生成覆盖率报告
@@ -646,14 +646,14 @@ npm run clean
 | 项       | 说明                                                                                                                                                                                                                                                |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 测量项   | **bundle**：首屏初始 JS、渲染入口、主界面壳、预览 chunk、主进程入口、preload 入口、渲染层 assets、app.asar、win-unpacked、locales、NSIS/portable（存在时）；**冷启动**：开发构建 6 个 performance marks + 打包版 6 项 marks + 窗口可见 + 进程总耗时 |
-| 基线快照 | [build/perf-baseline.snapshot.json](./build/perf-baseline.snapshot.json)（入库；2026-11-20 本地实测：首屏 321.9 KiB、开发 preview-ready 478.7ms、打包版 preview-ready 476.8ms / 窗口可见 375.8ms）                                                  |
+| 基线快照 | [build/perf/perf-baseline.snapshot.json](./build/perf/perf-baseline.snapshot.json)（入库；2026-11-20 本地实测：首屏 321.9 KiB、开发 preview-ready 478.7ms、打包版 preview-ready 476.8ms / 窗口可见 375.8ms）                                        |
 | 阈值     | 相对基线偏离 **>20%** 输出 `::warning` annotation；下降 >20% 记为改善；不改变退出码                                                                                                                                                                 |
 | CI 接入  | `.github/workflows/ci.yml` 的 `perf-baseline` job：`build:unpack` 后运行 `npm run perf:ci:startup`，`continue-on-error: true`，报告上传 artifact（14 天）并写入 GitHub Step Summary                                                                 |
 | 产物     | `out/analysis/perf-baseline-ci.json`、`out/analysis/perf-baseline-ci.md`（另含冷启动原始报告 `perf-baseline.json` / `perf-baseline-packaged.json`）                                                                                                 |
-| 可选输入 | E2E 的 `startup-metrics` annotation（readyMs / launchAttempts / reloadRecoveries）可经 `node build/perf-ci.js --e2e-report=<playwright.json>` 纳入报告统计                                                                                          |
+| 可选输入 | E2E 的 `startup-metrics` annotation（readyMs / launchAttempts / reloadRecoveries）可经 `node build/perf/perf-ci.js --e2e-report=<playwright.json>` 纳入报告统计                                                                                     |
 | 基线维护 | 确认性能变化合理后：`npm run perf:ci:startup` → `npm run perf:snapshot`，在 PR 中说明阈值/基线变更原因                                                                                                                                              |
 
-> 实现：`build/perf-ci.js`（bundle 采集 + 快照对比 + 报告/annotation）、`build/perf-baseline.js`（冷启动 performance marks，`--packaged` 为打包版窗口可见探测）。
+> 实现：`build/perf/perf-ci.js`（bundle 采集 + 快照对比 + 报告/annotation）、`build/perf/perf-baseline.js`（冷启动 performance marks，`--packaged` 为打包版窗口可见探测）。
 
 ---
 
@@ -765,7 +765,7 @@ npm run clean
 
 ### v1.5.5 (2026-11-27 已发布)
 
-- [x] 视觉升级：4 种界面风格 × 3 档密度 × 28 套主题（18 组语义令牌驱动），6 个核心组件统一升级
+- [x] 视觉升级：4 种界面风格 × 3 档密度 × 30 套主题（18 组语义令牌驱动），6 个核心组件统一升级
 - [x] 菜单栏键盘可达；写作模式纸感版式；硬编码颜色清理 161 处；真实截图 37 张验收
 
 ### v1.5.3 (2026-11-27 已发布)
@@ -795,7 +795,7 @@ npm run clean
 - [x] 1.5.0 已发布 GitHub Release（2026-11-21，tag `release-1.5.0`；NSIS 安装包 / portable / latest.yml / blockmap）
 - [x] 1.3.9 已发布 GitHub Release（tag `release-1.3.9`；NSIS 109.98 MB / portable 99.84 MB / latest.yml），包含 tag release-1.3.8 之后全部修改
 - [x] 主题设置首次打开列表为空修复（visible watch immediate）；同步修复 Editor/新建/重命名对话框首开初始化
-- [x] 文档口径统一（2026-11-20），2026-11-22 复核刷新测试数：测试 481 文件 / 9,175 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 34 篇 / HTML Wiki 35 页
+- [x] 文档口径统一（2026-11-20），2026-11-22 复核刷新测试数：测试 491 文件 / 9,175 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
 - [ ] 长期计划：macOS 和 Linux 版本支持、协作编辑、插件系统、云同步
 
 ### v1.3.9

@@ -1,6 +1,6 @@
 /* =========================================================================
    白泽笔记报告 HTML Wiki · 导航渲染脚本（自动生成，勿手改）
-   生成来源：build/generate-report-wiki.js（与 assets/report-nav.html、report-nav-home.html
+   生成来源：build/reports/generate-report-wiki.js（与 assets/report-nav.html、report-nav-home.html
    由同一导航数据函数生成，避免漂移）
    行为：生成 <nav class="rgnav"> 插入 #report-nav 容器；当前页高亮 + 所属分类自动展开 +
         点击空白处收起下拉 + 右侧「当前：」标签
@@ -112,6 +112,10 @@
                     {
                         "title": "LLM Wiki 集成实施计划（完整版）",
                         "file": "02-修复与实施/LLM-Wiki-Implementation-Plan.html"
+                    },
+                    {
+                        "title": "代码检视与目录结构治理报告",
+                        "file": "02-修复与实施/代码检视与目录结构治理报告.html"
                     }
                 ]
             },

@@ -826,7 +826,7 @@
 <tbody>
 <tr>
 <td>菜单</td>
-<td><code>menu-config.ts</code>（数据驱动）→ <code>MenuBar.vue</code> 渲染 → <code>menu-actions.ts</code> 渲染层拦截；未命中经 <code>IPC.MENU.ACTION</code> 转主进程 handler 树；URL 类动作只存 id，经 <code>shared/constants/urls.ts</code> 真源解析</td>
+<td><code>menu-config.ts</code>（数据驱动）→ <code>MenuBar.vue</code> 渲染 → <code>menu-actions.ts</code> 渲染层拦截；未命中经 <code>IPC.MENU.ACTION</code> 转主进程 handler 树；URL 类动作只存 id，经 <code>shared/constants/app/urls.ts</code> 真源解析</td>
 <td>渲染层拦截列表与主进程 handler 树以测试/注释对齐</td>
 </tr>
 <tr>
@@ -1062,7 +1062,7 @@
 <li><strong>文件：打开 → 编辑 → 保存/自动保存 → 退出落盘</strong>
 选择文件 → IPC（sender 校验 + 路径守卫，守卫真源 <code>shared/utils/path</code>）→ <code>file-operations</code> 读取 + 编码检测（目录树 id/哈希来自 <code>shared/utils/hash</code>）→ 回填 Monaco + <code>appState</code> → 脏指纹更新 → Ctrl+S/自动保存/切换文件落盘；退出时 <code>close</code> 拦截 → <code>FLUSH_CONTENT</code>（2s 超时）→ 脏则落盘。</li>
 <li><strong>菜单动作：渲染层优先，主进程兜底</strong>
-<code>MenuBar</code> 点击 → <code>HandleMenuAction</code>（渲染层打开 Vue 对话框/插入文本）→ 未命中经 <code>IPC.MENU.ACTION</code> → 主进程 <code>menu-handle</code> 解析 → handler 树 → 业务调用/窗口操作；URL 类动作只存 id，由 <code>shared/constants/urls.ts</code> 真源解析。</li>
+<code>MenuBar</code> 点击 → <code>HandleMenuAction</code>（渲染层打开 Vue 对话框/插入文本）→ 未命中经 <code>IPC.MENU.ACTION</code> → 主进程 <code>menu-handle</code> 解析 → handler 树 → 业务调用/窗口操作；URL 类动作只存 id，由 <code>shared/constants/app/urls.ts</code> 真源解析。</li>
 <li><strong>配置变更：store → IPC → electron-store → 副作用 + 广播</strong>
 设置对话框 <code>v-model</code> → <code>useConfigStore</code>（300ms 防抖，JSON 往返剥离 Proxy）→ <code>window.api.config.write</code> → <code>config-manager</code> 路由/校验/迁移 → electron-store 落盘 → 应用副作用（主题/字体/快捷键/定时器）→ 唯一广播实现 <code>theme-broadcast.ts</code> 发送 <code>THEME.UPDATED</code> / <code>SYSTEM_SETTING_UPDATE</code> → 渲染层监听器更新 UI。</li>
 <li><strong>Markdown 预览：单跳本地管线</strong>（见 §4「编辑器与预览管线」；四层插件共享 <code>preview-block-utils</code>，LRU 来自 <code>shared/utils/lru-cache</code>，无主进程渲染 IPC）。</li>
@@ -1232,7 +1232,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>打包</strong>：<code>electron-builder.yml</code>（files 白名单、asar、extraResources config/icon/themes/plantuml、NSIS assisted + portable、publish generic 已迁移 GitHub Releases）；<code>build/prepare-build-dirs.js</code> 在 electron-builder 前校正构建目录完整性级别（修复 NSIS 临时文件失败）；当前产物 <strong>NSIS 118.41 MiB（≈124.17 MB 十进制）/ portable 107.46 MiB / app.asar 50.11 MiB</strong> / blockmap / latest.yml。</p>
+<p><strong>打包</strong>：<code>electron-builder.yml</code>（files 白名单、asar、extraResources config/icon/themes/plantuml、NSIS assisted + portable、publish generic 已迁移 GitHub Releases）；<code>build/generate/prepare-build-dirs.js</code> 在 electron-builder 前校正构建目录完整性级别（修复 NSIS 临时文件失败）；当前产物 <strong>NSIS 118.41 MiB（≈124.17 MB 十进制）/ portable 107.46 MiB / app.asar 50.11 MiB</strong> / blockmap / latest.yml。</p>
 <p><strong>构建脚本（build/，7 个）</strong>：<code>generate-version-config.js</code>、<code>prepare-build-dirs.js</code>（含 <code>--exec</code> 临时目录重定向）、<code>generate-preload-whitelist.js</code>、<code>generate-quality-baseline.js</code>、<code>build-html-report.js</code>、<code>generate-report-wiki.js</code>（含导航/侧边栏自动同步）、<code>uninstaller.nsh</code>。第 5 批删除零引用 <code>installer.nsh</code>／两个 <code>.bat</code>／<code>build-win.ps1</code>（能力并入 <code>prepare-build-dirs.js --exec</code>）。npm scripts 共 30 个（门禁/构建/打包/审计/E2E）。</p>
 <p><strong>测试体系（本轮刷新）</strong></p>
 <table>
@@ -1422,7 +1422,7 @@
 <tr>
 <td><strong>高</strong></td>
 <td>H2</td>
-<td>preload 白名单手工清单 <strong>已修复（结构优化第 1 批）</strong>：<code>build/generate-preload-whitelist.js</code> 从 <code>shared/types/ipc.ts</code> 契约生成（58/25/6/2+1），编译期穷尽性断言 + <code>--check</code> 防漂移 + 定向测试双向核对</td>
+<td>preload 白名单手工清单 <strong>已修复（结构优化第 1 批）</strong>：<code>build/generate/generate-preload-whitelist.js</code> 从 <code>shared/types/ipc.ts</code> 契约生成（58/25/6/2+1），编译期穷尽性断言 + <code>--check</code> 防漂移 + 定向测试双向核对</td>
 <td>新增 IPC 漏登记会直接导致生成/类型检查失败，不再静默丢弃</td>
 </tr>
 <tr>
@@ -1470,13 +1470,13 @@
 <tr>
 <td><strong>中</strong></td>
 <td>M3</td>
-<td>字符串协议多段同步 <strong>已修复（第 5 批 M3 <code>7c2467b</code> + 收尾 M3 <code>7099663</code>）</strong>：Material 15 项扩展语法收敛 <code>shared/constants/material-syntax.ts</code> 单一 manifest；插件工具 38 项收敛 <code>shared/constants/plugin-tools-manifest.ts</code>（菜单项 + 懒加载注册表 + 一致性测试），新增只改 1 处</td>
+<td>字符串协议多段同步 <strong>已修复（第 5 批 M3 <code>7c2467b</code> + 收尾 M3 <code>7099663</code>）</strong>：Material 15 项扩展语法收敛 <code>shared/constants/ui/material-syntax.ts</code> 单一 manifest；插件工具 38 项收敛 <code>shared/constants/app/plugin-tools-manifest.ts</code>（菜单项 + 懒加载注册表 + 一致性测试），新增只改 1 处</td>
 <td>新增 Material 语法/插件工具不再多段同步</td>
 </tr>
 <tr>
 <td><strong>中</strong></td>
 <td>M4</td>
-<td>状态/主题多真源<strong>部分修复</strong>：分类清单已收敛到 <code>shared/constants/theme.ts</code>（THEME_GROUPS/isDarkThemeType），但 <code>themeConfig/currentTheme</code> 双份与 DOM 直改样式仍在</td>
+<td>状态/主题多真源<strong>部分修复</strong>：分类清单已收敛到 <code>shared/constants/ui/theme.ts</code>（THEME_GROUPS/isDarkThemeType），但 <code>themeConfig/currentTheme</code> 双份与 DOM 直改样式仍在</td>
 <td>主题切换路径脆弱、易漂移</td>
 </tr>
 <tr>
@@ -1550,7 +1550,7 @@
 <li><strong>注册清单显式化</strong>：新增 <code>ipc/registry.ts</code> 只做 <code>registerAll(mainWindow)</code> 汇总（当前 9 文件 69 处注册），入口只调用一次。</li>
 <li><strong>状态收口</strong>：新增 <code>AppContext</code>（window/stores/listener manager/flags）统一 reset；主题收敛为 <code>useTheme()</code> 单例，消除 <code>themeConfig/currentTheme</code> 双份与 DOM 直改样式。</li>
 <li><strong>shared 边界例外收口</strong>：<code>shared/utils/backup-dir.ts</code> 的 <code>node:path</code> 依赖改为注入式路径能力（仅 main 注入 node 实现），或在 ESLint <code>no-restricted-imports</code> 中显式豁免并加注释/测试，避免渲染层误用。</li>
-<li><strong>单一注册表（Material 已完成，第 5 批 M3）</strong>：Material 15 项已由 <code>shared/constants/material-syntax.ts</code> manifest 生成菜单并有一致性测试；插件工具 38 项 manifest（菜单项 + 懒加载注册表）留待后续。</li>
+<li><strong>单一注册表（Material 已完成，第 5 批 M3）</strong>：Material 15 项已由 <code>shared/constants/ui/material-syntax.ts</code> manifest 生成菜单并有一致性测试；插件工具 38 项 manifest（菜单项 + 懒加载注册表）留待后续。</li>
 <li><strong>拆分超大文件（已完成）</strong>：<code>pinyin-data</code> 已迁 <code>data/</code> 并按需加载（独立 chunk 165.8 KB）；<code>directory-tree</code>（1,021 行 → 薄壳 + scan/watch/reload）、<code>preview-md-basic</code>（1,416 行 → 薄壳 + 5 个语法域文件）、<code>MaterialSyntaxDialog</code>（1,298 行 → 组件薄壳 + <code>material-syntax/</code> 纯函数目录）已于 2026-11-19 收尾完成；设置页仅完成 <code>system-setting/model.ts</code> 纯函数子集，按页签拆组件留待后续。</li>
 <li><strong>工程门禁补强</strong>：CI 增加 <code>vitest --coverage</code>、<code>prettier --check</code>、<code>npm audit --omit=dev</code>；shared 边界加 ESLint <code>no-restricted-imports</code>（禁止 renderer import main、禁止 shared 引 electron/vue/DOM，node 仅白名单模块）。</li>
 <li><strong>发布链路补全</strong>：新增 release workflow（tag → nsis/portable + latest.yml 上传），补签名策略与 release-1.3.8 tag / 发布自动化。</li>
@@ -1655,7 +1655,7 @@
 </li>
 </ul>
 
-  <footer>由 build/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
+  <footer>由 build/reports/build-html-report.js 从 Markdown 生成 · 报告内容以源码静态扫描为准</footer>
 </div>
 <script src="../assets/report-nav.js" defer></script>
 </body>
