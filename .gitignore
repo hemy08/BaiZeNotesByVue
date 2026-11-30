@@ -39,3 +39,8 @@
 
 # TypeScript 增量构建缓存（构建产物，不入库）
 *.tsbuildinfo
+
+# 项目使用 npm（package-lock.json 为唯一锁文件），禁止提交其他包管理器锁文件
+bun.lock
+pnpm-lock.yaml
+yarn.lock
