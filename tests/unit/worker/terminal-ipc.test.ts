@@ -1,5 +1,5 @@
 /**
- * 1.5.7 终端工具（阶段 A）：终端 IPC 单测（src/main/ipc/terminal-ipc.ts）
+ * 1.5.7 终端工具（阶段 A）：终端 IPC 单测（src/main/ipc/system/terminal-ipc.ts）
  *
  * 覆盖：
  * 1. 注册形状：4 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册

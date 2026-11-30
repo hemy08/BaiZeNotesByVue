@@ -1,5 +1,5 @@
 /**
- * 批次 B #4：src/main/utils/tray.ts 单元测试（vitest node 环境，mock electron Tray/Menu）
+ * 批次 B #4：src/main/utils/app/tray.ts 单元测试（vitest node 环境，mock electron Tray/Menu）
  * 覆盖：图标路径、托盘创建与单例防护、菜单项与 i18n 键、托盘单击恢复主窗口、
  * 「退出」置退出标志并 app.quit、disposeTray 销毁后可重建
  */

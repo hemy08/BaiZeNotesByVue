@@ -37,7 +37,10 @@ vi.mock('../../../src/main/config/menu-config-store', () => ({
     getMenuConfigStore: () => ({ getMenuBarConfig: siteMocks.getMenuBarConfig })
 }))
 
-import { isSafeExternalUrl, normalizeSafeExternalUrl } from '../../../src/main/utils/security/security'
+import {
+    isSafeExternalUrl,
+    normalizeSafeExternalUrl
+} from '../../../src/main/utils/security/security'
 import { onlineMenuHandlers, onlineSiteUrlMaps } from '../../../src/main/ipc/menu/menu-tools'
 import type { DynamicMenuHandlerNode } from '../../../src/main/ipc/menu/menu-handle'
 import { DEFAULT_MENU_CONFIGS } from '../../../src/shared/constants/ui/default-menu-configs'

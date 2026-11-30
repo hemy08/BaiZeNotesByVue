@@ -3,13 +3,13 @@
  *
  * ## 职责
  * `FILE.GET_WORKSPACE_INDEX` 通道返回的快照结构：主进程索引服务
- * （`src/main/utils/workspace-index.ts`）构建，渲染层反链/标签/链接检查面板消费。
+ * （`src/main/utils/llm-wiki/workspace-index.ts`）构建，渲染层反链/标签/链接检查面板消费。
  *
  * ## 约定
  * - 本文件只放**纯类型声明**（shared 叶子层：不依赖 Node/Electron/Vue/DOM 运行时）；
  * - `path` / `resolvedPath` / `files` / `referencedBy` 均为**绝对路径**，`relativePath` 为
  *   相对工作区根、统一 `/` 分隔符的展示路径；
- * - 行/列一律 1-based（与 `src/main/utils/workspace-search.ts` 的匹配位置口径一致）；
+ * - 行/列一律 1-based（与 `src/main/utils/llm-wiki/workspace-search.ts` 的匹配位置口径一致）；
  * - IPC 载荷引用统一从 `shared/types/ipc.ts` 的 `IpcResponses` 契约消费，不在此重复。
  *
  * ## task-12 扩展（B5 附件管理 / E10 悬浮预览）

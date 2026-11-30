@@ -131,6 +131,14 @@ jobs:
             - name: ESLint
               run: npx --no-install eslint . --max-warnings=0
 
+            # 2026-11-30（目录结构治理报告 §六-4 遗留建议）：单目录 ≤ 20 文件硬门禁。
+            # 背景：本轮治理把 tests/unit 根 273 文件、components/Markdown 76 文件等 11 个超限
+            # 目录拆分完毕（记录见 docs/reports/md/02-修复与实施/代码检视与目录结构治理报告.md），
+            # 本步骤用 build/checks/check-dir-size.js 固化「单目录直接文件数 ≤ 20」，防止目录再次膨胀；
+            # 扫描 src/ tests/ build/ e2e/，排除 node_modules/out/.git/dist，超限即失败。
+            - name: Directory size check (≤ 20 files per directory)
+              run: npm run dir:check
+
             # Q-16：测试只跑一次——覆盖率阈值 + 默认控制台报告 + JSON 报告（供用例数基线校验）
             - name: Vitest with coverage (+ JSON report)
               run: npx --no-install vitest run --coverage --reporter=default --reporter=json --outputFile.json=out/test-results/vitest.json

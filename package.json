@@ -42,6 +42,7 @@
         "perf:ci:startup": "node build/perf/perf-ci.js --startup",
         "perf:snapshot": "node build/perf/perf-ci.js --update-snapshot",
         "memory:check": "node build/checks/check-memory-lifecycle.js",
+        "dir:check": "node build/checks/check-dir-size.js",
         "arch:check": "vitest run tests/architecture",
         "dev": "npm run generate-version && npm run generate-preload-whitelist && electron-vite dev",
         "build": "npm run generate-version && npm run generate-preload-whitelist && npm run generate:default-menu-configs && electron-vite build && node build/generate/prepare-build-dirs.js && electron-builder --dir",

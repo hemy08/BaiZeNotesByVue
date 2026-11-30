@@ -1,5 +1,5 @@
 /**
- * 1.5.7 LLM Wiki L1（T1.3）：工作区写入守卫单测（`src/main/utils/security.ts` 新增段）
+ * 1.5.7 LLM Wiki L1（T1.3）：工作区写入守卫单测（`src/main/utils/security/security.ts` 新增段）
  *
  * 覆盖：
  * 1. `resolveWorkspaceMode`：provider 未注入/读取异常/非法值一律回落 traditional；

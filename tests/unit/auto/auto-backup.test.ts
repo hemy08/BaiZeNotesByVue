@@ -1,5 +1,5 @@
 /**
- * 批次 C #8/#9：src/main/utils/auto-backup.ts 单元测试（vitest node 环境）
+ * 批次 C #8/#9：src/main/utils/storage/auto-backup.ts 单元测试（vitest node 环境）
  * 覆盖：活动文件（含未保存修改，按原编码写出）+ 工作区 .md 递归备份与目录结构、
  * node_modules/.git 与大文件跳过、活动文件内容 20MB 跳过（P2-7）、
  * 工作区外活动文件 dest 冲突改放 _active/ 子目录与序号（P2-8）、

@@ -3,7 +3,7 @@
  *
  * P2 IPC 注册收口（2026-11-20）：本模块历史上同时是「IPC 注册枢纽」（29 处
  * `ipcListenerManager.register*` 调用，占全库 68 处的 43%）。这些注册已按通道域
- * 拆分到 `src/main/ipc/` 下的独立模块，由 `src/main/ipc/utils-ipc.ts` 统一编排：
+ * 拆分到 `src/main/ipc/` 下的独立模块，由 `src/main/ipc/workspace/utils-ipc.ts` 统一编排：
  * - `ipc/file-manager-ipc.ts`：文件打开 / 文件管理器右键 / 插入图片；
  * - `ipc/crypto-ipc.ts`：RSA 生成 + Hash/HMAC/加解密；
  * - `ipc/navigation-ipc.ts`：执行本地可执行文件（多重安全校验）；

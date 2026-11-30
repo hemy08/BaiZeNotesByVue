@@ -1,5 +1,5 @@
 /**
- * B5 附件管理主进程服务单测（`src/main/utils/attachment-manager.ts`，不启动 Electron）
+ * B5 附件管理主进程服务单测（`src/main/utils/storage/attachment-manager.ts`，不启动 Electron）
  *
  * 覆盖口径：
  * - 审计：根校验、全部/部分引用、缺失引用、忽略目录、非附件扩展名、文件/目录符号链接、
@@ -38,7 +38,8 @@ vi.mock('../../../src/main/utils/logger', () => ({
 }))
 // 默认委托真实索引实现；仅当用例设置 override/shouldThrow 时替换（其余常量仍取真源）
 vi.mock('../../../src/main/utils/llm-wiki/workspace-index', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/llm-wiki/workspace-index.ts')>()
+    const actual =
+        await importOriginal<typeof import('../../../src/main/utils/llm-wiki/workspace-index.ts')>()
     return {
         ...actual,
         buildWorkspaceIndex: async (indexRootPath: string) => {

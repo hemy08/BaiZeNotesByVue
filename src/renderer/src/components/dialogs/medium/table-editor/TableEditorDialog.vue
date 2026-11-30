@@ -144,7 +144,6 @@
                     - role=grid + aria-activedescendant：读屏可感知当前选区。
                 -->
                 <UiEditableTable
-                    editable
                     class="table-editor-grid"
                     role="grid"
                     tabindex="0"

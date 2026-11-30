@@ -246,7 +246,7 @@ extraResources:
     - from: 'resources/themes/monaco-themes'
       to: 'themes/monaco-themes'
       filter: ['**/*']
-    # PlantUML Web 资源（src/main/utils/app-paths.ts getPlantumlPath 仍引用，目录实测存在，保留）
+    # PlantUML Web 资源（src/main/utils/app/app-paths.ts getPlantumlPath 仍引用，目录实测存在，保留）
     - from: 'resources/plantuml'
       to: 'plantuml'
       filter: ['**/*']
@@ -319,7 +319,7 @@ appImage:
 npmRebuild: false
 # FUN-10/CMP-21：发布源配置（构建时生成 app-update.yml 供 electron-updater 使用）
 # TODO(ET-16)：example.com 为占位地址，当前"检查更新"会提示"未配置更新源"（见
-# src/main/utils/auto-updater.ts 的占位检测逻辑）。
+# src/main/utils/storage/auto-updater.ts 的占位检测逻辑）。
 # 部署真实更新服务器后，请将 url 替换为真实地址：
 #   - GitHub Releases 发布场景可直接换用 provider: github，或
 #   - 自建 generic 静态文件服务器，url 指向存放 latest.yml 的目录。

@@ -2,7 +2,7 @@
  * 跨进程共享的输入校验纯函数（第 1 批公共接口归位：src/shared/utils/validate.ts）。
  *
  * 来源（两处实现逐字同构，核对后抽取）：
- * - `src/main/utils/security.ts:185-193`（hasControlChars）；
+ * - `src/main/utils/security/security.ts:185-193`（hasControlChars）；
  * - `src/main/config/config-schema.ts:70-106`（isPlainObject / isFiniteNumber / clampNumber /
  *   hasControlChars）；
  * - `src/main/config/config-manager.ts:87-89`（isPlainObject 副本）。

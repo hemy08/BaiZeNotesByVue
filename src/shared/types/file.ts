@@ -30,7 +30,7 @@
  *   新增 encoding 可选字段、删除零读取的 children。
  * - 收敛后主进程 file-operations.ts 仍保留 `export type { FileProperties }`，既有
  *   `import { FileProperties } from './file-operations'` 形式的引用不受影响。
- * - 第 2 批：主进程 `src/main/utils/app-state.ts` 的本地 `StoreFileProperties`（type: string、
+ * - 第 2 批：主进程 `src/main/utils/app/app-state.ts` 的本地 `StoreFileProperties`（type: string、
  *   children?: [] 零读取）已删除，`currentActiveFile` 直接使用本类型。
  */
 export interface FileItem {

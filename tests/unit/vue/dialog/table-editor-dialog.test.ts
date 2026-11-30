@@ -18,7 +18,10 @@ import {
     parseMarkdownTableAtLine,
     type MarkdownTable
 } from '../../../../src/renderer/src/components/Markdown/wiki/table-markdown'
-import { resetThemeStateForTesting, useTheme } from '../../../../src/renderer/src/composables/useTheme'
+import {
+    resetThemeStateForTesting,
+    useTheme
+} from '../../../../src/renderer/src/composables/useTheme'
 import { UI_STYLE_VALUES } from '../../../../src/shared/constants/ui/ui-style'
 import type { UiStyle } from '../../../../src/shared/types/system'
 

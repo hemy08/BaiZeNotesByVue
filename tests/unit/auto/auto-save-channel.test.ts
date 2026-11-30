@@ -49,7 +49,10 @@ vi.mock('../../../src/main/ipc/ipc-listener-manager', () => ({
 }))
 
 vi.mock('../../../src/main/ipc/menu/menu-handle', () => ({ HandleBaiZeMenuAction: vi.fn() }))
-vi.mock('../../../src/main/config', () => ({ getMonacoThemeData: vi.fn(), getEditorSetting: vi.fn() }))
+vi.mock('../../../src/main/config', () => ({
+    getMonacoThemeData: vi.fn(),
+    getEditorSetting: vi.fn()
+}))
 // P1-FE-04：handlers.ts 新增快捷链接保存 handler 后直接导入 quick-link-config；
 // 本测试只覆盖自动保存通道，mock 掉该模块避免拉起 electron-store/theme-registry 依赖链
 // （与上方 '../../src/main/config' barrel mock 保持同一隔离策略）。

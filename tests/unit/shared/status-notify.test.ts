@@ -19,7 +19,11 @@ const loggerMocks = vi.hoisted(() => ({
 }))
 vi.mock('../../../src/main/utils/logger', () => loggerMocks)
 
-import { isNotifyTargetAlive, notifyStatus, toUserError } from '../../../src/main/utils/ipc/status-notify'
+import {
+    isNotifyTargetAlive,
+    notifyStatus,
+    toUserError
+} from '../../../src/main/utils/ipc/status-notify'
 import { notifyIpcAsyncError } from '../../../src/main/utils/error-report'
 import { setSystemSettingProvider } from '../../../src/main/utils/providers'
 import type { StatusBarUpdatePayload } from '../../../src/shared/types'

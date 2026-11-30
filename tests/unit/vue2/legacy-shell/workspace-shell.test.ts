@@ -615,7 +615,10 @@ describe('WorkSpace 资源管理器宽度拖拽', () => {
 
 describe('REQ-12 插件面板最小化联动工作区（收起空白 / 编辑器让位）', () => {
     const WORKSPACE_SOURCE = fs.readFileSync(
-        path.resolve(__dirname, '../../../../src/renderer/src/components/WorkSpaceArea/WorkSpace.vue'),
+        path.resolve(
+            __dirname,
+            '../../../../src/renderer/src/components/WorkSpaceArea/WorkSpace.vue'
+        ),
         'utf8'
     )
 

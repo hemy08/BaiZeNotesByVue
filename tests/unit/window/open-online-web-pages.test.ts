@@ -116,7 +116,10 @@ const loggerMocks = vi.hoisted(() => ({
 
 vi.mock('../../../src/main/utils/logger', () => ({ logger: loggerMocks }))
 
-import { ONLINE_WEB_PARTITION, OpenOnlineWebPage } from '../../../src/main/dialogs/OpenOnlineWebPages'
+import {
+    ONLINE_WEB_PARTITION,
+    OpenOnlineWebPage
+} from '../../../src/main/dialogs/OpenOnlineWebPages'
 import { windowManager } from '../../../src/main/window/window-manager'
 
 // 取出 webContents.on 注册的处理器

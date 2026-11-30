@@ -76,7 +76,8 @@ const broadcastMocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../src/main/utils/ipc/theme-broadcast', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/ipc/theme-broadcast.ts')>()
+    const actual =
+        await importOriginal<typeof import('../../../src/main/utils/ipc/theme-broadcast.ts')>()
     return { ...actual, broadcastThemeToAllWindows: broadcastMocks.broadcast }
 })
 
@@ -102,7 +103,10 @@ import { broadcastThemeToAllWindows } from '../../../src/main/utils/ipc/theme-br
 // 使 registerConfigIpcHandlers 仍真实注册到 ipcMain（electron mock 捕获），行为不变。
 import { setIpcHandleRegistrar } from '../../../src/main/utils/ipc/ipc-registration'
 import { ipcListenerManager } from '../../../src/main/ipc/ipc-listener-manager'
-import { setTrustedMainWindow, resetTrustedSenderRegistry } from '../../../src/main/utils/ipc/ipc-security'
+import {
+    setTrustedMainWindow,
+    resetTrustedSenderRegistry
+} from '../../../src/main/utils/ipc/ipc-security'
 import { appState } from '../../../src/main/utils/app/app-state'
 import { IPC } from '../../../src/shared/ipc-channels'
 import { FakeStore } from '../helpers/fake-store'

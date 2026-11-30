@@ -1,5 +1,5 @@
 /**
- * 1.5.2 E3 图片 OCR —— 主进程 IPC 层单测（`src/main/ipc/ocr-ipc.ts`，不启动 Electron）
+ * 1.5.2 E3 图片 OCR —— 主进程 IPC 层单测（`src/main/ipc/file/ocr-ipc.ts`，不启动 Electron）
  *
  * 覆盖口径：
  * 1. `validateOcrRecognizePayload` 校验矩阵：载荷类型 / 语言白名单 / PNG 魔数 / 20 MiB 上限；

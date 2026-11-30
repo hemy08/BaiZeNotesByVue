@@ -1,5 +1,5 @@
 /**
- * utils 侧 IPC 注册收口（src/main/ipc/utils-ipc.ts + 各域模块）与 utils.ts 纯工具函数单元测试
+ * utils 侧 IPC 注册收口（src/main/ipc/workspace/utils-ipc.ts + 各域模块）与 utils.ts 纯工具函数单元测试
  *
  * P2 IPC 注册收口（2026-11-20）：原 `utils/utils.ts` 的 29 处注册已按域拆到
  * `src/main/ipc/`（file-manager / crypto / navigation / theme / file-editor / system），

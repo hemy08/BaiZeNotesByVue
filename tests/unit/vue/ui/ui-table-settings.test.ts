@@ -38,6 +38,20 @@ describe('UiTable', () => {
         await w.findAll('tbody tr')[1].trigger('click')
         expect(w.emitted('row-click')?.[0]?.[1]).toBe(1)
     })
+
+    it('始终渲染只读表格（无 editable 可编辑分支，可编辑变体是 UiEditableTable）', () => {
+        const w = mount(UiTable, {
+            props: { columns, rows },
+            slots: { default: '<div class="editable-slot">自定义可编辑表格</div>' }
+        })
+        // 只读外壳与表格结构存在，默认插槽不再作为「可编辑模式」整体直出
+        expect(w.element.tagName).toBe('DIV')
+        expect(w.find('.ui-table-wrap').exists()).toBe(true)
+        expect(w.find('table.ui-table').exists()).toBe(true)
+        expect(w.find('.editable-slot').exists()).toBe(false)
+        // 已删除的 editable prop 不再降级为透传属性
+        expect(w.attributes('editable')).toBeUndefined()
+    })
 })
 
 describe('UiStepper', () => {

@@ -1,5 +1,5 @@
 /**
- * P1-AS-1：文件 IPC 路径守卫（src/main/utils/security.ts Path Guard 段）单元测试
+ * P1-AS-1：文件 IPC 路径守卫（src/main/utils/security/security.ts Path Guard 段）单元测试
  *
  * 覆盖：
  * 1. normalizeLocalPath / isSafeWorkspaceRoot：拒绝非字符串、空串、相对路径、盘符根、

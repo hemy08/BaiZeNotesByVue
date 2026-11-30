@@ -146,7 +146,10 @@ import { appState } from '../../../src/main/utils/app/app-state'
 import { notifyIpcAsyncError } from '../../../src/main/utils/error-report'
 import { notifyStatus } from '../../../src/main/utils/ipc/status-notify'
 import { logger } from '../../../src/main/utils/logger'
-import { isAllowedReadHtmlExtension, isPathAllowed } from '../../../src/main/utils/security/security'
+import {
+    isAllowedReadHtmlExtension,
+    isPathAllowed
+} from '../../../src/main/utils/security/security'
 import {
     CreateHash,
     CreateHmac,

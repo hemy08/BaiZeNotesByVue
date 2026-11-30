@@ -19,7 +19,8 @@
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
 
-type HighlightModule = typeof import('../../../src/renderer/src/components/Markdown/preview/preview-highlight.ts')
+type HighlightModule =
+    typeof import('../../../src/renderer/src/components/Markdown/preview/preview-highlight.ts')
 type MarkdownItModule =
     typeof import('../../../src/renderer/src/components/Markdown/preview/preview-markdown-it.ts')
 
@@ -32,7 +33,8 @@ async function importFreshPipeline(): Promise<{
     md: ReturnType<MarkdownItModule['createPreviewMarkdownIt']>
 }> {
     vi.resetModules()
-    const highlight = await import('../../../src/renderer/src/components/Markdown/preview/preview-highlight')
+    const highlight =
+        await import('../../../src/renderer/src/components/Markdown/preview/preview-highlight')
     const { createPreviewMarkdownIt } =
         await import('../../../src/renderer/src/components/Markdown/preview/preview-markdown-it')
     // highlight.js 位于 node_modules（vitest 外部化）→ core 单例跨用例共享：fresh import 只重置

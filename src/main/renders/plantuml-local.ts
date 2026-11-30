@@ -29,7 +29,7 @@
  *   窗口，避免隐藏窗口阻止 `window-all-closed` 触发导致应用无法退出。
  *
  * 打包/开发资源定位：
- * 统一复用 `src/main/utils/app-paths.ts` 的 `getPlantumlPath()`：
+ * 统一复用 `src/main/utils/app/app-paths.ts` 的 `getPlantumlPath()`：
  * 开发环境 = `<项目根>/resources/plantuml`，打包后 = `<process.resourcesPath>/plantuml`
  * （electron-builder.yml 的 extraResources 已把 resources/plantuml 复制到该目录）。
  *

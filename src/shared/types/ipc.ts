@@ -314,7 +314,7 @@ export type AutoSaveChangedResult =
  *   3. 主进程 handler 对 save 分支执行真实保存并回传 ok/失败（失败保留对话框供重试），
  *      随后关闭协议据此放行或中止。
  * 主进程侧有 30s 超时 / 窗口销毁 / 渲染进程退出兜底（统一按 cancel 安全侧处理），
- * 渲染层不可用时回退原生确认框并记录原因（见 src/main/utils/close-confirm.ts）。
+ * 渲染层不可用时回退原生确认框并记录原因（见 src/main/utils/app/close-confirm.ts）。
  * -------------------------------------------------------------------------- */
 
 /** 用户在「未保存修改」确认框中的选择（主进程与渲染层共用唯一真源） */
@@ -355,7 +355,7 @@ export interface HashResult {
  * 通用应用内消息/确认对话框服务（2026-11-21：替换主进程全部用户可见原生
  * dialog.showMessageBox，关闭确认的原生兜底除外）
  *
- * 通信链路（显式双通道协议，复用关闭确认已建立模式；见 src/main/utils/app-message-box.ts）：
+ * 通信链路（显式双通道协议，复用关闭确认已建立模式；见 src/main/utils/app/app-message-box.ts）：
  *   1. 主进程 `showAppMessageBox()` 经 `webContents.send(IPC.DIALOG.APP_MESSAGE_REQUEST, payload)`
  *      请求渲染层展示 BaseDialog 风格消息框（requestId 关联本次请求）；
  *   2. 渲染层 `AppMessageBoxHost` 驱动 `AppMessageDialog.vue`，用户选择后

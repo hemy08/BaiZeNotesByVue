@@ -6,11 +6,11 @@
  * 各持一份模块级可变量：
  * - `src/main/index.ts`：mainWindow、flushedForClose/flushedForQuit、rendererReadyReceived、
  *   startupRestorePendingWindow/startupRestoreFallbackTimer、disposeWindowBoundsPersistence；
- * - `src/main/utils/app-state.ts`：AppState._mainWindow、_isQuitting；
- * - `src/main/utils/ipc-security.ts`：trustedMainWindow；
- * - `src/main/utils/welcome-state.ts`（原 ipc/welcome-state.ts）：mainViewEntered；
+ * - `src/main/utils/app/app-state.ts`：AppState._mainWindow、_isQuitting；
+ * - `src/main/utils/ipc/ipc-security.ts`：trustedMainWindow；
+ * - `src/main/utils/app/welcome-state.ts`（原 ipc/welcome-state.ts）：mainViewEntered；
  * - `src/main/config/short-key-register.ts`：shortcutsRegistered/targetWindow；
- * - `src/main/utils/tray.ts`：trayHideNotified。
+ * - `src/main/utils/app/tray.ts`：trayHideNotified。
  *
  * 这些状态没有统一的读写入口，窗口重建（macOS activate）与单测复用都需要逐个模块
  * 手工复位，容易漏项。本模块把它们收敛到「唯一上下文单例」：

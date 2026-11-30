@@ -37,9 +37,9 @@
  * 排队期间不启动超时计时（超时从真正展示开始计），避免长队列把后续请求提前判超时。
  *
  * ## 消费方
- * - `src/main/ipc/navigation-ipc.ts`：OPEN_EXE 安全确认；
+ * - `src/main/ipc/system/navigation-ipc.ts`：OPEN_EXE 安全确认；
  * - `src/main/utils/file-utils/file-operations.ts`：大文件打开确认；
- * - `src/main/utils/auto-updater.ts`：安装重启询问 / 保存失败 / 未配置 / 已是最新 / 检查
+ * - `src/main/utils/storage/auto-updater.ts`：安装重启询问 / 保存失败 / 未配置 / 已是最新 / 检查
  *   或更新失败共 6 类提示；
  * - 关闭确认的原生兜底（`close-confirm.ts`）**保持独立不动**（其交互语义与保存动作绑定）。
  */

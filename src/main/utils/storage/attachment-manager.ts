@@ -61,7 +61,11 @@ import {
 import { decodeFileContent, encodeFileContent } from '../file-utils/file-encoding'
 import { logger } from '../logger'
 // 1.5.7 LLM Wiki L1（T1.3）：llm-wiki 模式下 raw/ 只读——附件移入回收站/重命名不得变更 raw/ 内容
-import { assertWorkspaceWritable, isSafeFileName, PathAccessDeniedError } from '../security/security'
+import {
+    assertWorkspaceWritable,
+    isSafeFileName,
+    PathAccessDeniedError
+} from '../security/security'
 import {
     MAX_WORKSPACE_INDEX_FILES,
     MAX_WORKSPACE_INDEX_SCAN_DEPTH,

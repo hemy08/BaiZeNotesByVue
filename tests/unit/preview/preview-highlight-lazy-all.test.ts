@@ -15,7 +15,8 @@
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 
-type HighlightModule = typeof import('../../../src/renderer/src/components/Markdown/preview/preview-highlight.ts')
+type HighlightModule =
+    typeof import('../../../src/renderer/src/components/Markdown/preview/preview-highlight.ts')
 
 /** preview-highlight.ts 中 LAZY_HIGHLIGHT_LANGUAGES 的 52 个规范语言名（顺序与源码一致） */
 const LAZY_LANGUAGES = [
@@ -83,7 +84,8 @@ let highlight: HighlightModule
 
 beforeAll(async () => {
     vi.resetModules()
-    highlight = await import('../../../src/renderer/src/components/Markdown/preview/preview-highlight')
+    highlight =
+        await import('../../../src/renderer/src/components/Markdown/preview/preview-highlight')
 })
 
 describe('preview-highlight 冷门语言按需预取：52 个语言包全覆盖', () => {

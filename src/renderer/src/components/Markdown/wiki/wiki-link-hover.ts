@@ -17,7 +17,7 @@
  *   不弹错、不抛异常、不刷控制台；
  * - 本模块不依赖 monaco 运行时与 Vue/DOM：Monaco 只以最小结构接口注入，
  *   纯函数可单测；组件侧在 Monaco 就绪后动态 import 本模块，不进入首屏静态闭包；
- * - 解析口径与主进程 `src/main/utils/workspace-index.ts` 的链接解析阶段（① 工作区根相对、
+ * - 解析口径与主进程 `src/main/utils/llm-wiki/workspace-index.ts` 的链接解析阶段（① 工作区根相对、
  *   ② 相对源文件目录、③ 全库 basename/title 唯一匹配）保持一致；快照里已有同位置
  *   链接记录时直接复用其解析结果，避免编辑器内容与快照短暂不一致时误判。
  *

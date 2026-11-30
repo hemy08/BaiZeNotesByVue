@@ -1,5 +1,5 @@
 /**
- * 1.5.8 Wave 4b：LLM Wiki 收尾公共文件系统工具单测（`src/main/utils/llm-wiki-fs.ts`）
+ * 1.5.8 Wave 4b：LLM Wiki 收尾公共文件系统工具单测（`src/main/utils/llm-wiki/llm-wiki-fs.ts`）
  *
  * 覆盖：
  * 1. 工作区根解析（无工作区/非法路径/不存在/不是目录/正常）；

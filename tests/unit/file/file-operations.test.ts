@@ -62,7 +62,10 @@ vi.mock('../../../src/main/utils/storage/file-state-store', () => ({
 }))
 
 import { appState } from '../../../src/main/utils/app/app-state'
-import { saveLastOpenedFile, saveLastOpenedDirectory } from '../../../src/main/utils/storage/file-state-store'
+import {
+    saveLastOpenedFile,
+    saveLastOpenedDirectory
+} from '../../../src/main/utils/storage/file-state-store'
 import { logger } from '../../../src/main/utils/logger'
 // P1-1（工作区受信根来源收敛）：recent-folders 主进程写入实现经 providers 注入
 import { setRecentFolderRecorderProvider } from '../../../src/main/utils/providers'

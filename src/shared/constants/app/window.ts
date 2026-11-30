@@ -7,7 +7,7 @@
  *   `WINDOW_MIN_SIZE` / `WINDOW_MAX_SIZE`；
  * - `src/main/config/config-schema.ts:205-210`：`WINDOW_BOUNDS_COORDINATE_LIMIT = 100000`、
  *   `WINDOW_BOUNDS_SIZE_LIMIT = 32768`（尺寸下限 1 在 :316 内联）；
- * - `src/main/utils/window-bounds.ts:31-35`：`WINDOW_COORDINATE_LIMIT = 100000`、
+ * - `src/main/utils/app/window-bounds.ts:31-35`：`WINDOW_COORDINATE_LIMIT = 100000`、
  *   `WINDOW_MAX_SIZE = 32768`（尺寸下限 1 在 :59-60 内联）。
  *
  * 三处数值经逐行比对完全一致（100000 / 1 / 32768），本文件为后续统一引用的目标真源。

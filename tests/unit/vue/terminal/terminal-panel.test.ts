@@ -18,7 +18,10 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { IPC } from '../../../../src/shared/ipc-channels'
 import type { ThemeStyles } from '../../../../src/shared/types'
 import { t } from '../../../../src/renderer/src/common/i18n'
-import { resetThemeStateForTesting, useTheme } from '../../../../src/renderer/src/composables/useTheme'
+import {
+    resetThemeStateForTesting,
+    useTheme
+} from '../../../../src/renderer/src/composables/useTheme'
 
 /** xterm mock 共享状态（vi.mock 工厂只能引用 hoisted 变量） */
 const xtermMockState = vi.hoisted(() => ({

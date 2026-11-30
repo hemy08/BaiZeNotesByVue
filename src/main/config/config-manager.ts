@@ -33,7 +33,10 @@ import { registerIpcHandleOnce } from '../utils/ipc/ipc-registration'
 // 不再在本文件自行遍历 BrowserWindow 发送 THEME_UPDATED。
 // 2026-11-20（P1-1）：广播实现从 ipc/theme-broadcast 迁到中性层 utils/theme-broadcast，
 // config 不再静态 import ipc/**。
-import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/ipc/theme-broadcast'
+import {
+    broadcastThemeToAllWindows,
+    buildThemeBroadcastPayload
+} from '../utils/ipc/theme-broadcast'
 // P1/N-05：配置读写为高风险通道（可改写自动保存/主题/编辑器/快速链接等主进程配置），
 // 仅接受主窗口发送方；拒绝时 handle 返回统一错误对象（不执行读写）。
 import { withSenderCheck } from '../utils/ipc/ipc-security'

@@ -2,7 +2,7 @@
  * 文件编码清单与编码名归一化别名表共享常量（公共接口归位第 1 批 1.14）。
  *
  * 现状（4 处口径需对齐）：
- * - 主进程菜单路由 `src/main/ipc/menu-file.ts:80-120`：9 个编码 id（`codingMenuHandlers`
+ * - 主进程菜单路由 `src/main/ipc/menu/menu-file.ts:80-120`：9 个编码 id（`codingMenuHandlers`
  *   的 `encoding` / `switch` 两组，值经 `OPEN_WITH_ENCODING` / `CONVERT_TO_ENCODING` 发往渲染层）；
  * - 渲染层菜单 `src/renderer/src/components/MenuBar/menu-config.ts:214-250`：9 个编码的
  *   labelKey 与菜单 action；
@@ -36,7 +36,7 @@ export interface FileEncodingOption {
  * 9 项文件编码（顺序即菜单展示顺序：UTF-8 / UTF-16LE / UTF-16BE 一组，GBK 系与 Big5 系一组，
  * 十六进制单列；与 `menu-config.ts` 的 `opeFileEncoding` / `switchEncodingMenu` 分组一致）。
  * 进程 / 用途：主进程「重新用…编码打开 / 转为…编码」菜单路由；渲染层菜单展示；状态栏编码展示。
- * 来源：`src/main/ipc/menu-file.ts:80-120`（编码 id）与
+ * 来源：`src/main/ipc/menu/menu-file.ts:80-120`（编码 id）与
  * `src/renderer/src/components/MenuBar/menu-config.ts:217-250`（labelKey）。
  */
 export const FILE_ENCODINGS: readonly FileEncodingOption[] = [

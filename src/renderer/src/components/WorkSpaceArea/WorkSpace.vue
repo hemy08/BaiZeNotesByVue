@@ -302,7 +302,10 @@ import { t } from '../../common/i18n'
 import NaviTab from '@renderer/components/WorkSpaceArea/NaviTab.vue'
 import ResManager from '@renderer/components/ResourceManager/ResourceManager.vue'
 import MdContainer from '@renderer/components/Markdown/MarkdownContainer.vue'
-import { updateWritingMode, writingModeState } from '@renderer/components/Markdown/writing/useWritingMode'
+import {
+    updateWritingMode,
+    writingModeState
+} from '@renderer/components/Markdown/writing/useWritingMode'
 import PluginTools from '@renderer/components/PluginTools/PluginTools.vue'
 import HemyTools from '@renderer/components/HemyTools/HemyTools.vue'
 import LlmAiPanel from '@renderer/components/llm-wiki/ai/LlmAiPanel.vue'

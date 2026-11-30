@@ -37,8 +37,10 @@ async function importFreshSession(): Promise<{
     preview: PreviewModule
 }> {
     vi.resetModules()
-    const assets = await import('../../../src/renderer/src/components/Markdown/preview/preview-katex-assets')
-    const preview = await import('../../../src/renderer/src/components/Markdown/preview/preview-local-render')
+    const assets =
+        await import('../../../src/renderer/src/components/Markdown/preview/preview-katex-assets')
+    const preview =
+        await import('../../../src/renderer/src/components/Markdown/preview/preview-local-render')
     return { assets, preview }
 }
 

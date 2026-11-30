@@ -94,9 +94,9 @@ export type VueDialogName = VueDialogStateName | MessageDialogPseudoName
  * - `src/main/dialogs/dialogs.ts`：createFileFolder / renameFileFolder / confirmDelete
  *   （文件管理器右键通道转 Vue 请求）与 shortcutKeys / updateLog / releaseNotes
  *   （帮助菜单 request* 函数）；
- * - `src/main/ipc/menu-file.ts`：createFileFolder ×2（新建文件/新建文件夹）；
- * - `src/main/ipc/menu-view.ts`：admonition / mathText / mdSheet / insertLink；
- * - `src/main/ipc/menu-tools.ts`：mermaidEdit / mathText / mdSheet / insertImage；
+ * - `src/main/ipc/menu/menu-file.ts`：createFileFolder ×2（新建文件/新建文件夹）；
+ * - `src/main/ipc/menu/menu-view.ts`：admonition / mathText / mdSheet / insertLink；
+ * - `src/main/ipc/menu/menu-tools.ts`：mermaidEdit / mathText / mdSheet / insertImage；
  * - `src/main/config/short-key-register.ts`（Ctrl+N）：createFileFolder；
  * - `src/main/utils/file-utils/dialog-helpers.ts`：message ×3（错误/信息/警告）；
  * - `src/main/utils/file-utils/import.ts`：importOption；

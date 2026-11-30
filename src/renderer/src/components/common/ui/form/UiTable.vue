@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 只读数据表格：表头 / 行渲染 + 可选行选中 + `cell` 插槽。
+ * 可编辑网格请使用同目录 `UiEditableTable.vue`，本组件不再提供 editable 分支。
+ */
 interface TableColumn {
     key: string
     label: string
@@ -15,10 +19,8 @@ withDefaults(
         rowKey?: string
         selectable?: boolean
         selectedKey?: string
-        /** 可编辑模式：渲染默认插槽（由调用方提供完整表格结构，如表格编辑器网格） */
-        editable?: boolean
     }>(),
-    { selectable: false, editable: false }
+    { selectable: false }
 )
 const emit = defineEmits<{ (e: 'row-click', row: TableRow, index: number): void }>()
 function valueOf(row: TableRow, key: string): string {
@@ -28,10 +30,7 @@ function valueOf(row: TableRow, key: string): string {
 </script>
 
 <template>
-    <table v-if="editable" class="ui-table ui-table--editable">
-        <slot />
-    </table>
-    <div v-else class="ui-table-wrap">
+    <div class="ui-table-wrap">
         <table class="ui-table">
             <thead>
                 <tr>

@@ -44,7 +44,11 @@ import { withSenderCheck } from '../../utils/ipc/ipc-security'
 import { appState } from '../../utils/app/app-state'
 import { logger } from '../../utils/logger'
 // 1.5.7 LLM Wiki L1（T1.3）：llm-wiki 模式下 raw/ 只读——禁止在 raw/ 内写标注侧车文件
-import { assertWorkspaceWritable, isPathAllowed, PathAccessDeniedError } from '../../utils/security/security'
+import {
+    assertWorkspaceWritable,
+    isPathAllowed,
+    PathAccessDeniedError
+} from '../../utils/security/security'
 import { ipcListenerManager } from '../ipc-listener-manager'
 
 /** 侧车临时文件后缀（写入后 rename 覆盖目标；失败时清理） */

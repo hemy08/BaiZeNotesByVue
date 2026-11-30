@@ -1,5 +1,5 @@
 /**
- * 1.5.2 E6/E1 日常记录 + 剪藏 IPC 层单测（`src/main/ipc/capture-ipc.ts`，不启动 Electron）
+ * 1.5.2 E6/E1 日常记录 + 剪藏 IPC 层单测（`src/main/ipc/system/capture-ipc.ts`，不启动 Electron）
  *
  * 覆盖口径：
  * 1. 载荷校验：非法 kind / 非对象载荷返回 invalid-kind，不触碰磁盘；

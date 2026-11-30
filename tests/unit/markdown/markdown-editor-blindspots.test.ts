@@ -223,7 +223,8 @@ describe('hemy-editor-actions：EnterAction 分支', () => {
 
 describe('hemy-editor：编辑器聚合入口 re-export 契约', () => {
     it('对外导出底层能力且 updateEditorOptions 可调用', async () => {
-        const aggregate = await import('../../../src/renderer/src/components/Markdown/hemy/hemy-editor')
+        const aggregate =
+            await import('../../../src/renderer/src/components/Markdown/hemy/hemy-editor')
 
         expect(aggregate.Options).toBeDefined()
         expect(aggregate.Override).toBeDefined()

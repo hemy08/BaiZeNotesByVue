@@ -81,7 +81,8 @@ const securityMocks = vi.hoisted(() => ({
     })
 }))
 vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
+    const actual =
+        await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, ...securityMocks }
 })
 

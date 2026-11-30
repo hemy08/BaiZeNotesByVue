@@ -1,7 +1,7 @@
 /**
  * 启动/渲染性能标记共享常量（P1 性能基线化）。
  *
- * 定位：主进程（`src/main/utils/perf.ts`）与渲染层（`src/renderer/src/common/perf.ts`）
+ * 定位：主进程（`src/main/utils/app/perf.ts`）与渲染层（`src/renderer/src/common/perf.ts`）
  * 各自实现轻量 `performance.mark/measure` 采集，但**标记名、控制台哨兵前缀、诊断开关
  * 环境变量名**必须是同一份真源，否则基线脚本无法把两个进程的指标拼起来。
  *

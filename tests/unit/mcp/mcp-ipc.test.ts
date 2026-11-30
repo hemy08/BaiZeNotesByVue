@@ -1,5 +1,5 @@
 /**
- * 1.5.7 LLM Wiki L2 / 体验升级批次 C：MCP IPC 单测（`src/main/ipc/mcp-ipc.ts`）
+ * 1.5.7 LLM Wiki L2 / 体验升级批次 C：MCP IPC 单测（`src/main/ipc/llm/mcp-ipc.ts`）
  *
  * 覆盖：
  * 1. 注册：两个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册

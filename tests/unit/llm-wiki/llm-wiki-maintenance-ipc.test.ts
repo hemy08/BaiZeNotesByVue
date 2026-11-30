@@ -1,6 +1,6 @@
 /**
  * 1.5.8 Wave 4b：LLM Wiki 收尾 IPC handler 单测
- * （`src/main/ipc/llm-wiki-maintenance-ipc.ts`）
+ * （`src/main/ipc/llm/llm-wiki-maintenance-ipc.ts`）
  *
  * 覆盖：
  * 1. 注册形状：5 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册

@@ -1,5 +1,5 @@
 /**
- * src/main/utils/workspace-approval.ts 单元测试
+ * src/main/utils/security/workspace-approval.ts 单元测试
  *
  * P1-1 剩余（工作区受信根来源收敛）：
  * - 受信根只由主进程登记（approveWorkspaceRoot / seedApprovedWorkspaceRoots），

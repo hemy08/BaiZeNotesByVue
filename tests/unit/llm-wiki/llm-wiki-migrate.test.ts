@@ -1,5 +1,5 @@
 /**
- * 1.5.7 迁移批次：主进程文件迁移服务单测（`src/main/utils/llm-wiki-migrate.ts`）
+ * 1.5.7 迁移批次：主进程文件迁移服务单测（`src/main/utils/llm-wiki/llm-wiki-migrate.ts`）
  *
  * 覆盖：
  * 1. 格式归类 / 忽略目录 / 忽略文件 / 格式统计汇总；

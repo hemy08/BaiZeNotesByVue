@@ -1,6 +1,6 @@
 /**
  * 1.5.8 Wave 4b：LLM Wiki 孤儿页面清理 + raw 受控管理服务单测
- * （`src/main/utils/llm-wiki-maintenance.ts`）
+ * （`src/main/utils/llm-wiki/llm-wiki-maintenance.ts`）
  *
  * 覆盖：
  * 1. 孤儿扫描：front matter source 解析、raw 来源存在/缺失、隐藏目录/非 raw 来源/超大页面跳过；

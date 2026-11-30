@@ -20,7 +20,10 @@ import {
     buildOcrTessdataFileName,
     buildOcrTessdataUrl
 } from '../../../src/shared/constants/ai/ocr'
-import type { OcrFetchBodyLike, OcrFetchResponseLike } from '../../../src/main/utils/ocr/ocr-tessdata'
+import type {
+    OcrFetchBodyLike,
+    OcrFetchResponseLike
+} from '../../../src/main/utils/ocr/ocr-tessdata'
 
 const mocks = vi.hoisted(() => ({
     userDataPath: '',

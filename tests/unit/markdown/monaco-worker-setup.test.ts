@@ -262,7 +262,10 @@ vi.mock('monaco-editor/esm/vs/languages/definitions/restructuredtext/register.js
 // ==================== 被测模块加载与 self 环境模拟 ====================
 
 const ROOT = path.resolve(__dirname, '../../..')
-const SETUP_FILE = path.join(ROOT, 'src/renderer/src/components/Markdown/editor/monaco-worker-setup.ts')
+const SETUP_FILE = path.join(
+    ROOT,
+    'src/renderer/src/components/Markdown/editor/monaco-worker-setup.ts'
+)
 const TEST_FILE = path.resolve(__dirname, 'monaco-worker-setup.test.ts')
 
 /** 只关心 getWorker 的行为，返回实例的构造器类名用于断言分支选择 */

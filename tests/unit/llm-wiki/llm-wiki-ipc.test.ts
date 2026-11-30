@@ -1,5 +1,5 @@
 /**
- * 1.5.7 LLM Wiki L1：工作区初始化 IPC handler 单测（`src/main/ipc/llm-wiki-ipc.ts`）
+ * 1.5.7 LLM Wiki L1：工作区初始化 IPC handler 单测（`src/main/ipc/llm/llm-wiki-ipc.ts`）
  *
  * 覆盖：
  * 1. 注册：`IPC.FILE.INITIALIZE_LLM_WIKI` 经 `ipcListenerManager.registerHandleOnce`

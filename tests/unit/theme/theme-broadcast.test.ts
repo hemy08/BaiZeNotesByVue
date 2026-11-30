@@ -11,7 +11,7 @@
  * - 返回成功广播的窗口数量。
  *
  * 2026-11-20（P1-1）：模块从 `src/main/ipc/theme-broadcast.ts` 迁到
- * `src/main/utils/theme-broadcast.ts`（中性层），实现与断言完全不变，仅导入路径更新。
+ * `src/main/utils/ipc/theme-broadcast.ts`（中性层），实现与断言完全不变，仅导入路径更新。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 

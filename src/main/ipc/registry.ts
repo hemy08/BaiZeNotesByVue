@@ -56,7 +56,10 @@ import { MainWindowListenDialogsEvent } from '../dialogs/dialogs'
 import { registerIpcHandlers } from './handlers'
 import { ipcListenerManager } from './ipc-listener-manager'
 // P1-1：主题广播实现已迁到中性层 utils（config 不再 import ipc/**，广播语义不变）
-import { broadcastThemeToAllWindows, buildThemeBroadcastPayload } from '../utils/ipc/theme-broadcast'
+import {
+    broadcastThemeToAllWindows,
+    buildThemeBroadcastPayload
+} from '../utils/ipc/theme-broadcast'
 // P1-1：向 config 侧注入 IPC 注册能力（依赖倒置，消除 config → ipc 反向依赖）
 import { setIpcHandleRegistrar } from '../utils/ipc/ipc-registration'
 import { registerPlantumlLocalRenderIpc } from '../renders/plantuml-local'

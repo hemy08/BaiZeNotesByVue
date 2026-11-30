@@ -13,10 +13,10 @@
  * ## 数据来源（逐项与现状一致，由 tests/unit/menu/menu-config-defaults.test.ts 守护）
  * - 在线（6 组 59 项）：`src/renderer/src/components/MenuBar/menu-consts.ts` 的 6 张用途域
  *   映射表（docs / dev / editor / station / team / cloud）提供 id/labelKey/顺序；
- *   URL 来自主进程 `src/main/ipc/menu-tools.ts` 的 onlineSiteUrlMaps 与
+ *   URL 来自主进程 `src/main/ipc/menu/menu-tools.ts` 的 onlineSiteUrlMaps 与
  *   `src/shared/constants/app/urls.ts`（既有 45 个站点），以 OpenOnlineWebPage 末跳地址为准；
  * - AI 导航（9 组 70 项）：`src/renderer/src/components/MenuBar/menu-config.ts` 的
- *   aiMenuGroups（labelKey/顺序）+ `src/main/ipc/menu-tools.ts` 的 aiMenuUrlMaps（URL）；
+ *   aiMenuGroups（labelKey/顺序）+ `src/main/ipc/menu/menu-tools.ts` 的 aiMenuUrlMaps（URL）；
  * - GitHub（1 个隐式分组 5 项）：`menu-consts.ts` 的 GitHubUrlMaps（labelKey/顺序）+
  *   `menu-tools.ts` 的 githubMenuHandlers（URL）。GitHub 菜单在导航栏中为平铺结构、
  *   不显示分组标题，这里用单一隐式分组承载（批次 B 渲染时单分组直接平铺条目）。

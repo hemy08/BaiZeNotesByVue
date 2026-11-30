@@ -1,5 +1,5 @@
 /**
- * src/main/utils/permission-handler.ts 单元测试（P2-1：Web 权限请求/检查处理器）
+ * src/main/utils/security/permission-handler.ts 单元测试（P2-1：Web 权限请求/检查处理器）
  *
  * 覆盖：
  * - 默认拒绝：摄像头/麦克风/地理定位/通知/屏幕捕获等一律 false；

@@ -4,7 +4,7 @@
  * ## 常量集中（不在模板中内联 URL）
  * - 项目主页 / 版本发布页 / 许可文件地址全部来自本模块常量，模板只消费
  *   `openAboutLink(...)` 与展示用文案，符合「禁止硬编码内联 URL 于模板」约束；
- * - 仓库地址与主进程帮助菜单（`src/main/ipc/menu-help.ts` 的 issues/home handler）
+ * - 仓库地址与主进程帮助菜单（`src/main/ipc/menu/menu-help.ts` 的 issues/home handler）
  *   一致：`https://github.com/hemy08/BaiZeNotesByVue`；
  * - 开源许可：仓库根 `LICENSE` 文件为 MIT License（Copyright (c) 2026 hemy08），
  *   此处仅展示名称/版权与仓库许可文件链接，不复制全文（避免双份真源漂移）。

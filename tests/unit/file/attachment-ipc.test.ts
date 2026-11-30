@@ -1,5 +1,5 @@
 /**
- * B5 附件管理 IPC 层单测（`src/main/ipc/attachment-ipc.ts`，不启动 Electron）
+ * B5 附件管理 IPC 层单测（`src/main/ipc/file/attachment-ipc.ts`，不启动 Electron）
  *
  * 覆盖口径：
  * - 工作区根只取 `appState.rootPath`（不接受渲染层指定根）；

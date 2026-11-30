@@ -34,7 +34,10 @@ import {
     runAiEditAction
 } from '../../../../src/renderer/src/components/llm-wiki/ai-edit'
 import { llmWikiEditorContext } from '../../../../src/renderer/src/components/llm-wiki/wiki/llm-wiki-context'
-import { setActiveEditor, clearActiveEditor } from '../../../../src/renderer/src/common/active-editor'
+import {
+    setActiveEditor,
+    clearActiveEditor
+} from '../../../../src/renderer/src/common/active-editor'
 
 /** 右键菜单库替身（只关心调用参数） */
 const contextMenuMock = vi.hoisted(() => ({ showContextMenu: vi.fn() }))

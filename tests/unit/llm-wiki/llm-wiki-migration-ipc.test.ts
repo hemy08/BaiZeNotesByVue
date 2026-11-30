@@ -1,5 +1,5 @@
 /**
- * 1.5.7 迁移批次：文件迁移 IPC handler 单测（`src/main/ipc/llm-wiki-migration-ipc.ts`）
+ * 1.5.7 迁移批次：文件迁移 IPC handler 单测（`src/main/ipc/llm/llm-wiki-migration-ipc.ts`）
  *
  * 覆盖：
  * 1. 注册形状：4 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册

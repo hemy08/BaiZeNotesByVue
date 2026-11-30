@@ -4,7 +4,13 @@ import * as path from 'path'
 import { DIALOG_WIDTH_SIZE_VALUES } from '../../../../src/renderer/src/components/dialogs/dialog-metrics'
 
 const ROOT = path.resolve(__dirname, '../../../..')
-const DIALOG_DIRS = ['src/renderer/src/components/dialogs', 'src/renderer/src/components/llm-wiki', 'src/renderer/src/components/Markdown', 'src/renderer/src/components/Graph', 'src/renderer/src/components/search']
+const DIALOG_DIRS = [
+    'src/renderer/src/components/dialogs',
+    'src/renderer/src/components/llm-wiki',
+    'src/renderer/src/components/Markdown',
+    'src/renderer/src/components/Graph',
+    'src/renderer/src/components/search'
+]
 
 function walk(dir: string, out: string[] = []): string[] {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

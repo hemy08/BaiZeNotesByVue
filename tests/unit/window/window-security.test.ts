@@ -2,7 +2,7 @@
  * P0 安全批次 A：导航边界与 shell 协议白名单 — 单元测试
  *
  * 覆盖三层：
- * 1. src/main/utils/security.ts 纯函数协议矩阵：
+ * 1. src/main/utils/security/security.ts 纯函数协议矩阵：
  *    - openExternalSafely：http/https 放行并规范化；javascript:/file:/data:/自定义协议/非法 URL 拒绝；
  *    - isSafeExternalUrl / normalizeSafeExternalUrl；shell 打开失败返回 false；
  *    - isAllowedAppNavigation：dev server 放行、打包 renderer index.html 放行、外部 URL 拒绝。
@@ -343,7 +343,9 @@ async function loadMainIndex(): Promise<void> {
     await settle()
 }
 
-async function loadActualSecurity(): Promise<typeof import('../../../src/main/utils/security/security.ts')> {
+async function loadActualSecurity(): Promise<
+    typeof import('../../../src/main/utils/security/security.ts')
+> {
     return vi.importActual<typeof import('../../../src/main/utils/security/security.ts')>(
         '../../../src/main/utils/security/security'
     )

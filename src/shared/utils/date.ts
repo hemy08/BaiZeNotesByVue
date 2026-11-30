@@ -2,7 +2,7 @@
  * 跨进程共享的日期时间格式化纯函数（第 1 批公共接口归位：src/shared/utils/date.ts）。
  *
  * 背景：项目内存在 3 份 `padStart` 日期拼装样板：
- * - `src/main/utils/auto-backup.ts:97-104`（formatAutoBackupStamp：`YYYYMMDD-HHmmss`）；
+ * - `src/main/utils/storage/auto-backup.ts:97-104`（formatAutoBackupStamp：`YYYYMMDD-HHmmss`）；
  * - `src/main/config/config-backup.ts:68-75`（formatBackupStamp：`YYYYMMDD-HHmmss`）；
  * - `src/renderer/src/common/templates/textblock.ts:16-27`（getFmtData：`YYYY-MM-DD HH:mm:ss`）。
  * 本模块用「pattern + 令牌替换」方式统一两种格式，**输出与原拼装结果逐字一致**（仅替换

@@ -29,7 +29,7 @@ export const MAX_FILE_ENCODING_SIZE = 5 * 1024 * 1024
 /**
  * 单文件备份大小上限（20MB）：超过则跳过该文件并记日志。
  * 进程 / 用途：主进程 / 自动备份（工作区递归备份）。
- * 来源：`src/main/utils/auto-backup.ts:67-68`（源码导出名 `AUTO_BACKUP_MAX_FILE_BYTES`）。
+ * 来源：`src/main/utils/storage/auto-backup.ts:67-68`（源码导出名 `AUTO_BACKUP_MAX_FILE_BYTES`）。
  */
 export const MAX_AUTO_BACKUP_FILE_SIZE = 20 * 1024 * 1024
 

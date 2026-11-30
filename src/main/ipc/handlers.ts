@@ -37,11 +37,18 @@ import { appState } from '../utils/app/app-state'
 import { isWelcomeScreenVisible, markMainViewEntered } from '../utils/app/welcome-state'
 import { ipcListenerManager } from './ipc-listener-manager'
 // P1/N-05：IPC 发送方授权校验（主窗口 webContents 归属判定）
-import { getTrustedMainWindow, setTrustedMainWindow, withSenderCheck } from '../utils/ipc/ipc-security'
+import {
+    getTrustedMainWindow,
+    setTrustedMainWindow,
+    withSenderCheck
+} from '../utils/ipc/ipc-security'
 // AS-2：工作区根目录校验公共实现（P2-6：提取到 utils/workspace-root 供启动恢复复用）
 import { validateWorkspaceRoot } from '../utils/security/workspace-root'
 // P1-1（工作区受信根来源收敛）：渲染层可触达入口只做「只读判定」，不得自行声明受信根
-import { approveWorkspaceRoot, touchApprovedWorkspaceRoot } from '../utils/security/workspace-approval'
+import {
+    approveWorkspaceRoot,
+    touchApprovedWorkspaceRoot
+} from '../utils/security/workspace-approval'
 // FE-01：主界面数据事件投递时序（send WELCOME_ENTER_MAIN 后再于下一 tick 发数据事件）
 import { runAfterMainViewEntered } from '../utils/app/main-view-timing'
 // 「文件」菜单 → 最近文件夹：复用启动恢复的目录打开实现（WELCOME_ENTER_MAIN →

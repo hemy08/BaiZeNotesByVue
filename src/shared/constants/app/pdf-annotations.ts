@@ -6,7 +6,7 @@
  * - 只负责「侧车路径 / 标注归一化 / 稳定序列化 / 摘录 Markdown / 新标注生成」等可被
  *   主进程、渲染层与单测共同复用的纯逻辑；
  * - 侧车文件（`<pdfPath>.annotations.json`）的**读写与原子替换**只在主进程实现
- *   （`src/main/ipc/pdf-annotations-ipc.ts`），渲染层不得直接访问磁盘。
+ *   （`src/main/ipc/file/pdf-annotations-ipc.ts`），渲染层不得直接访问磁盘。
  *
  * 数据口径：
  * - 侧车文件为 UTF-8 JSON：`{ "version": 1, "annotations": PdfAnnotation[] }`；

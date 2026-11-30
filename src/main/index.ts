@@ -81,11 +81,19 @@ import { registerPermissionHandlers } from './utils/security/permission-handler'
 // - 启动恢复上次文件/目录（autoOpenLastFile / autoOpenLastFolder）
 import { restoreLastOpenedAtStartup } from './utils/app/startup-restore'
 // - 记住窗口位置和大小（rememberWindowSize / windowBounds）
-import { attachWindowBoundsPersistence, resolveInitialWindowOptions } from './utils/app/window-bounds'
+import {
+    attachWindowBoundsPersistence,
+    resolveInitialWindowOptions
+} from './utils/app/window-bounds'
 // 系统设置补充实现批次 B：
 // - 关闭时最小化到系统托盘（minimizeToTray）
 //   （showMainWindow 复用为单实例锁 second-instance 的窗口恢复路径）
-import { disposeTray, ensureTrayCreated, notifyMinimizedToTray, showMainWindow } from './utils/app/tray'
+import {
+    disposeTray,
+    ensureTrayCreated,
+    notifyMinimizedToTray,
+    showMainWindow
+} from './utils/app/tray'
 // D2：文件关联 / second-instance 打开文件（单实例链路）
 import {
     getStartupAssociationFile,

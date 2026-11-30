@@ -1,5 +1,5 @@
 /**
- * 1.5.8 Wave 3：MCP Client IPC 单测（`src/main/ipc/mcp-client-ipc.ts`，REQ-AG-05）
+ * 1.5.8 Wave 3：MCP Client IPC 单测（`src/main/ipc/llm/mcp-client-ipc.ts`，REQ-AG-05）
  *
  * 覆盖：
  * 1. 注册：5 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册（withSenderCheck

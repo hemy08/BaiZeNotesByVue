@@ -1,5 +1,5 @@
 /**
- * src/main/utils/workspace-root.ts 单元测试（AS-2 + P1-1 敏感根黑名单）
+ * src/main/utils/security/workspace-root.ts 单元测试（AS-2 + P1-1 敏感根黑名单）
  *
  * 覆盖：
  * - 既有危险根：磁盘根/UNC 共享根、用户主目录、用户目录根、系统目录（取环境变量）；

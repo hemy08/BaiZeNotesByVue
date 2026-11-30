@@ -1,5 +1,5 @@
 /**
- * src/main/utils/startup-restore.ts 单元测试（系统设置补充实现批次 A：#1/#2 启动恢复）
+ * src/main/utils/app/startup-restore.ts 单元测试（系统设置补充实现批次 A：#1/#2 启动恢复）
  *
  * 覆盖：
  * - 两个自动打开开关都关闭时不执行任何恢复动作；

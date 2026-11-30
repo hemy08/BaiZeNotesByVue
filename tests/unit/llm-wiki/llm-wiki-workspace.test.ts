@@ -1,5 +1,5 @@
 /**
- * 1.5.7 LLM Wiki L1：工作区初始化服务单测（`src/main/utils/llm-wiki-workspace.ts`）
+ * 1.5.7 LLM Wiki L1：工作区初始化服务单测（`src/main/utils/llm-wiki/llm-wiki-workspace.ts`）
  *
  * 覆盖：
  * 1. 根校验：非字符串/空串 → NO_WORKSPACE；相对路径/设备命名空间 → INVALID_ROOT；

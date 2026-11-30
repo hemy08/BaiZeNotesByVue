@@ -5,7 +5,10 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { setActiveEditor, clearActiveEditor } from '../../../../src/renderer/src/common/active-editor'
+import {
+    setActiveEditor,
+    clearActiveEditor
+} from '../../../../src/renderer/src/common/active-editor'
 import {
     disposeTableEditorHost,
     openTableEditorForActiveEditor

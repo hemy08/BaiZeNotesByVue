@@ -1,5 +1,5 @@
 /**
- * 1.5.7 菜单可配置化批次 A/C：菜单配置 IPC 单测（src/main/ipc/menu-config-ipc.ts）
+ * 1.5.7 菜单可配置化批次 A/C：菜单配置 IPC 单测（src/main/ipc/menu/menu-config-ipc.ts）
  *
  * 覆盖：
  * 1. 注册形状：7 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册
@@ -65,7 +65,8 @@ const storeMocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../src/main/config/menu-config-store', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/config/menu-config-store.ts')>()
+    const actual =
+        await importOriginal<typeof import('../../../src/main/config/menu-config-store.ts')>()
     return {
         ...actual,
         getMenuConfigStore: () => storeMocks

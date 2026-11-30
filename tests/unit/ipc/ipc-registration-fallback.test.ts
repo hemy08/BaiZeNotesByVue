@@ -1,5 +1,5 @@
 /**
- * utils 侧 IPC 注册能力提供者（`src/main/utils/ipc-registration.ts`）防御分支补测。
+ * utils 侧 IPC 注册能力提供者（`src/main/utils/ipc/ipc-registration.ts`）防御分支补测。
  *
  * 既有用例覆盖「注入后委托注册」链路；本文件覆盖未注入 / 非法注入时的安全回退：
  * 1. 未注入注册实现时：告警并返回 null（不抛错，启动顺序异常/单测缺 provider 的兜底）；
@@ -8,7 +8,10 @@
  * 4. 重置注入（null）后回到未注入语义。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { registerIpcHandleOnce, setIpcHandleRegistrar } from '../../../src/main/utils/ipc/ipc-registration'
+import {
+    registerIpcHandleOnce,
+    setIpcHandleRegistrar
+} from '../../../src/main/utils/ipc/ipc-registration'
 import type { IpcHandleRegistrar } from '../../../src/main/utils/ipc/ipc-registration'
 
 /** 轻量监听器替身（类型上要求 Electron 事件签名，单测不触发实际 IPC） */

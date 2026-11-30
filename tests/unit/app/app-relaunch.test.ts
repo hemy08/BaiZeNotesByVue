@@ -1,5 +1,5 @@
 /**
- * 「重启应用」意图协调（src/main/utils/app-relaunch.ts）单元测试（P2-7）
+ * 「重启应用」意图协调（src/main/utils/app/app-relaunch.ts）单元测试（P2-7）
  *
  * 背景：改造前菜单/Ctrl+Shift+R 直接 `app.relaunch(); app.quit()`；before-quit 新增
  * 可取消的未保存确认后，用户取消退出仍会遗留 relaunch 请求（下次正常退出意外重启）。

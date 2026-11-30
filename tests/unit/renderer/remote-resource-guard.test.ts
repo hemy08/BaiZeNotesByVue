@@ -1,5 +1,5 @@
 /**
- * AS-9：远程图表外发阻断（src/main/utils/remote-resource-guard.ts）单元测试
+ * AS-9：远程图表外发阻断（src/main/utils/security/remote-resource-guard.ts）单元测试
  *
  * 覆盖：
  * - shouldBlockRemoteResource：plantuml.com 及其子域命中阻断，其他 https 资源放行；

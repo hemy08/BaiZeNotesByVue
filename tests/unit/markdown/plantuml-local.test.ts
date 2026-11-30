@@ -194,7 +194,10 @@ import {
     getLastPlantumlWindowError
 } from '../../../src/main/renders/plantuml-local'
 // AS-6：PlantUML 本地渲染通道补发送方校验，测试需登记受信主窗口并携带匹配的 sender
-import { resetTrustedSenderRegistry, setTrustedMainWindow } from '../../../src/main/utils/ipc/ipc-security'
+import {
+    resetTrustedSenderRegistry,
+    setTrustedMainWindow
+} from '../../../src/main/utils/ipc/ipc-security'
 
 /** 受信主窗口桩（webContents 引用即 sender 判定依据） */
 const trustedWebContents = { id: 4242 }

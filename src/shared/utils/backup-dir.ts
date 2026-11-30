@@ -1,7 +1,7 @@
 /**
  * 跨进程共享的备份目录纯函数（第 1 批公共接口归位：src/shared/utils/backup-dir.ts）。
  *
- * 背景：自动备份（`src/main/utils/auto-backup.ts`）与配置备份（`src/main/config/config-backup.ts`）
+ * 背景：自动备份（`src/main/utils/storage/auto-backup.ts`）与配置备份（`src/main/config/config-backup.ts`）
  * 的「时间戳命名 → 名称白名单校验 → path.relative 路径守卫 → 字典序滚动清理」纯样板同构
  * （见 auto-backup.ts:51-58,97-144,181-200 与 config-backup.ts:37-44,68-97,150-187），
  * 仅目录命名空间（前缀）与 IO 来源不同。本模块只抽纯函数，**不处理任何 IO**；

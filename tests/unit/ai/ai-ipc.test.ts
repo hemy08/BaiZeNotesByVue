@@ -1,5 +1,5 @@
 /**
- * 1.5.7 LLM Wiki L3 / 体验升级批次 C / 1.5.8 Wave 1：AI IPC 单测（`src/main/ipc/ai-ipc.ts`）
+ * 1.5.7 LLM Wiki L3 / 体验升级批次 C / 1.5.8 Wave 1：AI IPC 单测（`src/main/ipc/llm/ai-ipc.ts`）
  *
  * 覆盖：
  * 1. 注册：11 个 invoke 通道经 `ipcListenerManager.registerHandleOnce` 注册（withSenderCheck），

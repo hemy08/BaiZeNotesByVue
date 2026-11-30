@@ -27,7 +27,7 @@
  * 进程 / 用途：主进程新建 / 导入 / 自动备份 / 目录树与渲染层点击路由均只认 `.md`
  * （`.markdown` 仅作为 snippets 可包含文本出现在下方 `SNIPPET_SUPPORTED_EXTENSIONS`）。
  * 来源：`src/main/utils/file-utils/directory-tree.ts:79`（树白名单首项）、
- * `src/main/dialogs/ShowCreateFileFolderDialog.ts:66`、`src/main/utils/auto-backup.ts:310`、
+ * `src/main/dialogs/ShowCreateFileFolderDialog.ts:66`、`src/main/utils/storage/auto-backup.ts:310`、
  * `src/renderer/src/components/ResourceManager/FileTreeNode.vue:128`。
  */
 export const MARKDOWN_EXTENSIONS: readonly string[] = ['.md']

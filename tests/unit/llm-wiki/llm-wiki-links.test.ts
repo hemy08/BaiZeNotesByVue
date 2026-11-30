@@ -1,5 +1,5 @@
 /**
- * 1.5.8 Wave 4b：LLM Wiki 断链修复服务单测（`src/main/utils/llm-wiki-links.ts`）
+ * 1.5.8 Wave 4b：LLM Wiki 断链修复服务单测（`src/main/utils/llm-wiki/llm-wiki-links.ts`）
  *
  * 覆盖：
  * 1. 链接解析（`[[Wiki 链接]]` / 行内链接 / 图片 / 角度括号 / 围栏代码块不参与 / 行列号）；

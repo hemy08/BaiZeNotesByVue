@@ -1,5 +1,5 @@
 /**
- * 1.5.2 E2：PDF 标注与摘录 —— 主进程 IPC 层单测（`src/main/ipc/pdf-annotations-ipc.ts`，不启动 Electron）
+ * 1.5.2 E2：PDF 标注与摘录 —— 主进程 IPC 层单测（`src/main/ipc/file/pdf-annotations-ipc.ts`，不启动 Electron）
  *
  * 覆盖口径：
  * 1. 路径校验矩阵：非字符串 / 空串 / 相对路径 / 非 .pdf 扩展名 / Path Guard 拒绝 /
@@ -34,7 +34,8 @@ const mocks = vi.hoisted(() => ({
 // 1.5.7 LLM Wiki L1：handler 新增 raw/ 只读写入守卫（assertWorkspaceWritable /
 // PathAccessDeniedError），mock 采用「真实模块 + 覆盖 Path Guard」避免遗漏新导出。
 vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security.ts')>()
+    const actual =
+        await importOriginal<typeof import('../../../src/main/utils/security/security.ts')>()
     return { ...actual, isPathAllowed: mocks.isPathAllowed }
 })
 // sender 校验由 ipc-security 单测覆盖；本文件直接放行以验证 handler 形状

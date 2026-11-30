@@ -231,7 +231,7 @@ function joinRootAndSegments(prefix: string, rest: string): string {
  * 对齐两处现有实现（取两者能力的并集，安全语义以 security.ts 为准）：
  * - `src/renderer/src/components/Markdown/preview-md/preview-md-blocks.ts:734-741`
  *   （normalizePathForCompare：反斜杠归一化 + 去尾部 `/` + 盘符/UNC 自动小写）；
- * - `src/main/utils/security.ts:218-233`（normalizeForCompare：path.normalize 折叠
+ * - `src/main/utils/security/security.ts:218-233`（normalizeForCompare：path.normalize 折叠
  *   `.`/`..` + 去尾部分隔符 + Windows 小写）。
  *
  * 与两个原实现的差异（本函数为准，原因如下）：
@@ -256,7 +256,7 @@ export function normalizePathForCompare(p: string, win32CaseInsensitive: boolean
 /**
  * 判断 child 是否等于 root 或位于 root 子树内（纯词法比较，不解析符号链接、不访问文件系统）。
  *
- * 对齐 `src/main/utils/security.ts:322-336`（isSameOrWithin）的核心判定：
+ * 对齐 `src/main/utils/security/security.ts:322-336`（isSameOrWithin）的核心判定：
  * `child === root || child.startsWith(root + sep)`；并在其之上做了 shared 层需要的增强：
  * - 比较前用 {@link normalizePathForCompare} 统一分隔符并折叠 `.`/`..`（原实现要求调用方
  *   先经 path.resolve/path.normalize 规范化，这里自包含）；

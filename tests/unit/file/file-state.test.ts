@@ -48,7 +48,10 @@ import {
     restoreLastOpenedFile,
     resetFileState
 } from '../../../src/main/utils/storage/file-state'
-import { setRecentFilesLimitProvider, trimRecentFiles } from '../../../src/main/utils/storage/file-state-store'
+import {
+    setRecentFilesLimitProvider,
+    trimRecentFiles
+} from '../../../src/main/utils/storage/file-state-store'
 import {
     clampRecentFilesLimit,
     DEFAULT_RECENT_FILES_LIMIT

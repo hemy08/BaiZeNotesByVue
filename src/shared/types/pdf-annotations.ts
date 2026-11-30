@@ -3,7 +3,7 @@
  *
  * 设计约束：
  * - 本文件属于 `src/shared/types`：只声明类型，不依赖 Node / Electron / Vue / DOM；
- * - 主进程（`src/main/ipc/pdf-annotations-ipc.ts`）与渲染层
+ * - 主进程（`src/main/ipc/file/pdf-annotations-ipc.ts`）与渲染层
  *   （`src/renderer/src/common/pdf-annotations-actions.ts`、`ShowPdfEditor.vue`）两侧
  *   一律引用本文件，禁止各自维护同构结构；
  * - 侧车文件（`<pdfPath>.annotations.json`）内的数据以本结构序列化，归一化/清洗逻辑

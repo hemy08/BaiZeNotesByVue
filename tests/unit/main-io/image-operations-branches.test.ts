@@ -54,7 +54,8 @@ const securityMocks = vi.hoisted(() => ({
 // 1.5.7 LLM Wiki L1：图片写盘新增 assertWorkspaceWritable / PathAccessDeniedError 消费，
 // mock 保留真实其余实现（traditional 模式下守卫零影响）
 vi.mock('../../../src/main/utils/security/security', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../src/main/utils/security/security')>()
+    const actual =
+        await importOriginal<typeof import('../../../src/main/utils/security/security')>()
     return { ...actual, ...securityMocks }
 })
 

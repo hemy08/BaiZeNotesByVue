@@ -25,7 +25,11 @@ import type {
     AttachmentRenameResult,
     AttachmentTrashResult
 } from '../../../shared/types/ipc'
-import { auditAttachments, renameAttachment, trashAttachments } from '../../utils/storage/attachment-manager'
+import {
+    auditAttachments,
+    renameAttachment,
+    trashAttachments
+} from '../../utils/storage/attachment-manager'
 import { appState } from '../../utils/app/app-state'
 import { withSenderCheck } from '../../utils/ipc/ipc-security'
 import { logger } from '../../utils/logger'
