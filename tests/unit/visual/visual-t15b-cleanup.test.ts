@@ -400,8 +400,11 @@ describe('T15b-4 等值映射前提：令牌默认值锁定', () => {
         return pattern.exec(source)?.[1]?.trim().toLowerCase()
     }
 
-    it('P2B 白色/警告系映射前提不变：--ui-bg-elevated / --theme-button-text-color / --ui-warning', () => {
-        expect(rootTokenValue('--ui-bg-elevated')).toBe('#ffffff')
+    it('P2B 映射前提锁定：--ui-bg-elevated 跟随默认 baize 卡片面 / --theme-button-text-color / --ui-warning', () => {
+        // 2026-11-30 配色批次：默认 baize 卡片面由近白 #ffffff 改为 #e9dcff（浅色卡片可辨识治理），
+        // --ui-bg-elevated 作为 cardBackground 的派生令牌同步跟随；与派生结果的一致性由
+        // tests/unit/contract/theme-contract.test.ts 的「theme.css :root == baize 派生结果」锁定。
+        expect(rootTokenValue('--ui-bg-elevated')).toBe('#e9dcff')
         expect(rootTokenValue('--theme-button-text-color')).toBe('#ffffff')
         expect(rootTokenValue('--ui-warning')).toBe('#b45309')
     })

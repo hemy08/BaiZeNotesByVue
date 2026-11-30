@@ -1,7 +1,9 @@
 /**
  * theme-config.ts 单元测试
  * 覆盖：主题注册表完整性、按类型取样式、当前主题读写、独立编辑器主题开关、
- * Monaco 主题读写、fallback、createConfigStoreSafely 损坏备份重建、Monaco 主题列表委托
+ * Monaco 主题读写、fallback、createConfigStoreSafely 损坏备份重建、Monaco 主题列表委托；
+ * 2026-11-30 配色批次追加「30 套卡片面唯一 / 浅色组卡片面 RGB 距离 / coral 与 lavender、
+ * baize-text 与 icon 差异化 / hover 与卡片面不同色」回归断言（防卡片面又改回近白不可辨）。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as path from 'path'
@@ -55,6 +57,7 @@ vi.mock('node:fs', async (importOriginal) => {
 })
 
 import { FakeStore } from '../helpers/fake-store'
+import { DARK_THEME_TYPES, LIGHT_THEME_TYPES } from '../../../src/shared/constants/ui/theme'
 import {
     themes,
     getAllThemes,
@@ -70,6 +73,28 @@ import {
     createConfigStoreSafely,
     type ThemeType
 } from '../../../src/main/config/theme-config'
+
+/** RGB 三元组（0~255） */
+type Rgb = [number, number, number]
+
+/** 六位十六进制颜色 → RGB；支持 #rgb 缩写（主题真源当前均为十六进制，其他格式直接抛错） */
+function toRgb(color: string): Rgb {
+    const hex = color.trim().replace(/^#/, '')
+    if (hex.length === 3) {
+        const channels = [...hex].map((digit) => parseInt(digit + digit, 16))
+        return [channels[0], channels[1], channels[2]]
+    }
+    return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16)
+    ]
+}
+
+/** 两个颜色的 RGB 欧氏距离（0~441，越大越可辨识） */
+function rgbDistance(a: Rgb, b: Rgb): number {
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+}
 
 // 主题样式必填字段
 const STYLE_KEYS = [
@@ -117,6 +142,84 @@ describe('theme-config', () => {
             // （保持色相，原 #4caf50 白字仅 2.78；详见 src/main/config/theme-config.ts 注册表注释）
             expect(themes['eyecare-green'].accentColor).toBe('#3a853d')
             expect(themes['baize-data-dark'].backgroundColor).toBe('#020617')
+        })
+    })
+
+    // 2026-11-30 配色批次：浅色主题卡片面可辨识治理的回归护栏。
+    // 背景：14 套浅色主题 cardBackground 原值多为近白（#ffffff / #f5f2fa / #fef5f5 …），
+    // 彼此几乎不可辨，编辑器跟随应用主题时与页面底也没有层次；本批次统一改为同色相高辨识度
+    // 浅色卡片面并同步加深 hover。以下断言防「又改回近白 / 互相重复」。
+    describe('配色可辨识度（2026-11-30 批次）', () => {
+        it('30 套主题的 cardBackground（小写归一化）两两唯一', () => {
+            const entries = Object.entries(themes).map(
+                ([type, styles]) => [type, styles.cardBackground.trim().toLowerCase()] as const
+            )
+            expect(entries).toHaveLength(30)
+            const firstOwner = new Map<string, string>()
+            const duplicates: string[] = []
+            for (const [type, card] of entries) {
+                const owner = firstOwner.get(card)
+                if (owner) duplicates.push(`${type} 与 ${owner} 同为 ${card}`)
+                else firstOwner.set(card, type)
+            }
+            expect(duplicates).toEqual([])
+            expect(firstOwner.size).toBe(30)
+            // 深色组 9 套同样要求卡片面唯一（baize-text 曾与 icon 的卡片面完全重复）
+            const darkCards = DARK_THEME_TYPES.map((type) =>
+                themes[type].cardBackground.toLowerCase()
+            )
+            expect(new Set(darkCards).size).toBe(DARK_THEME_TYPES.length)
+        })
+
+        it('14 套浅色主题 cardBackground 两两 RGB 欧氏距离 ≥ 8（防回退近白不可辨）', () => {
+            const cards = LIGHT_THEME_TYPES.map((type) => ({
+                type,
+                rgb: toRgb(themes[type].cardBackground)
+            }))
+            expect(cards).toHaveLength(14)
+            let closest = { distance: Number.POSITIVE_INFINITY, pair: '' }
+            for (let i = 0; i < cards.length; i += 1) {
+                for (let j = i + 1; j < cards.length; j += 1) {
+                    const distance = rgbDistance(cards[i].rgb, cards[j].rgb)
+                    if (distance < closest.distance) {
+                        closest = { distance, pair: `${cards[i].type} ↔ ${cards[j].type}` }
+                    }
+                }
+            }
+            // 当前候选最小距离约 12.96（warm ↔ baize-clear）；阈值 8 留出微调余量，
+            // 但能拦住「多套主题改回 #ffffff 一类近白」导致的卡片面不可辨回归。
+            expect(closest.distance, `最接近的浅色卡片面：${closest.pair}`).toBeGreaterThanOrEqual(
+                8
+            )
+        })
+
+        it('coral 的页面底/卡片面不再与 lavender 重复（保留珊瑚暖色相）', () => {
+            expect(themes.coral.backgroundColor.toLowerCase()).not.toBe(
+                themes.lavender.backgroundColor.toLowerCase()
+            )
+            expect(themes.coral.cardBackground.toLowerCase()).not.toBe(
+                themes.lavender.cardBackground.toLowerCase()
+            )
+            // 卡片面 R 通道应明显高于 B 通道，防止误改回紫调近白
+            const [r, , b] = toRgb(themes.coral.cardBackground)
+            expect(r).toBeGreaterThan(b)
+        })
+
+        it('baize-text 的页面底/卡片面不再与 icon 重复（深色面差异化）', () => {
+            expect(themes['baize-text'].backgroundColor.toLowerCase()).not.toBe(
+                themes.icon.backgroundColor.toLowerCase()
+            )
+            expect(themes['baize-text'].cardBackground.toLowerCase()).not.toBe(
+                themes.icon.cardBackground.toLowerCase()
+            )
+        })
+
+        it('每套主题 hoverBackground 与 cardBackground 不同色（悬停态可见）', () => {
+            for (const [type, styles] of Object.entries(themes)) {
+                expect(styles.hoverBackground.trim().toLowerCase(), type).not.toBe(
+                    styles.cardBackground.trim().toLowerCase()
+                )
+            }
         })
     })
 

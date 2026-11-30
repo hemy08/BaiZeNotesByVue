@@ -32,9 +32,9 @@
  * ## 行为保持（与收敛前逐项等价）
  * - 初始主题：欢迎页不应用主题（与收敛前一致，主界面挂载后才初始化）；
  * - 编辑器中立主题（separateEditorTheme）与磁盘 Monaco 主题加载逻辑原样迁移；
- * - 无独立编辑器主题时按主题名含 dark/深/Dark/黑 选择 vs-dark/vs 并 defineTheme
- *   `custom-theme` —— 该启发式与主题明暗归属（baize-text / baize-starry / forest
- *   与 UI 分组相反）相关，属待产品确认项，本次**只记录不改语义**（见报告）；
+ * - 无独立编辑器主题时按 `cardBackground` 实际相对亮度选择 vs-dark/vs 并 defineTheme
+ *   `custom-theme`——不再依赖主题显示名；修正 baize-text / baize-starry / 白泽图标
+ *   等深色表面误用亮色 base 的问题；
  * - 系统主题跟随：主进程 `system-theme.ts` 改配置 + 广播，渲染层仍以 `THEME_UPDATED`
  *   广播为唯一入口，由本模块应用，行为不变；
  * - 主题应用成功后仍 `EventBus.$emit(THEME_UPDATED)`（编辑器/插件面板既有监听不变）。
@@ -62,7 +62,11 @@ import {
     isEyecareThemeType,
     isSaturatedThemeType
 } from '../../../shared/constants/ui/theme'
-import { buildSemanticCssVariables, resolveSemanticThemeGroup } from '../../../shared/theme-tokens'
+import {
+    buildSemanticCssVariables,
+    isDarkColor,
+    resolveSemanticThemeGroup
+} from '../../../shared/theme-tokens'
 import {
     DEFAULT_UI_DENSITY,
     DEFAULT_UI_REDUCE_TRANSPARENCY,
@@ -425,14 +429,16 @@ async function loadMonacoModule(): Promise<MonacoModule> {
     return monacoModulePromise
 }
 
-/** 无独立编辑器主题时的基色选择（沿用收敛前启发式，待产品确认明暗归属后修正） */
-function resolveBaseTheme(themeName: string): 'vs' | 'vs-dark' {
-    const isDarkByName =
-        themeName.includes('dark') ||
-        themeName.includes('深') ||
-        themeName.includes('Dark') ||
-        themeName.includes('黑')
-    return isDarkByName ? 'vs-dark' : 'vs'
+/**
+ * 无独立编辑器主题时的 Monaco 基色选择。
+ *
+ * 旧实现按主题显示名是否含 dark/深/黑 判定，导致 `白泽图标`、`白泽文字`、
+ * `白泽星空` 等实际深色表面误用亮色 `vs`，继承的语法 token 与深色编辑器不协调。
+ * 现在按 `cardBackground` 的实际相对亮度判定，与主题语义分组/对比度门禁同口径；
+ * 背景仍由调用方显式覆盖为 `cardBackground`，此函数只决定继承的语法 token 基色。
+ */
+function resolveBaseTheme(theme: Pick<ThemeStyles, 'cardBackground'>): 'vs' | 'vs-dark' {
+    return isDarkColor(theme.cardBackground) ? 'vs-dark' : 'vs'
 }
 
 /**
@@ -541,7 +547,7 @@ async function applyMonacoEditorTheme(
     } else {
         try {
             monaco.editor.defineTheme('custom-theme', {
-                base: resolveBaseTheme(theme.name),
+                base: resolveBaseTheme(theme),
                 inherit: true,
                 rules: [],
                 colors: {

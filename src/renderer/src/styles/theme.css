@@ -1,14 +1,17 @@
 /* 全局主题样式 */
 :root {
     --theme-background-color: #f5f0ff;
-    --theme-card-background: #ffffff;
+    /* 2026-11-30 配色批次：默认 baize 卡片面由近白改为紫调浅卡片（#e9dcff），
+       悬停同步加深一档（#ddc9ff），与页面底 #f5f0ff 形成可辨识层次。
+       下方 --ui-* 语义令牌默认值须与 baize 派生结果保持一致（theme-contract.test.ts 锁定）。 */
+    --theme-card-background: #e9dcff;
     --theme-text-color: #2d2d2d;
     --theme-secondary-text-color: #666666;
     --theme-border-color: #e0d4f0;
     --theme-accent-color: #764ba2;
     --theme-button-background: #764ba2;
     --theme-button-text-color: #ffffff;
-    --theme-hover-background: #f0e8ff;
+    --theme-hover-background: #ddc9ff;
     --theme-title-bar-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 
     /* 视觉升级（P0）：18 个语义颜色令牌默认值（默认 baize 主题派生结果）。
@@ -16,9 +19,9 @@
        这里的 :root 默认值保证「主题尚未应用的首屏」也不会出现空变量。
        派生规则/唯一真源：src/shared/theme-tokens.ts 的 buildSemanticTokens。 */
     --ui-bg: #f5f0ff;
-    --ui-bg-elevated: #ffffff;
-    --ui-bg-sunken: #ddd5eb;
-    --ui-surface: #ffffff;
+    --ui-bg-elevated: #e9dcff;
+    --ui-bg-sunken: #cbb9eb;
+    --ui-surface: #e9dcff;
     --ui-border: #e0d4f0;
     --ui-border-strong: #cec3dd;
     --ui-text: #2d2d2d;

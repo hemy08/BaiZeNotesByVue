@@ -43,8 +43,21 @@ export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
  *   强调」语义；其 buttonBackground 紫色已达标（6.37）故不动。
  * - 其余 14 套主题的 buttonBackground/buttonTextColor 实测已达标，未改动；主题 id/name/
  *   nameKey/descKey 均保持不变（三套主题的分组声明修正见 shared/constants/ui/theme.ts）。
- * - 防回退硬门禁：build/checks/check-theme-contrast.js（28 主题 × 6 组对比度 + 声明分组一致性），
+ * - 防回退硬门禁：build/checks/check-theme-contrast.js（30 主题 × 6 组对比度 + 声明分组一致性），
  *   已接入质量基线 --check 与 tests/unit/theme/theme-contrast.test.ts。
+ *
+ * 2026-11-30 配色批次（浅色卡片可辨识治理）：
+ * - 14 套浅色主题的 cardBackground 原值多为近白（#ffffff/#f5f2fa/#fef5f5 等），彼此几乎不可辨，
+ *   编辑器跟随应用主题时与页面底也看不出层次。本批次按「同色相、提饱和、降亮度一档」统一改为
+ *   高辨识度浅色卡片面（见各主题 cardBackground），hoverBackground 同步加深一档，避免悬停态与
+ *   卡片面同色而不可见；页面底色除 coral 外全部保持不变。
+ * - coral（珊瑚暖阳）：页面底/卡片面原与 lavender 完全相同（#e8e4f8 / #f5f2fa），改为珊瑚语义的
+ *   #fff1ec / #ffd4c4，并同步 hover #ffc2ae、border #f4c9bc。
+ * - baize-text（白泽文字）：页面底/卡片面/悬停/边框原与 icon 完全相同，改为更深一档的
+ *   #1f1830 / #342b4d / #3e3458 / #4a3f68（其余字段不动），保证深色组 9 张卡片面唯一。
+ * - 对比度门禁结果不变：30 主题 × 6 组对比度 + 30 项分组一致性仍全部通过（非阻断观察项数量不增）；
+ *   防回退由 tests/unit/theme/theme-config.test.ts 新增的「30 套卡片面唯一 / 浅色组 RGB 距离 /
+ *   coral 与 lavender 差异化 / baize-text 与 icon 差异化」断言守护。
  */
 export const themes: Record<ThemeType, ThemeStyles> = {
     baize: {
@@ -54,14 +67,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.baize.description',
         titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
         backgroundColor: '#f5f0ff',
-        cardBackground: '#ffffff',
+        cardBackground: '#e9dcff',
         textColor: '#2d2d2d',
         secondaryTextColor: '#666666',
         borderColor: '#e0d4f0',
         accentColor: '#764ba2',
         buttonBackground: '#764ba2',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f0e8ff'
+        hoverBackground: '#ddc9ff'
     },
     warm: {
         name: '暖白温馨',
@@ -70,14 +83,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.warm.description',
         titleBarGradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
         backgroundColor: '#faf8f5',
-        cardBackground: '#ffffff',
+        cardBackground: '#f7e3c6',
         textColor: '#3d3d3d',
         secondaryTextColor: '#777777',
         borderColor: '#e8e0d8',
         accentColor: '#cd4a28',
         buttonBackground: '#cd4a28',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f5f0eb'
+        hoverBackground: '#efd4ad'
     },
     light: {
         name: '清新简约',
@@ -86,14 +99,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.light.description',
         titleBarGradient: 'linear-gradient(135deg, #e3f2fd 0%, #bbdefb 50%, #90caf9 100%)',
         backgroundColor: '#ffffff',
-        cardBackground: '#f5f5f5',
+        cardBackground: '#dceafa',
         textColor: '#212121',
         secondaryTextColor: '#757575',
         borderColor: '#e0e0e0',
         accentColor: '#1976d2',
         buttonBackground: '#1976d2',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f0f0f0'
+        hoverBackground: '#c8def7'
     },
     lavender: {
         name: '薰衣草梦',
@@ -102,14 +115,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.lavender.description',
         titleBarGradient: 'linear-gradient(135deg, #b8c5e8 0%, #d4b8e8 100%)',
         backgroundColor: '#e8e4f8',
-        cardBackground: '#f5f2fa',
+        cardBackground: '#dfd3fa',
         textColor: '#3a3550',
         secondaryTextColor: '#6a6580',
         borderColor: '#d0c8e8',
         accentColor: '#7869bf',
         buttonBackground: '#7869bf',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#ebe8f5'
+        hoverBackground: '#d2c3f5'
     },
     coral: {
         name: '珊瑚暖阳',
@@ -117,15 +130,17 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         description: '温暖的珊瑚色主题',
         descKey: 'themeNames.app.coral.description',
         titleBarGradient: 'linear-gradient(135deg, #ffb8a3 0%, #ff9a8b 100%)',
-        backgroundColor: '#e8e4f8',
-        cardBackground: '#f5f2fa',
+        // 2026-11-30 配色批次：页面底/卡片面原与 lavender 完全相同（#e8e4f8 / #f5f2fa），
+        // 改为珊瑚语义的暖白底 + 珊瑚浅卡片面，并同步边框/hover 保持珊瑚识别度。
+        backgroundColor: '#fff1ec',
+        cardBackground: '#ffd4c4',
         textColor: '#4a3530',
         secondaryTextColor: '#7a6555',
-        borderColor: '#f5d8d0',
+        borderColor: '#f4c9bc',
         accentColor: '#c55023',
         buttonBackground: '#c55023',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f5e8e5'
+        hoverBackground: '#ffc2ae'
     },
     mint: {
         name: '薄荷清风',
@@ -134,14 +149,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.mint.description',
         titleBarGradient: 'linear-gradient(135deg, #a8e6cf 0%, #7fcdbb 100%)',
         backgroundColor: '#f0faf5',
-        cardBackground: '#ffffff',
+        cardBackground: '#c9f2df',
         textColor: '#2a4a3a',
         secondaryTextColor: '#5a7a6a',
         borderColor: '#c8e8d8',
         accentColor: '#2c8453',
         buttonBackground: '#2c8453',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#e0f5ea'
+        hoverBackground: '#b5ebd2'
     },
     sunset: {
         name: '日落余晖',
@@ -150,14 +165,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.sunset.description',
         titleBarGradient: 'linear-gradient(135deg, #ffd89b 0%, #f9a86b 100%)',
         backgroundColor: '#fff8e8',
-        cardBackground: '#fffbf0',
+        cardBackground: '#ffdfa3',
         textColor: '#4a3a2a',
         secondaryTextColor: '#7a6a5a',
         borderColor: '#f0e0c8',
         accentColor: '#b2601d',
         buttonBackground: '#b2601d',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f5f0e8'
+        hoverBackground: '#ffd485'
     },
     rose: {
         name: '玫瑰花园',
@@ -166,14 +181,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.rose.description',
         titleBarGradient: 'linear-gradient(135deg, #f5b7b1 0%, #ec7063 100%)',
         backgroundColor: '#fff0f0',
-        cardBackground: '#fef5f5',
+        cardBackground: '#ffd5e2',
         textColor: '#4a2a2a',
         secondaryTextColor: '#7a5a5a',
         borderColor: '#f8d8d8',
         accentColor: '#c05050',
         buttonBackground: '#c05050',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f8e8e8'
+        hoverBackground: '#ffbfd3'
     },
     dark: {
         name: '深邃夜空',
@@ -249,14 +264,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.forest.description',
         titleBarGradient: 'linear-gradient(135deg, #4a7a50 0%, #2a5030 100%)',
         backgroundColor: '#f5f8f5',
-        cardBackground: '#ffffff',
+        cardBackground: '#d8ecd8',
         textColor: '#1a1a1a',
         secondaryTextColor: '#4a4a4a',
         borderColor: '#d8e8d8',
         accentColor: '#50a050',
         buttonBackground: '#50a050',
         buttonTextColor: '#0a150a',
-        hoverBackground: '#e8f5e9'
+        hoverBackground: '#c7e2c8'
     },
     'eyecare-green': {
         name: '护眼绿洲',
@@ -376,15 +391,17 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         description: '紫粉渐变配金色文字深色主题',
         descKey: 'themeNames.app.baize-text.description',
         titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)',
-        backgroundColor: '#1a1625',
-        cardBackground: '#2d2640',
+        // 2026-11-30 配色批次：页面底/卡片面/悬停/边框原与 icon 完全相同（#1a1625 / #2d2640 /
+        // #352d50 / #3d3560），改为更深一档区分；其余字段（含金色强调）不动。
+        backgroundColor: '#1f1830',
+        cardBackground: '#342b4d',
         textColor: '#e8e0f8',
         secondaryTextColor: '#b8b0c8',
-        borderColor: '#3d3560',
+        borderColor: '#4a3f68',
         accentColor: '#ffd700',
         buttonBackground: '#764ba2',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#352d50'
+        hoverBackground: '#3e3458'
     },
     'baize-starry': {
         name: '白泽星空',
@@ -409,14 +426,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.baize-beast.description',
         titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)',
         backgroundColor: '#f5f0fa',
-        cardBackground: '#faf8ff',
+        cardBackground: '#f9dbff',
         textColor: '#3d3d3d',
         secondaryTextColor: '#6d6d6d',
         borderColor: '#e0d8f0',
         accentColor: '#764ba2',
         buttonBackground: '#764ba2',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f2e8f8'
+        hoverBackground: '#f3c4ff'
     },
     'baize-clear': {
         name: '白泽清晰',
@@ -425,14 +442,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.baize-clear.description',
         titleBarGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)',
         backgroundColor: '#fffcf5',
-        cardBackground: '#fffaf0',
+        cardBackground: '#ffedc4',
         textColor: '#1a1a1a',
         secondaryTextColor: '#4a4a4a',
         borderColor: '#f0e8d8',
         accentColor: '#827500',
         buttonBackground: '#764ba2',
         buttonTextColor: '#ffffff',
-        hoverBackground: '#f5f0ff'
+        hoverBackground: '#ffe49f'
     },
     'baize-data-light': {
         name: '白泽数据浅色',
@@ -441,14 +458,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.baize-data-light.description',
         titleBarGradient: 'linear-gradient(135deg, #0EA5E9 0%, #8B5CF6 100%)',
         backgroundColor: '#F8FAFC',
-        cardBackground: '#FFFFFF',
+        cardBackground: '#cfe0f4',
         textColor: '#1E293B',
         secondaryTextColor: '#64748B',
         borderColor: '#E2E8F0',
         accentColor: '#0B7CB0',
         buttonBackground: '#0B7CB0',
         buttonTextColor: '#FFFFFF',
-        hoverBackground: '#F0F9FF'
+        hoverBackground: '#bdd4ef'
     },
     'baize-mirror-light': {
         name: '白泽镜像浅色',
@@ -457,14 +474,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.baize-mirror-light.description',
         titleBarGradient: 'linear-gradient(135deg, #8B5CF6 0%, #0EA5E9 100%)',
         backgroundColor: '#FFFFFF',
-        cardBackground: '#F8FAFC',
+        cardBackground: '#dfe5ed',
         textColor: '#0F172A',
         secondaryTextColor: '#475569',
         borderColor: '#CBD5E1',
         accentColor: '#8553F6',
         buttonBackground: '#8553F6',
         buttonTextColor: '#FFFFFF',
-        hoverBackground: '#F5F3FF'
+        hoverBackground: '#cfd8e5'
     },
     'baize-data-dark': {
         name: '白泽数据深色',
@@ -506,14 +523,14 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         descKey: 'themeNames.app.chengzhi.description',
         titleBarGradient: 'linear-gradient(135deg, #6D5AE0 0%, #8E7BFF 100%)',
         backgroundColor: '#F5F6F8',
-        cardBackground: '#FFFFFF',
+        cardBackground: '#e8e5de',
         textColor: '#1E2229',
         secondaryTextColor: '#5C6472',
         borderColor: '#E3E6EC',
         accentColor: '#6D5AE0',
         buttonBackground: '#6D5AE0',
         buttonTextColor: '#FFFFFF',
-        hoverBackground: '#EFECFF'
+        hoverBackground: '#ddd6c9'
     },
     'chengzhi-dark': {
         name: '澄纸·深色',

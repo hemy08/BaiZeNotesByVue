@@ -614,12 +614,27 @@ describe('handleThemeBroadcast / subscribeThemeUpdates：多窗口广播', () =>
         expect(document.documentElement.style.getPropertyValue('--theme-background-color')).toBe(
             DARK_NAME_STYLES.backgroundColor
         )
-        // 深色主题名 → custom-theme 基色 vs-dark（沿用旧启发式）
+        // 深色卡片面 → custom-theme 基色 vs-dark（按实际表面亮度判定）
         expect(monacoMock.editor.defineTheme).toHaveBeenCalledWith(
             'custom-theme',
             expect.objectContaining({ base: 'vs-dark' })
         )
         expect(theme.currentThemeStyles.value).toEqual(DARK_NAME_STYLES)
+    })
+
+    it('深色卡片即使主题名不含深/黑也使用 vs-dark 基色', async () => {
+        const theme = useTheme()
+        const data: ThemeUpdateData = {
+            separateEditorTheme: false,
+            monacoTheme: 'vs',
+            themeStyles: { ...DARK_NAME_STYLES, name: '白泽文字' }
+        }
+        await theme.handleThemeBroadcast({}, data)
+
+        expect(monacoMock.editor.defineTheme).toHaveBeenCalledWith(
+            'custom-theme',
+            expect.objectContaining({ base: 'vs-dark' })
+        )
     })
 
     it('广播订阅为单例：重复订阅只注册一次，清理函数相同且可移除监听', async () => {
