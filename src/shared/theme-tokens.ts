@@ -2,11 +2,11 @@
  * 语义令牌派生（shared 纯函数层，无任何运行时副作用）
  *
  * ## 为什么需要本模块
- * 31 套应用主题（`src/main/config/theme-config.ts` 的 `ThemeStyles`）只提供 10 个基础配色字段，
+ * 34 套应用主题（`src/main/config/theme-config.ts` 的 `ThemeStyles`）只提供 10 个基础配色字段，
  * 而视觉升级需要 18 个语义颜色令牌（`--ui-*`）：页面底/卡片底/凹陷底、工具窗面、两级边框、
  * 三级文字、强调色三态、四个状态色、焦点环与选区。本模块把「10 字段 → 18 语义令牌」的派生
  * 规则收敛为**唯一实现**，供渲染层 `composables/useTheme.ts` 在应用主题时写入 CSS 变量，
- * 供主题契约测试做「28 主题 × 全部令牌」的静态完整性校验。
+ * 供主题契约测试做「34 主题 × 全部令牌」的静态完整性校验。
  *
  * ## 派生规则（对齐视觉升级方案 §5.1）
  * - `bg` = backgroundColor；`bg-elevated` / `surface` = cardBackground；

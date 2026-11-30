@@ -6,7 +6,7 @@
 
 ## 1. 目标与分层
 
-- **目标**：把「颜色 / 尺寸 / 形状 / 阴影 / 层级 / 动效」收敛为语义令牌，让 31 套主题、4 种界面风格、3 档界面密度互不干扰地组合。
+- **目标**：把「颜色 / 尺寸 / 形状 / 阴影 / 层级 / 动效」收敛为语义令牌，让 34 套主题、4 种界面风格、3 档界面密度互不干扰地组合。
 - **主题**只提供颜色（由 10 个基础配色字段派生 18 个语义颜色令牌）。
 - **风格**只提供材质与装饰（透明度、模糊、阴影、边框、圆角），由根元素 `data-style` 切换。
 - **密度**只提供尺寸节奏（行高、控件高、内边距、标题栏高、UI 字号），由根元素 `data-density` 切换。
@@ -14,7 +14,7 @@
 
 | 层                    | 真源                                                                           | 消费方式                                      |
 | --------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
-| 主题颜色（31 套）     | `src/main/config/theme-config.ts`                                              | `useTheme.applyThemeStyles` 写根元素 CSS 变量 |
+| 主题颜色（34 套）     | `src/main/config/theme-config.ts`                                              | `useTheme.applyThemeStyles` 写根元素 CSS 变量 |
 | 语义颜色令牌（18 个） | `src/shared/theme-tokens.ts`                                                   | 根元素 `--ui-*` 变量                          |
 | 风格层（4 风格）      | `src/shared/constants/ui/ui-style.ts` + `src/renderer/src/styles/ui-style.css` | 根元素 `data-style` + `--ui-*` 材质变量       |
 | 密度层（3 档）        | 同上（`data-density`）                                                         | 根元素 `--ui-row-height` 等尺寸变量           |
@@ -227,10 +227,10 @@
 ## 8. 验收与守护
 
 - 令牌派生：`tests/unit/theme/theme-tokens.test.ts`（颜色工具、派生规则、非法值兜底、分组判定）。
-- 31 主题覆盖：`tests/unit/contract/theme-contract.test.ts`（31 × 18 完整性、分组、`theme.css` 默认值）。
+- 34 主题覆盖：`tests/unit/contract/theme-contract.test.ts`（34 × 18 完整性、分组、`theme.css` 默认值）。
 - 风格/密度：`tests/unit/theme/ui-style-tokens.test.ts`（4 × 3 令牌完整性、CSS 与 TS 单一真源、默认值 = 既有观感）。
 - 主题单真源：`tests/unit/composables/useTheme.test.ts`（20 + 18 变量写入、幂等、降级路径）。
-- P2 跨组件验收：`tests/unit/visual/visual-p2-acceptance.test.ts`（层级收敛 / 菜单栏高度单一实现 / 宽度阶梯迁移 / 纸感版式 / 图标规范 / 硬编码清理不变量 / 78 张矩阵组合数 / 31 主题对比度扫描；1.5.6 追加 **z-index 应用层相对阶梯化**（100~120 相对档位、层序逐对保持、常量与 CSS 变量单一真源）与 **REQ-14 glass 弱效果增强**（0.72 低透明度 + 0.30 高光边、平坦背景可感知实现链、其它风格/降级档不受影响）静态契约）。
+- P2 跨组件验收：`tests/unit/visual/visual-p2-acceptance.test.ts`（层级收敛 / 菜单栏高度单一实现 / 宽度阶梯迁移 / 纸感版式 / 图标规范 / 硬编码清理不变量 / 78 张矩阵组合数 / 34 主题对比度扫描；1.5.6 追加 **z-index 应用层相对阶梯化**（100~120 相对档位、层序逐对保持、常量与 CSS 变量单一真源）与 **REQ-14 glass 弱效果增强**（0.72 低透明度 + 0.30 高光边、平坦背景可感知实现链、其它风格/降级档不受影响）静态契约）。
 - 真实截图软门禁：`e2e/visual-matrix.spec.ts`（`E2E_VISUAL=1` 触发，截图归档 `out/visual-1.5.5-p2/`，像素差异只告警不阻塞）。
 - 清理清单：`docs/design/P2-VERIFICATION.md`（T15 剩余硬编码分类与处置）。
 

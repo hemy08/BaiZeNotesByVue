@@ -1,9 +1,9 @@
 /**
- * 31 套应用主题对比度硬门禁回归测试（1.5.6 方案一批次 A / REQ-01、REQ-02、REQ-03）
+ * 34 套应用主题对比度硬门禁回归测试（1.5.6 方案一批次 A / REQ-01、REQ-02、REQ-03）
  *
  * 守护目标：
- * 1. 真实主题数据全部达标：31 主题 × 6 组对比度（正文/页面底、正文/卡片面、次要/页面底、
- *    次要/卡片面、按钮文字/按钮底、强调色/页面底）+ 31 项「声明分组 = 实测明暗」；
+ * 1. 真实主题数据全部达标：34 主题 × 6 组对比度（正文/页面底、正文/卡片面、次要/页面底、
+ *    次要/卡片面、按钮文字/按钮底、强调色/页面底）+ 34 项「声明分组 = 实测明暗」；
  * 2. 红→绿回归证据：把 1.5.5 扫描到的**修正前历史配色/分组**注入门禁，必须失败（说明护栏
  *    确实能拦住回归），再用当前真源验证通过；
  * 3. 门禁脚本自身逻辑边界：颜色解析、相对亮度、WCAG 阈值（4.5 / 3）临界值、非法颜色；
@@ -114,17 +114,17 @@ function failureCodes(result: ContrastResult): string[] {
 // =============================================================================================
 // 1. 真实主题数据（REQ-01 / REQ-02 / REQ-03 验收）
 // =============================================================================================
-describe('31 套主题对比度硬门禁（真实真源）', () => {
-    it('主题数为 31，全部 186 项对比度组合与 31 项分组一致性均通过', () => {
+describe('34 套主题对比度硬门禁（真实真源）', () => {
+    it('主题数为 34，全部 204 项对比度组合与 34 项分组一致性均通过', () => {
         const result = gate.checkThemeContrast()
         expect(result.ok).toBe(true)
-        expect(result.themeCount).toBe(31)
-        expect(result.contrastCheckCount).toBe(31 * gate.CONTRAST_RULES.length)
-        expect(result.groupCheckCount).toBe(31)
+        expect(result.themeCount).toBe(34)
+        expect(result.contrastCheckCount).toBe(34 * gate.CONTRAST_RULES.length)
+        expect(result.groupCheckCount).toBe(34)
         expect(result.failures).toEqual([])
     })
 
-    it('逐主题逐组合断言阈值：六项对比度全部达标（31 × 6）', () => {
+    it('逐主题逐组合断言阈值：六项对比度全部达标（34 × 6）', () => {
         const { rows } = gate.checkThemeContrast()
         const thresholds = gate.WCAG_THRESHOLDS
         let checked = 0
@@ -142,7 +142,7 @@ describe('31 套主题对比度硬门禁（真实真源）', () => {
             expect(thresholds.buttonTextOnButton).toBe(4.5)
             expect(thresholds.accentOnBackground).toBe(3)
         }
-        expect(checked).toBe(31 * 6)
+        expect(checked).toBe(34 * 6)
     })
 
     it('REQ-01：14 套历史按钮对比度不足主题全部 ≥4.5（当前真源）', () => {
@@ -173,10 +173,10 @@ describe('31 套主题对比度硬门禁（真实真源）', () => {
         }
     })
 
-    it('REQ-02：三组声明数量 15 / 9 / 7，声明分组与实测明暗一致', () => {
+    it('REQ-02：三组声明数量 17 / 10 / 7，声明分组与实测明暗一致', () => {
         const declared = gate.parseDeclaredGroups()
-        expect(declared.light).toHaveLength(15)
-        expect(declared.dark).toHaveLength(9)
+        expect(declared.light).toHaveLength(17)
+        expect(declared.dark).toHaveLength(10)
         expect(declared.eyecare).toHaveLength(7)
         // 2026-11-28 修正：forest 实测浅色底 → 浅色组；baize-text / baize-starry 实测深色底 → 深色组
         expect(declared.light).toContain('forest')
@@ -429,16 +429,16 @@ describe('门禁脚本存在性与可执行约定', () => {
         expect(source).toContain('主题对比度门禁')
     })
 
-    it('CLI --brief：exit 0，输出 31 主题汇总（质量基线/CI 可直接调用）', () => {
+    it('CLI --brief：exit 0，输出 34 主题汇总（质量基线/CI 可直接调用）', () => {
         const output = execFileSync(process.execPath, [GATE_SCRIPT, '--brief'], {
             encoding: 'utf8',
             cwd: ROOT
         })
-        expect(output).toContain('主题总数：31')
+        expect(output).toContain('主题总数：34')
         expect(output).toContain('✅ 全部通过')
     })
 
-    it('CLI 默认输出：31 行主题表格 + 汇总，并可 --json 输出结构化结果', () => {
+    it('CLI 默认输出：34 行主题表格 + 汇总，并可 --json 输出结构化结果', () => {
         const textOutput = execFileSync(process.execPath, [GATE_SCRIPT], {
             encoding: 'utf8',
             cwd: ROOT
@@ -459,8 +459,8 @@ describe('门禁脚本存在性与可执行约定', () => {
         })
         const parsed = JSON.parse(jsonOutput) as ContrastResult
         expect(parsed.ok).toBe(true)
-        expect(parsed.themeCount).toBe(31)
-        expect(parsed.rows).toHaveLength(31)
+        expect(parsed.themeCount).toBe(34)
+        expect(parsed.rows).toHaveLength(34)
     })
 
     it('非法参数：输出错误并 exit 1（门禁脚本不接受未知开关）', () => {

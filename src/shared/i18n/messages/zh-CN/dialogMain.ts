@@ -172,24 +172,24 @@ export default {
         techStackTitle: '技术栈',
         // REL-16：1.6.1 开发中（最新发布版本为 1.6.0），发布时定稿日期与内容。
         v161: {
-            title: '1.6.1 主题可辨识与「暖沙纸感」',
+            title: '1.6.1 主题可辨识与四套新主题',
             highlights: {
                 h1: '浅色主题卡片与编辑器背景可辨识：14 套浅色主题的卡片/悬停底色改为带主题色的浅色面，编辑器跟随应用主题时可感知差异',
-                h2: '新增第 31 套应用主题「暖沙纸感」（warm-sand）：取自 BaiZeNotesRust UI 原型浅色令牌，暖沙纸感、低对比；浅色 15 / 深色 9 / 护眼 7 = 31',
-                h3: '配色去重：修正 coral 与 lavender 完全重复的页面/卡片底色、baize-text 与 icon 重复的深色面；31 套主题卡片面两两唯一，浅色组最小 RGB 距离 12.96',
-                h4: '深色主题 Monaco 编辑器基色改为按卡片实际亮度判定；帮助截图 20 张重新采集、HTML / PDF 重建；主题对比度门禁扩展为 31×6=186 项'
+                h2: '新增四套应用主题：暖沙纸感（warm-sand）、夜航蓝（night-voyage）、雾松青（mist-pine）、赤陶（terracotta）；浅色 17 / 深色 10 / 护眼 7 = 34',
+                h3: '配色去重：修正 coral 与 lavender 完全重复的页面/卡片底色、baize-text 与 icon 重复的深色面；34 套主题卡片面两两唯一，浅色组最小 RGB 距离 8.60',
+                h4: '深色主题 Monaco 编辑器基色改为按卡片实际亮度判定；帮助截图 20 张重新采集、HTML / PDF 重建；主题对比度门禁扩展为 34×6=204 项'
             },
             features: {
-                f1: '第 31 套主题「暖沙纸感」：页面底 #F4F1EA / 卡片面 #FFFDF8 / 正文 #211F1B / 强调色 #6D5AE0 / 悬停 #F0ECE2；同步 theme-config、ThemeType、LIGHT_THEME_TYPES、中英 themeNames 四步真源',
+                f1: '四套新主题：暖沙纸感（#F4F1EA / #FFFDF8 / #6D5AE0）、夜航蓝（#0B1220 / #121C2D / #E0A458）、雾松青（#EDF3EE / #F7FAF7 / #3F7D68）、赤陶（#F8EEE8 / #FFEDE2 / #B55432）；同步 theme-config、ThemeType、浅/深分组、中英 themeNames 四步真源',
                 f2: '浅色主题配色调整：baize / warm / light / lavender / coral / mint / sunset / rose / forest / baize-beast / baize-clear / baize-data-light / baize-mirror-light / chengzhi 共 14 套的 cardBackground 与 hoverBackground 改为带主题色的浅色面',
-                f3: '主题对比度门禁扩展：31 套主题 × 6 项对比度组合 = 186 项 + 31 项分组一致性校验，新增主题必须通过全部门禁',
+                f3: '主题对比度门禁扩展：34 套主题 × 6 项对比度组合 = 204 项 + 34 项分组一致性校验，新增主题必须通过全部门禁',
                 f4: '帮助文档同步：20 张帮助截图重新采集（webp + PDF 用 png），HTML / PDF 由生成脚本重建，截图与当前主题一致'
             },
             improvements: {
-                i1: '新增配色可辨识度回归测试：31 套主题卡片面两两唯一、浅色组两两 RGB 欧氏距离 ≥ 8、coral 与 lavender 底色不同、baize-text 与 icon 深色面不同',
+                i1: '新增配色可辨识度回归测试：34 套主题卡片面两两唯一、浅色组两两 RGB 欧氏距离 ≥ 8、coral 与 lavender 底色不同、baize-text 与 icon 深色面不同',
                 i2: '深色主题 Monaco custom-theme 基色改为按 cardBackground 实际亮度选择 vs/vs-dark，修正白泽图标 / 白泽文字 / 白泽星空等深色表面误用亮色基色的问题',
-                i3: '同步 E2E 主题卡片数量（31 套、浅 15 / 深 9 / 护眼 7）与单测 / 契约 / i18n / 视觉计数；质量基线同步测试 492 文件 / 9,252 用例',
-                i4: 'README / 设计文档 DESIGN / 开发规范的主题数量口径统一为 31 套（浅色 15），历史报告保留时点数字'
+                i3: '同步 E2E 主题卡片数量（34 套、浅 17 / 深 10 / 护眼 7）与单测 / 契约 / i18n / 视觉计数；质量基线同步测试 492 文件 / 9,252 用例',
+                i4: 'README / 设计文档 DESIGN / 开发规范的主题数量口径统一为 34 套（浅色 17），历史报告保留时点数字'
             },
             fixes: {
                 x1: '修复浅色主题卡片与页面底色过于接近导致卡片 / 编辑器背景难以辨识的问题（14 套浅色主题）',

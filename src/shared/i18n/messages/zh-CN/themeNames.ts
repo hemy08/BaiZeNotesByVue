@@ -1,6 +1,6 @@
 /**
  * 主题名称与描述词条（中）
- * CMP-30 收尾：应用主题（31 个）与 Monaco 编辑器主题的名称/描述统一走 i18n key，
+ * CMP-30 收尾：应用主题（34 个）与 Monaco 编辑器主题的名称/描述统一走 i18n key，
  * 主题数据（main/config/theme-config.ts、main/config/theme-registry.ts）保留原中文字段，
  * 仅在词典缺失时作为回退（theme.nameKey ?? theme.name）。
  * 键形约定：
@@ -133,6 +133,18 @@ export default {
         'warm-sand': {
             name: '暖沙纸感',
             description: '暖沙纸感、低对比的浅色主题'
+        },
+        'night-voyage': {
+            name: '夜航蓝',
+            description: '深蓝与琥珀点缀的夜间主题'
+        },
+        'mist-pine': {
+            name: '雾松青',
+            description: '低饱和灰绿的浅色主题'
+        },
+        terracotta: {
+            name: '赤陶',
+            description: '赤陶暖橙的浅色主题'
         }
     },
     monaco: {

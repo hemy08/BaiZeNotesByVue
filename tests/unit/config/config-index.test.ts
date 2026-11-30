@@ -156,7 +156,7 @@ describe('config/index re-exports', () => {
 
         it('should return the default theme', () => {
             expect(configIndex.getCurrentTheme()).toBe('baize')
-            expect(configIndex.getAllThemes()).toHaveLength(31)
+            expect(configIndex.getAllThemes()).toHaveLength(34)
         })
 
         it('should resolve built-in monaco theme data to null', async () => {

@@ -1,6 +1,6 @@
 /**
  * Theme names and descriptions (en)
- * CMP-30 wrap-up: app themes (31) and Monaco editor themes share these keys;
+ * CMP-30 wrap-up: app themes (34) and Monaco editor themes share these keys;
  * the original Chinese fields remain in theme data as a fallback only.
  * Key layout:
  * - themeNames.app.<themeId>.name / themeNames.app.<themeId>.description
@@ -132,6 +132,18 @@ export default {
         'warm-sand': {
             name: 'Warm Sand Paper',
             description: 'Warm sand paper-like light theme'
+        },
+        'night-voyage': {
+            name: 'Night Voyage',
+            description: 'Navy night theme with amber accents'
+        },
+        'mist-pine': {
+            name: 'Mist Pine',
+            description: 'Low-saturation sage light theme'
+        },
+        terracotta: {
+            name: 'Terracotta',
+            description: 'Warm terracotta light theme'
         }
     },
     monaco: {

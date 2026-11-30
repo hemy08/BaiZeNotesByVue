@@ -2,7 +2,7 @@
  * 应用主题明暗分组共享常量（第 2 批契约重构 2.5：主题分类清单唯一真源）。
  *
  * ## 为什么需要本文件
- * 31 套应用主题的明暗/护眼归属此前在渲染层被**三处**各自维护，且已互相矛盾：
+ * 34 套应用主题的明暗/护眼归属此前在渲染层被**三处**各自维护，且已互相矛盾：
  * 1. `ThemeSettingDialog.vue` 的浅色/深色/护眼 3 组硬编码清单（主题设置对话框的展示口径）；
  * 2. `BaiZeNotes.vue` 的 `darkThemeTypes`（决定标题栏 logo 用深色版还是浅色版）；
  * 3. `useConfigStore.ts` 的 `isDarkTheme`（按主题 id 是否含 `dark` / `深` 猜明暗）。
@@ -40,6 +40,12 @@
  *
  * 说明：本文件只被渲染层与测试引用（主进程主题实现不依赖分组口径），是纯常量 + 纯函数，
  * 与 shared/constants 其余文件一样零运行时副作用。
+ *
+ * ## 分组基线更新（2026-11-30，第 32~34 套主题）
+ * 新增 night-voyage（夜航蓝，实测深色底）→ 深色组；mist-pine（雾松青）/ terracotta（赤陶）
+ * （均实测浅色底）→ 浅色组。三组基线由浅色 15 / 深色 9 / 护眼 7 = 31 更新为
+ * **浅色 17 / 深色 10 / 护眼 7 = 34**；对比度门禁（声明分组 = 实测明暗）同步扩展为
+ * 34 主题 × 6 组 = 204 项对比度 + 34 项分组一致性。
  */
 import type { ThemeType } from '../../types/theme'
 
@@ -57,10 +63,12 @@ export interface ThemeGroup {
 }
 
 /**
- * 浅色系主题（15 项，主题设置对话框「浅色主题」分组）。
+ * 浅色系主题（17 项，主题设置对话框「浅色主题」分组）。
  * 2026-11-28 REQ-02：`baize-text` / `baize-starry`（实测深色底）移入深色组，
  * `forest`（实测浅色底）由深色组移入本组；其余 12 项沿用迁移前 UI 分类基线。
  * 2026-11-30 第 31 套：`warm-sand`（暖沙纸感，实测浅色底）追加到本组末尾，浅色 14 → 15。
+ * 2026-11-30 第 32~34 套：`mist-pine`（雾松青）/ `terracotta`（赤陶，均实测浅色底）
+ * 追加到本组末尾，浅色 15 → 17。
  */
 export const LIGHT_THEME_TYPES = [
     'baize',
@@ -77,13 +85,16 @@ export const LIGHT_THEME_TYPES = [
     'baize-data-light',
     'baize-mirror-light',
     'chengzhi',
-    'warm-sand'
+    'warm-sand',
+    'mist-pine',
+    'terracotta'
 ] as const satisfies readonly ThemeType[]
 
 /**
- * 深色系主题（9 项，主题设置对话框「深色主题」分组）。
+ * 深色系主题（10 项，主题设置对话框「深色主题」分组）。
  * 2026-11-28 REQ-02：`forest`（实测浅色底）移出本组；`baize-text` / `baize-starry`
  * （实测深色底，描述也自述深色主题）移入本组；其余 6 项沿用迁移前 UI 分类基线。
+ * 2026-11-30 第 32~34 套：`night-voyage`（夜航蓝，实测深色底）追加到本组末尾，深色 9 → 10。
  */
 export const DARK_THEME_TYPES = [
     'dark',
@@ -94,7 +105,8 @@ export const DARK_THEME_TYPES = [
     'baize-starry',
     'baize-data-dark',
     'baize-mirror-dark',
-    'chengzhi-dark'
+    'chengzhi-dark',
+    'night-voyage'
 ] as const satisfies readonly ThemeType[]
 
 /**
@@ -157,7 +169,7 @@ export function isEyecareThemeType(themeType: string): boolean {
  * - `mint`（薄荷清风）：高饱和薄荷绿底，模糊面与正文底同色易失去层次；
  * - `forest`（森林秘境）：深绿强调色 + 浅绿底，透明叠加后分区线不可辨。
  *
- * 其余主题（含 31 套中的中性浅色/深色主题与 7 套护眼主题）不在此列；护眼主题单独按
+ * 其余主题（含 34 套中的中性浅色/深色主题与 7 套护眼主题）不在此列；护眼主题单独按
  * 「降低透明度、提高对比」处理（见 ui-style 常量与视觉升级方案 §5.1 表格）。
  */
 export const SATURATED_THEME_TYPES = [

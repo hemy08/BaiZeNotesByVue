@@ -3,14 +3,15 @@
  *
  * 目标（全部为「真源 ⇄ 契约 ⇄ 消费方」三方一致性检查，不 import 主进程运行时模块）：
  * 1. shared/types/theme.ts 的 ThemeType 联合 == 主进程 theme-config.ts 的 themes 注册表键
- *    （31 项，双向核对）——主题标识只有这一处真源；
- * 2. shared/constants/ui/theme.ts 的 THEME_GROUPS 覆盖全部 31 项、不重不漏，分组为
- *    light 15 / dark 9 / eyecare 7（2026-11-28 REQ-02 按实测明暗修正后；历史 UI 分类基线为
- *    14 / 7 / 7，因 forest / baize-text / baize-starry 三套声明与实测明暗相反已校正）；
+ *    （34 项，双向核对）——主题标识只有这一处真源；
+ * 2. shared/constants/ui/theme.ts 的 THEME_GROUPS 覆盖全部 34 项、不重不漏，分组为
+ *    light 17 / dark 10 / eyecare 7（2026-11-28 REQ-02 按实测明暗修正后；历史 UI 分类基线为
+ *    14 / 7 / 7，因 forest / baize-text / baize-starry 三套声明与实测明暗相反已校正；
+ *    2026-11-30 第 32~34 套主题后为 17 / 10 / 7）；
  * 3. 分组标题 i18n key 在 zh-CN / en-US 词典中均存在；
  * 4. 渲染层消费方（主题设置对话框 / 标题栏 logo / config store）确实引用 shared 清单，
  *    且不再保留硬编码主题 id 数组（防回归：避免又回到三处各自维护）；
- * 5. 视觉升级 P0：31 套主题 × 18 个语义令牌全部可派生 / 全部合法、语义色分组正确、
+ * 5. 视觉升级 P0：34 套主题 × 18 个语义令牌全部可派生 / 全部合法、语义色分组正确、
  *    theme.css :root 默认值与 baize 主题派生结果逐项一致、useTheme 真正写入 --ui-* 变量；
  * 6. 主题配色自洽性：页面底与卡片面不得明暗相反、正文/次要文字在页面底上达到 AA 基线
  *    （2026-11-27 dark 主题历史数据修复的回归护栏）。
@@ -120,7 +121,7 @@ function stripHtmlComments(source: string): string {
     return source.replace(/<!--[\s\S]*?-->/g, '')
 }
 
-/** 解析 shared/types/theme.ts 的 ThemeType 联合（31 个单引号字符串字面量） */
+/** 解析 shared/types/theme.ts 的 ThemeType 联合（34 个单引号字符串字面量） */
 function parseThemeTypeUnion(): string[] {
     const source = readSource(THEME_TYPES_FILE)
     const marker = 'export type ThemeType ='
@@ -160,13 +161,13 @@ const REGISTRY_KEYS = parseThemeRegistryKeys()
 const GROUPED_TYPES = THEME_GROUPS.flatMap((group) => [...group.types])
 
 describe('主题标识真源一致性', () => {
-    it('shared ThemeType 联合应为 31 项且无重复', () => {
-        expect(THEME_TYPE_UNION).toHaveLength(31)
-        expect(new Set(THEME_TYPE_UNION).size).toBe(31)
+    it('shared ThemeType 联合应为 34 项且无重复', () => {
+        expect(THEME_TYPE_UNION).toHaveLength(34)
+        expect(new Set(THEME_TYPE_UNION).size).toBe(34)
     })
 
     it('主进程 themes 注册表键集合应与 shared ThemeType 联合完全一致（双向）', () => {
-        expect(REGISTRY_KEYS).toHaveLength(31)
+        expect(REGISTRY_KEYS).toHaveLength(34)
         expect([...REGISTRY_KEYS].sort()).toEqual([...THEME_TYPE_UNION].sort())
     })
 
@@ -182,15 +183,15 @@ describe('主题明暗分组清单（THEME_GROUPS）', () => {
         expect(THEME_GROUPS.map((group) => group.id)).toEqual(['light', 'dark', 'eyecare'])
     })
 
-    it('三组数量应为 15 / 9 / 7（2.0 澄纸浅/深 + 第 31 套暖沙纸感后的分组基线）', () => {
-        expect(LIGHT_THEME_TYPES).toHaveLength(15)
-        expect(DARK_THEME_TYPES).toHaveLength(9)
+    it('三组数量应为 17 / 10 / 7（2.0 澄纸 + 第 31 套暖沙纸感 + 第 32~34 套主题后的分组基线）', () => {
+        expect(LIGHT_THEME_TYPES).toHaveLength(17)
+        expect(DARK_THEME_TYPES).toHaveLength(10)
         expect(EYECARE_THEME_TYPES).toHaveLength(7)
     })
 
-    it('三组合计应覆盖全部 31 项且不重不漏', () => {
-        expect(GROUPED_TYPES).toHaveLength(31)
-        expect(new Set(GROUPED_TYPES).size).toBe(31)
+    it('三组合计应覆盖全部 34 项且不重不漏', () => {
+        expect(GROUPED_TYPES).toHaveLength(34)
+        expect(new Set(GROUPED_TYPES).size).toBe(34)
         expect([...GROUPED_TYPES].sort()).toEqual([...THEME_TYPE_UNION].sort())
     })
 
@@ -399,13 +400,13 @@ describe('CSS 单次注入（第 4 批 4.5 / M6）', () => {
 })
 
 // =============================================================================================
-// 视觉升级 P0（T1）：31 套主题 × 18 个语义令牌完整性
+// 视觉升级 P0（T1）：34 套主题 × 18 个语义令牌完整性
 //
 // 目标：不 import 主进程运行时模块（避免 electron-store 依赖链），静态解析 theme-config.ts
-// 的 themes 注册表，对每套主题实际调用共享派生函数，验证「31 × 18 = 558」个令牌全部可得
+// 的 themes 注册表，对每套主题实际调用共享派生函数，验证「34 × 18 = 612」个令牌全部可得
 // 且全部是合法 CSS 颜色；同时锁定语义色分组、theme.css :root 默认值、useTheme 写入路径。
 // =============================================================================================
-describe('31 套主题 × 18 语义令牌派生完整性 + 配色自洽性（视觉升级 P0）', () => {
+describe('34 套主题 × 18 语义令牌派生完整性 + 配色自洽性（视觉升级 P0）', () => {
     /** 主题注册表中参与语义令牌派生的 7 个配色字段 */
     const TOKEN_COLOR_FIELDS = [
         'backgroundColor',
@@ -458,8 +459,8 @@ describe('31 套主题 × 18 语义令牌派生完整性 + 配色自洽性（视
 
     const THEME_ENTRIES = parseThemeColorEntries()
 
-    it('静态解析出 31 个主题条目，每个条目 7 个配色字段均为合法颜色', () => {
-        expect(THEME_ENTRIES).toHaveLength(31)
+    it('静态解析出 34 个主题条目，每个条目 7 个配色字段均为合法颜色', () => {
+        expect(THEME_ENTRIES).toHaveLength(34)
         expect(THEME_ENTRIES.map((entry) => entry.type).sort()).toEqual(
             [...THEME_TYPE_UNION].sort()
         )
@@ -473,7 +474,7 @@ describe('31 套主题 × 18 语义令牌派生完整性 + 配色自洽性（视
         }
     })
 
-    it('每套主题都能派生全部 18 个语义令牌，且全部是合法 CSS 颜色（31 × 18 = 558 项）', () => {
+    it('每套主题都能派生全部 18 个语义令牌，且全部是合法 CSS 颜色（34 × 18 = 612 项）', () => {
         let checkedTokens = 0
         for (const entry of THEME_ENTRIES) {
             const source = entry.colors as unknown as SemanticTokenSource
@@ -491,7 +492,7 @@ describe('31 套主题 × 18 语义令牌派生完整性 + 配色自洽性（视
             const variables = buildSemanticCssVariables(source, group)
             expect(Object.keys(variables)).toHaveLength(18)
         }
-        expect(checkedTokens).toBe(31 * 18)
+        expect(checkedTokens).toBe(34 * 18)
     })
 
     it('语义色分组：护眼组全部 eyecare，浅色/深色组与表面亮度判定一致（REQ-02 修正后）', () => {
@@ -594,7 +595,7 @@ describe('31 套主题 × 18 语义令牌派生完整性 + 配色自洽性（视
     // 改成与卡片相反明暗（或页面底正文不可读）都会被静态契约直接拦截。
     // =========================================================================================
 
-    it('31 套主题页面底与卡片面明暗一致，且正文/次要文字在页面底上可读（AA 基线）', () => {
+    it('34 套主题页面底与卡片面明暗一致，且正文/次要文字在页面底上可读（AA 基线）', () => {
         for (const entry of THEME_ENTRIES) {
             const source = entry.colors as unknown as SemanticTokenSource
             const group = resolveSemanticThemeGroup(entry.type, source)

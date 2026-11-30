@@ -29,7 +29,7 @@ import type { MonacoThemeConfig } from './theme-registry'
 export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
 
 /**
- * 31 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
+ * 34 套应用主题配色真源（1.5.6 方案一批次 A：主题可读性治理 / REQ-01、REQ-03）
  *
  * 2026-11-28 对比度修复（依据 out/tmp/fix-dark-theme/theme-consistency-scan.json 实测）：
  * - 14 套浅色主题的「按钮文字（白）/按钮底（原强调色）」对比度仅 2.30~4.23:1，不足 WCAG AA。
@@ -64,6 +64,19 @@ export type { MonacoThemeType, ThemeConfig, ThemeStyles, ThemeType }
  *   次要文字 #5B564C、边框 #E5DFD2、强调 #6D5AE0、悬停 #F0ECE2、顶栏渐变 #6D5AE0→#5B48C9）；
  * - 归入浅色组（LIGHT_THEME_TYPES 末尾）：浅色 14→15、深色 9、护眼 7，合计 31 套；
  * - 对比度门禁同步扩展为 31 主题 × 6 组 = 186 项对比度 + 31 项分组一致性。
+ *
+ * 2026-11-30 第 32~34 套主题（night-voyage / mist-pine / terracotta）：
+ * - night-voyage（夜航蓝，深色）：深蓝与琥珀点缀的夜间主题；页面底 #0B1220、卡片面 #121C2D、
+ *   正文 #DCE6F5、次要文字 #92A4BC、强调 #E0A458、悬停 #1A273C，归入深色组（深色 9→10）；
+ * - mist-pine（雾松青，浅色）：低饱和灰绿的浅色主题；页面底 #EDF3EE、卡片面 #F7FAF7、
+ *   正文 #1E2A24、次要文字 #5B6B60、强调 #3F7D68、悬停 #E2EDE5，归入浅色组（浅色 15→17）；
+ * - terracotta（赤陶，浅色）：赤陶暖橙的浅色主题；页面底 #F8EEE8、卡片面 #FFEDE2、
+ *   正文 #2E201A、次要文字 #6C5448、强调 #B55432、悬停 #F6D9C9，归入浅色组；
+ * - 三套均通过对比度硬门禁 6 项组合（正文/底 13.21~14.87、正文/卡 13.56~14.15、
+ *   次要/底 5.02~7.36、次要/卡 5.37~6.72、按钮文字/底 4.83~8.13、强调/底 4.29~8.58）；
+ * - 分组基线更新为浅色 17 / 深色 10 / 护眼 7 = 34 套；对比度门禁同步扩展为
+ *   34 主题 × 6 组 = 204 项对比度 + 34 项分组一致性；
+ * - 浅色组 17 套卡片面两两唯一、组内 RGB 欧氏距离 ≥ 8（当前最小 8.60，warm-sand ↔ mist-pine）。
  */
 export const themes: Record<ThemeType, ThemeStyles> = {
     baize: {
@@ -571,6 +584,57 @@ export const themes: Record<ThemeType, ThemeStyles> = {
         buttonBackground: '#6D5AE0',
         buttonTextColor: '#FFFFFF',
         hoverBackground: '#F0ECE2'
+    },
+    // 2026-11-30 第 32~34 套主题（只新增，不改存量 31 套）：
+    // night-voyage（深色，深色 9→10）、mist-pine / terracotta（浅色，浅色 15→17），
+    // 合计 34 套；四步真源（themes + ThemeType + THEME_GROUPS + 双语 themeNames）同步。
+    'night-voyage': {
+        name: '夜航蓝',
+        nameKey: 'themeNames.app.night-voyage.name',
+        description: '深蓝与琥珀点缀的夜间主题',
+        descKey: 'themeNames.app.night-voyage.description',
+        titleBarGradient: 'linear-gradient(135deg, #16243A 0%, #0B1220 100%)',
+        backgroundColor: '#0B1220',
+        cardBackground: '#121C2D',
+        textColor: '#DCE6F5',
+        secondaryTextColor: '#92A4BC',
+        borderColor: '#27364A',
+        accentColor: '#E0A458',
+        buttonBackground: '#E0A458',
+        buttonTextColor: '#101828',
+        hoverBackground: '#1A273C'
+    },
+    'mist-pine': {
+        name: '雾松青',
+        nameKey: 'themeNames.app.mist-pine.name',
+        description: '低饱和灰绿的浅色主题',
+        descKey: 'themeNames.app.mist-pine.description',
+        titleBarGradient: 'linear-gradient(135deg, #3F7D68 0%, #2E5C4C 100%)',
+        backgroundColor: '#EDF3EE',
+        cardBackground: '#F7FAF7',
+        textColor: '#1E2A24',
+        secondaryTextColor: '#5B6B60',
+        borderColor: '#D8E2DA',
+        accentColor: '#3F7D68',
+        buttonBackground: '#3F7D68',
+        buttonTextColor: '#FFFFFF',
+        hoverBackground: '#E2EDE5'
+    },
+    terracotta: {
+        name: '赤陶',
+        nameKey: 'themeNames.app.terracotta.name',
+        description: '赤陶暖橙的浅色主题',
+        descKey: 'themeNames.app.terracotta.description',
+        titleBarGradient: 'linear-gradient(135deg, #B55432 0%, #8A3D24 100%)',
+        backgroundColor: '#F8EEE8',
+        cardBackground: '#FFEDE2',
+        textColor: '#2E201A',
+        secondaryTextColor: '#6C5448',
+        borderColor: '#E8D3C6',
+        accentColor: '#B55432',
+        buttonBackground: '#B55432',
+        buttonTextColor: '#FFFFFF',
+        hoverBackground: '#F6D9C9'
     }
 }
 
@@ -702,7 +766,7 @@ function getStore(): Store<ThemeStoreShape> {
 }
 
 /**
- * 全部应用主题（31 项，顺序即 `themes` 注册表定义顺序）。
+ * 全部应用主题（34 项，顺序即 `themes` 注册表定义顺序）。
  * 第 2 批：返回类型改用 shared 的 `ThemeListResult`（= ThemeListItem[]），
  * 与 IPC.THEME.GET_ALL_THEMES 的响应契约同一真源。
  */

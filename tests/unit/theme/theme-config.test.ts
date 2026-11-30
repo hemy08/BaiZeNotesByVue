@@ -2,7 +2,7 @@
  * theme-config.ts 单元测试
  * 覆盖：主题注册表完整性、按类型取样式、当前主题读写、独立编辑器主题开关、
  * Monaco 主题读写、fallback、createConfigStoreSafely 损坏备份重建、Monaco 主题列表委托；
- * 2026-11-30 配色批次追加「31 套卡片面唯一 / 浅色组卡片面 RGB 距离 / coral 与 lavender、
+ * 2026-11-30 配色批次追加「34 套卡片面唯一 / 浅色组卡片面 RGB 距离 / coral 与 lavender、
  * baize-text 与 icon 差异化 / hover 与卡片面不同色」回归断言（防卡片面又改回近白不可辨）。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
@@ -120,8 +120,8 @@ describe('theme-config', () => {
     })
 
     describe('themes registry', () => {
-        it('should contain 31 themes', () => {
-            expect(Object.keys(themes)).toHaveLength(31)
+        it('should contain 34 themes', () => {
+            expect(Object.keys(themes)).toHaveLength(34)
         })
 
         it('should give every theme complete non-empty style fields', () => {
@@ -150,11 +150,11 @@ describe('theme-config', () => {
     // 彼此几乎不可辨，编辑器跟随应用主题时与页面底也没有层次；本批次统一改为同色相高辨识度
     // 浅色卡片面并同步加深 hover。以下断言防「又改回近白 / 互相重复」。
     describe('配色可辨识度（2026-11-30 批次）', () => {
-        it('31 套主题的 cardBackground（小写归一化）两两唯一', () => {
+        it('34 套主题的 cardBackground（小写归一化）两两唯一', () => {
             const entries = Object.entries(themes).map(
                 ([type, styles]) => [type, styles.cardBackground.trim().toLowerCase()] as const
             )
-            expect(entries).toHaveLength(31)
+            expect(entries).toHaveLength(34)
             const firstOwner = new Map<string, string>()
             const duplicates: string[] = []
             for (const [type, card] of entries) {
@@ -163,20 +163,20 @@ describe('theme-config', () => {
                 else firstOwner.set(card, type)
             }
             expect(duplicates).toEqual([])
-            expect(firstOwner.size).toBe(31)
-            // 深色组 9 套同样要求卡片面唯一（baize-text 曾与 icon 的卡片面完全重复）
+            expect(firstOwner.size).toBe(34)
+            // 深色组 10 套同样要求卡片面唯一（baize-text 曾与 icon 的卡片面完全重复）
             const darkCards = DARK_THEME_TYPES.map((type) =>
                 themes[type].cardBackground.toLowerCase()
             )
             expect(new Set(darkCards).size).toBe(DARK_THEME_TYPES.length)
         })
 
-        it('15 套浅色主题 cardBackground 两两 RGB 欧氏距离 ≥ 8（防回退近白不可辨）', () => {
+        it('17 套浅色主题 cardBackground 两两 RGB 欧氏距离 ≥ 8（防回退近白不可辨）', () => {
             const cards = LIGHT_THEME_TYPES.map((type) => ({
                 type,
                 rgb: toRgb(themes[type].cardBackground)
             }))
-            expect(cards).toHaveLength(15)
+            expect(cards).toHaveLength(17)
             let closest = { distance: Number.POSITIVE_INFINITY, pair: '' }
             for (let i = 0; i < cards.length; i += 1) {
                 for (let j = i + 1; j < cards.length; j += 1) {
@@ -186,7 +186,7 @@ describe('theme-config', () => {
                     }
                 }
             }
-            // 当前候选最小距离约 12.96（warm ↔ baize-clear）；阈值 8 留出微调余量，
+            // 当前候选最小距离约 8.60（warm-sand ↔ mist-pine）；阈值 8 留出微调余量，
             // 但能拦住「多套主题改回 #ffffff 一类近白」导致的卡片面不可辨回归。
             expect(closest.distance, `最接近的浅色卡片面：${closest.pair}`).toBeGreaterThanOrEqual(
                 8
@@ -226,7 +226,7 @@ describe('theme-config', () => {
     describe('getAllThemes / getThemeStylesByType', () => {
         it('should list all themes with type and styles', () => {
             const all = getAllThemes()
-            expect(all).toHaveLength(31)
+            expect(all).toHaveLength(34)
             const baize = all.find((t) => t.type === 'baize')
             expect(baize).toBeDefined()
             expect(baize!.styles).toBe(themes.baize)

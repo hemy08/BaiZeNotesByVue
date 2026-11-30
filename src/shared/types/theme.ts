@@ -19,8 +19,8 @@
  * - 渲染层 `ThemeSettingDialog.vue` / `SystemSettingDialog.vue` / `BaiZeNotes.vue`
  *   从本文件（经 shared/types 统一出口）引用，不再各自维护 partial 副本。
  *
- * ## 31 主题与明暗分组
- * 31 项 `ThemeType` 的权威顺序/取值与 `src/main/config/theme-config.ts` 的 `themes`
+ * ## 34 主题与明暗分组
+ * 34 项 `ThemeType` 的权威顺序/取值与 `src/main/config/theme-config.ts` 的 `themes`
  * 注册表逐项一致（`tests/unit/contract/theme-contract.test.ts` 静态双向核对）。
  * 明暗/护眼分组清单见 `src/shared/constants/ui/theme.ts` 的 `THEME_GROUPS`
  * （唯一真源：主进程主题定义不含 isDark 标志字段，分组口径以主题设置对话框 UI 分组为准）。
@@ -45,10 +45,10 @@ export interface ThemeStyles {
 }
 
 /**
- * 应用主题标识：31 套内置主题的唯一合法取值。
+ * 应用主题标识：34 套内置主题的唯一合法取值。
  *
  * 真源：`src/main/config/theme-config.ts` 的 `themes: Record<ThemeType, ThemeStyles>`
- * （31 个键，测试静态核对两集合相等）。历史配置中的非法值由主进程
+ * （34 个键，测试静态核对两集合相等）。历史配置中的非法值由主进程
  * `normalizeThemeType` 兜底回退 `DEFAULT_THEME_TYPE`（'baize'），本类型只描述合法取值。
  */
 export type ThemeType =
@@ -83,6 +83,9 @@ export type ThemeType =
     | 'chengzhi'
     | 'chengzhi-dark'
     | 'warm-sand'
+    | 'night-voyage'
+    | 'mist-pine'
+    | 'terracotta'
 
 /**
  * Monaco 编辑器主题标识。
@@ -148,7 +151,7 @@ export interface MonacoThemeData {
 /**
  * 应用主题列表项（主进程 `getAllThemes()` 返回项，IPC.THEME.GET_ALL_THEMES 的元素）。
  *
- * 31 套主题的 styles 字段完整（ThemeStyles 必填字段全部有值），渲染层无需再按 partial 断言。
+ * 34 套主题的 styles 字段完整（ThemeStyles 必填字段全部有值），渲染层无需再按 partial 断言。
  */
 export interface ThemeListItem {
     /** 主题标识（主进程主题注册表的合法键） */
