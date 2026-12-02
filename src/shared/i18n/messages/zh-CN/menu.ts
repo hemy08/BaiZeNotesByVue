@@ -173,7 +173,6 @@ export default {
     },
     tools: {
         label: '工具',
-        mermaid: 'mermaid绘图',
         katex: '公式编辑器',
         table: '电子表格',
         images: '配图制作',
@@ -185,12 +184,7 @@ export default {
         clipToEditor: '剪藏并插入当前笔记',
         // 1.5.2 E3：图片 OCR（可选能力 featureImageOcr，默认关闭；MVP 仅剪贴板截图）
         imageOcrInsert: '识别剪贴板图片文字并插入',
-        imageOcrCopy: '识别剪贴板图片文字并复制',
-        drawing: {
-            label: '绘图工具',
-            mermaid: 'Mermaid 绘图',
-            plantuml: 'PlantUML 绘图'
-        }
+        imageOcrCopy: '识别剪贴板图片文字并复制'
     },
     plugins: {
         label: '插件',

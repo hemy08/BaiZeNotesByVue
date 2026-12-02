@@ -188,7 +188,7 @@ export default {
             improvements: {
                 i1: 'Color-legibility regression tests updated for the cleanup: 26 card backgrounds pairwise unique, the 11 light themes keep a pairwise RGB distance of at least 8, hover differs from the card surface, and a removed theme id now reads back as the default theme baize',
                 i2: 'The renderer normalizes an invalid/removed currentTheme to the default theme baize when reading the theme config and syncs it into the in-memory config; the main process normalizeThemeType falls back to baize for any non-registry value',
-                i3: 'Synced the E2E theme card count (26 themes; 11 light / 8 dark / 7 eye-care) and unit/contract/i18n/visual counts; the quality baseline now records 492 test files / 9,252 cases',
+                i3: 'Synced the E2E theme card count (26 themes; 11 light / 8 dark / 7 eye-care) and unit/contract/i18n/visual counts; the quality baseline now records 492 test files / 9,251 cases',
                 i4: 'Unified the 26-theme (11 light) wording across README, the DESIGN documentation and the development standard; historical reports keep their point-in-time numbers'
             },
             fixes: {

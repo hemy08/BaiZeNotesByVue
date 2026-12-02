@@ -43,9 +43,8 @@ import { logger } from '../../utils/logger'
 import type { DynamicMenuHandlerNode } from './menu-handle'
 
 export const toolsMenuHandlers = {
-    mermaid: (mainWindow: Electron.CrossProcessExports.BrowserWindow) => {
-        mainWindow.webContents.send(IPC.DIALOG.OPEN_VUE_DIALOG, 'mermaidEdit')
-    },
+    // 1.6.1：菜单项「工具 → mermaid绘图」已删除，主进程 handler 与对应消息发送一并移除；
+    // Mermaid 编辑器对话框仍由插入菜单/命令面板等渲染层入口复用。
     katex: (mainWindow: Electron.CrossProcessExports.BrowserWindow) => {
         mainWindow.webContents.send(IPC.DIALOG.OPEN_VUE_DIALOG, 'mathText')
     },

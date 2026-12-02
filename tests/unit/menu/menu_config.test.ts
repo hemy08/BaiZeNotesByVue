@@ -273,24 +273,19 @@ describe('menu-config', () => {
         expect(actions).not.toContain('baize:menu:edit:replace-in-dir')
     })
 
-    it('should promote drawing entries before writing templates as a separate group', () => {
+    it('should remove Mermaid/PlantUML drawing entries from insert and tools menus (1.6.1)', () => {
         const insertMenu = menuMap.value.find((item) => displayText(item) === '插入')!
-        expect(insertMenu.submenu!.slice(0, 4)).toMatchObject([
-            {
-                labelKey: 'menu.tools.drawing.mermaid',
-                menuAction: 'baize:menu:tools:drawing:mermaid'
-            },
-            {
-                labelKey: 'menu.tools.drawing.plantuml',
-                menuAction: 'baize:menu:tools:drawing:plantuml'
-            },
-            { type: 'separator' },
-            { labelKey: 'menu.insert.writing' }
-        ])
-        expect(insertMenu.submenu!.find((item) => displayText(item) === '绘图工具')).toBeUndefined()
+        const insertActions = collectActions(insertMenu.submenu!)
+        expect(insertActions).not.toContain('baize:menu:tools:drawing:mermaid')
+        expect(insertActions).not.toContain('baize:menu:tools:drawing:plantuml')
+        // 插入菜单首项恢复为写作模板，不再有孤立的分隔符
+        expect(insertMenu.submenu![0]).toMatchObject({ labelKey: 'menu.insert.writing' })
 
         const toolsMenu = menuMap.value.find((item) => displayText(item) === '工具')!
-        expect(toolsMenu.submenu!.find((item) => displayText(item) === '绘图工具')).toBeUndefined()
+        const toolsActions = collectActions(toolsMenu.submenu!)
+        expect(toolsActions).not.toContain('baize:menu:tools:mermaid')
+        expect(toolsActions).not.toContain('baize:menu:tools:drawing:mermaid')
+        expect(toolsActions).not.toContain('baize:menu:tools:drawing:plantuml')
     })
 
     // 1.5.2 E6：工具菜单新增今日日记 / 快速收件箱两项（能力开关 featureDailyNotes 默认关闭，
@@ -521,14 +516,15 @@ describe('menu-config', () => {
         })
     })
 
-    it('should declare insert menu with material/mermaid/plantuml/drawing groups', () => {
+    it('should declare insert menu without Mermaid/PlantUML drawing entries (1.6.1)', () => {
         const insertMenu = menuMap.value.find((item) => displayText(item) === '插入')!
         const labels = insertMenu.submenu!.map((item) => displayText(item))
         // 特殊字体/数学公式/Markdown 表格/网页链接已迁至工具菜单
         expect(labels).not.toContain('特殊字体')
         expect(labels).not.toContain('数学公式')
-        expect(labels).toContain('Mermaid 绘图')
-        expect(labels).toContain('PlantUML 绘图')
+        // 1.6.1：绘图快捷入口已移除；模板对话框条目仍保留
+        expect(labels).not.toContain('Mermaid 绘图')
+        expect(labels).not.toContain('PlantUML 绘图')
         expect(labels).toContain('写作模板')
         expect(labels).toContain('文本块')
         expect(labels).toContain('Material')

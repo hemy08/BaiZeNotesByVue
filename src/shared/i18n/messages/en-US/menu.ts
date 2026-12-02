@@ -172,7 +172,6 @@ export default {
     },
     tools: {
         label: 'Tools',
-        mermaid: 'Mermaid Diagram',
         katex: 'Formula Editor',
         table: 'Spreadsheet',
         images: 'Image Creation',
@@ -184,12 +183,7 @@ export default {
         clipToEditor: 'Clip into Current Note',
         // 1.5.2 E3: image OCR (optional feature featureImageOcr, off by default; MVP clipboard screenshots)
         imageOcrInsert: 'Recognize Clipboard Image Text and Insert',
-        imageOcrCopy: 'Recognize Clipboard Image Text and Copy',
-        drawing: {
-            label: 'Drawing Tools',
-            mermaid: 'Mermaid Drawing',
-            plantuml: 'PlantUML Drawing'
-        }
+        imageOcrCopy: 'Recognize Clipboard Image Text and Copy'
     },
     plugins: {
         label: 'Plugins',

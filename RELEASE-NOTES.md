@@ -8,6 +8,9 @@
 
 ### ✨ 主题体验更新
 
+- **菜单入口精简**：移除插入菜单的「Mermaid 绘图」「PlantUML 绘图」与工具菜单的「mermaid绘图」，同步删除对应渲染层模板分支、主进程发送点与主进程对话框契约；Mermaid / PlantUML 对话框保留，继续由插入模板条目、命令面板等入口使用。菜单项 319 → 316。
+
+
 - **浅色主题卡片可辨识**：14 套浅色主题的卡片/悬停底色改为带主题色的浅色面，编辑器跟随应用主题时可感知差异；保留的 26 套主题卡片面两两唯一，浅色组最小 RGB 距离 8.60。
 - **主题精简：新增四套并删除/合并八套重叠主题，保留 26 套（浅色 11 / 深色 8 / 护眼 7）**：新增暖沙纸感（warm-sand）、夜航蓝（night-voyage）、雾松青（mist-pine）、赤陶（terracotta）；删除/合并 warm、light、baize-beast、baize-mirror-light、baize-mirror-dark、icon、coral、mint 共八套重叠主题。
 - **旧配置自动回退默认主题**：已删除主题的旧配置启动时自动回退默认主题「白泽紫韵」（baize）——主进程归一 + 渲染层读取配置归一，无需手工迁移。
@@ -16,7 +19,7 @@
 
 ### 🧪 质量门禁（开发中实测，2026-11-30）
 
-- 单元测试 **492 文件 / 9,252 用例**全绿；typecheck 四段 / ESLint 0/0 / Prettier / `docs:check` / `quality:check` / `dir:check` 全绿；主题对比度 **156 项 + 26 项分组一致性**通过；主题首开 E2E 2/2、主题/冒烟 E2E 6/6。
+- 单元测试 **492 文件 / 9,251 用例**全绿；typecheck 四段 / ESLint 0/0 / Prettier / `docs:check` / `quality:check` / `dir:check` 全绿；主题对比度 **156 项 + 26 项分组一致性**通过；主题首开 E2E 2/2、主题/冒烟 E2E 6/6。
 
 > 发布状态说明：本版本仍处**开发中**，正式发布时间、tag 与 GitHub Release 资产以发布流程（REL-01 ~ REL-06）为准；本节不写 tag / release URL。
 

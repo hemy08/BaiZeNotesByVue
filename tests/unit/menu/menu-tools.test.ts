@@ -119,14 +119,17 @@ beforeEach(() => {
 describe('toolsMenuHandlers（其它菜单不受批次 B 影响）', () => {
     it('should open the corresponding Vue dialog for each tool', () => {
         const win = makeWindow()
-        ;(toolsMenuHandlers['mermaid'] as (w: never) => void)(win as never)
         ;(toolsMenuHandlers['katex'] as (w: never) => void)(win as never)
         ;(toolsMenuHandlers['table'] as (w: never) => void)(win as never)
         ;(toolsMenuHandlers['images'] as (w: never) => void)(win as never)
-        expect(win.webContents.send).toHaveBeenCalledWith('baize:dialog:open-vue', 'mermaidEdit')
         expect(win.webContents.send).toHaveBeenCalledWith('baize:dialog:open-vue', 'mathText')
         expect(win.webContents.send).toHaveBeenCalledWith('baize:dialog:open-vue', 'mdSheet')
         expect(win.webContents.send).toHaveBeenCalledWith('baize:dialog:open-vue', 'insertImage')
+        // 1.6.1：工具菜单 mermaid绘图 入口及其消息发送已移除
+        expect(win.webContents.send).not.toHaveBeenCalledWith(
+            'baize:dialog:open-vue',
+            'mermaidEdit'
+        )
     })
 
     it('should expose no drawing handler (FUN-09 removed)', () => {
@@ -134,13 +137,8 @@ describe('toolsMenuHandlers（其它菜单不受批次 B 影响）', () => {
         expect((toolsMenuHandlers as unknown as Record<string, unknown>).drawing).toBeUndefined()
     })
 
-    it('should keep only the four reachable tool handlers (integrity)', () => {
-        expect(Object.keys(toolsMenuHandlers).sort()).toEqual([
-            'images',
-            'katex',
-            'mermaid',
-            'table'
-        ])
+    it('should keep only the three reachable tool handlers (integrity)', () => {
+        expect(Object.keys(toolsMenuHandlers).sort()).toEqual(['images', 'katex', 'table'])
         for (const handler of Object.values(toolsMenuHandlers)) {
             expect(typeof handler).toBe('function')
         }

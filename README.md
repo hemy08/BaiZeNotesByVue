@@ -382,7 +382,7 @@ BaiZeNotesByVue/
 │   ├── plantuml/                         # PlantUML 本地 teaVM 渲染资源
 │   ├── icon/                             # 应用图标（ico/svg）
 │   └── config/                           # 配置文件（version.json 构建时生成）
-├── tests/                                # 单元测试（492 个 .test.ts / 9,252 个用例）
+├── tests/                                # 单元测试（492 个 .test.ts / 9,251 个用例）
 ├── docs/                                 # 项目文档
 │   ├── wiki/                             # 知识库文档（4 类 25 篇）
 │   │   ├── README.md                     # 文档索引
@@ -467,7 +467,7 @@ BaiZeNotesByVue/
 | :--------------------------------: | :-----: | :------------------------------------------ | :----------------------------------------------------- |
 |           electron-vite            |  6.0.0  | Electron + Vite 集成                        | [官网](https://electron-vite.org/)                     |
 |          electron-builder          | 26.18.1 | Electron 应用打包工具                       | [官网](https://www.electron.build/)                    |
-|               Vitest               |  5.1.1  | 单元测试框架（492 个测试文件 / 9,252 用例） | [官网](https://vitest.dev/)                            |
+|               Vitest               |  5.1.1  | 单元测试框架（492 个测试文件 / 9,251 用例） | [官网](https://vitest.dev/)                            |
 |               ESLint               | 10.15.0 | JavaScript 代码检查工具                     | [官网](https://eslint.org/)                            |
 |              Prettier              | 3.10.1  | 代码格式化工具                              | [官网](https://prettier.io/)                           |
 |  @electron-toolkit/eslint-config   |  3.0.0  | Electron ESLint 配置                        | [GitHub](https://github.com/alex8088/electron-toolkit) |
@@ -498,7 +498,7 @@ BaiZeNotesByVue/
 |    IPC 通道    |                          116 个                          | `baize:<domain>:<name>`（149 个 / 23 组常量），唯一真源 `src/shared/ipc-channels.ts`                                                                                                                                                                         |
 | preload 白名单 |              send 113 / receive 30 / api 6               | `src/preload/allowed-channels.generated.ts`（send/invoke 113、on/once 30 通道；`window.api` 6 方法 / 3 组）                                                                                                                                                  |
 |    插件工具    |                          38 个                           | src/shared/constants/app/plugin-tools-manifest.ts（单一 manifest，异步按需加载）                                                                                                                                                                             |
-|    单元测试    |                       9,252 个用例                       | 492 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
+|    单元测试    |                       9,251 个用例                       | 492 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
 |    声明依赖    |                          49 个                           | 生产依赖 11 + 开发依赖 38（package.json 实测）                                                                                                                                                                                                               |
 |    依赖审计    |                          0 漏洞                          | 生产与全量依赖均为 0 漏洞（2026-11-20 官方 registry 实测，`npm ls` 干净；Dependabot 254 条告警全量分类 0 条可复现）                                                                                                                                          |
 |   安装包体积   |                        ≈114.0 MiB                        | NSIS 安装包 111.13 MiB / 便携版 100.33 MiB（app.asar 39.96 MiB、locales 2；2026-11-20 当前 dist 实测，发布前需从 HEAD 重建复验）                                                                                                                             |
@@ -514,7 +514,7 @@ BaiZeNotesByVue/
 |    Vue SFC (.vue)    |   96    |   22,777   |
 |     **源码合计**     | **357** | **97,434** |
 |         CSS          |   22    |   3,563    |
-| 单元测试（.test.ts） |   492   |  178,830   |
+| 单元测试（.test.ts） |   492   |  178,814   |
 |   静态资源（.svg）   |   60    |    447     |
 
 ### 关键源码文件行数（实测）
@@ -530,7 +530,7 @@ BaiZeNotesByVue/
 |    MarkdownMonacoEditor.vue     |  789   | Monaco 编辑器组件                |
 |       preview-md-media.ts       |  768   | 预览媒体插件                     |
 |    plantuml.ts（templates）     |  737   | PlantUML 代码模板                |
-|         menu-config.ts          |  724   | 菜单树配置（12 顶层 / 319 项）   |
+|         menu-config.ts          |  687   | 菜单树配置（12 顶层 / 316 项）   |
 |         theme-config.ts         |  754   | 应用主题配置（26 种）            |
 |           security.ts           |  663   | 导航边界 / 协议白名单 / 路径守卫 |
 |         ipc-channels.ts         |  170   | IPC 通道常量唯一真源（91 / 17）  |
@@ -603,7 +603,7 @@ npm run format:check
 # 类型检查（主进程 + 渲染层 + 测试三工程）
 npm run typecheck
 
-# 运行单元测试（492 个测试文件 / 9,252 个用例）
+# 运行单元测试（492 个测试文件 / 9,251 个用例）
 npm run test
 
 # 运行单元测试并生成覆盖率报告
@@ -731,6 +731,7 @@ npm run clean
 - [x] **新增四套并删除/合并八套重叠主题**：「暖沙纸感」（warm-sand）、「夜航蓝」（night-voyage）、「雾松青」（mist-pine）、「赤陶」（terracotta）四套新增主题保留；删除 warm / light / baize-beast / baize-mirror-light / baize-mirror-dark / icon / coral / mint 八套重叠主题，最终保留 26 套（浅色 11 / 深色 8 / 护眼 7）
 - [x] **旧配置回退**：已删除主题的旧配置启动时自动回退默认主题「白泽紫韵」（主进程归一 + 渲染层读取配置归一，不做逐项迁移）
 - [x] **门禁与口径同步**：主题对比度门禁收敛为 26 套 × 6 项 = 156 项 + 26 项分组一致性；E2E 主题卡片 26 张（11 / 8 / 7）；单测 / 契约 / i18n / 视觉计数与 README / DESIGN / 开发规范同步；20 张帮助截图重采集、HTML/PDF 重建
+- [x] **菜单精简**：移除插入菜单「Mermaid 绘图 / PlantUML 绘图」与工具菜单「mermaid绘图」，同步删除专用渲染层分支、主进程 handler 与主进程对话框契约；对话框保留供其他入口复用（菜单项 319 → 316）
 - [ ] 发布门禁与验收：版本状态定稿、发布说明定稿、打包体积/预算与 E2E 发布前复验
 
 ### v1.6.0 (2026-11-30 已发布——工程结构治理、发布文档与体验收尾)
@@ -740,7 +741,7 @@ npm run clean
 - [x] **帮助文档重建**：20 张帮助截图重新采集、HTML/PDF 重建；移除旧「提示块（Admonition）」插入对话框（Markdown admonition 渲染与 Material 语法对话框保留）
 - [x] **体验收尾**：UiTable 死分支清理、Prettier 漂移 48 文件与旧路径注释 59 文件 70 处清理、E2E 断言（30 主题 / 一级异步分块）与启动恢复噪声修复
 - [x] **UI 2.0 设计基线**（`docs/design/ui-2.0/` 15 篇设计文档与界面清单）已就绪；本版本不含 UI 视觉改造，视觉改造按后续版本推进
-- [x] 门禁：492 文件 / 9,252 用例（9,247 通过 + 5 跳过）、覆盖率 91.71/85.48/93.21/92.10、typecheck 四段 / ESLint / Prettier / docs:check / quality:check / dir:check 全绿；体积预算 9/9
+- [x] 门禁：492 文件 / 9,251 用例（9,247 通过 + 5 跳过）、覆盖率 91.71/85.48/93.21/92.10、typecheck 四段 / ESLint / Prettier / docs:check / quality:check / dir:check 全绿；体积预算 9/9
 
 ### v1.5.8 (2026-11-29 已发布)
 
@@ -809,7 +810,7 @@ npm run clean
 - [x] 1.5.0 已发布 GitHub Release（2026-11-21，tag `release-1.5.0`；NSIS 安装包 / portable / latest.yml / blockmap）
 - [x] 1.3.9 已发布 GitHub Release（tag `release-1.3.9`；NSIS 109.98 MB / portable 99.84 MB / latest.yml），包含 tag release-1.3.8 之后全部修改
 - [x] 主题设置首次打开列表为空修复（visible watch immediate）；同步修复 Editor/新建/重命名对话框首开初始化
-- [x] 文档口径统一（2026-11-20），2026-11-30 复核刷新测试数：测试 492 文件 / 9,252 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
+- [x] 文档口径统一（2026-11-20），2026-11-30 复核刷新测试数：测试 492 文件 / 9,251 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
 - [ ] 长期计划：macOS 和 Linux 版本支持、协作编辑、插件系统、云同步
 
 ### v1.3.9

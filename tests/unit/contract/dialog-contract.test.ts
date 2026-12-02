@@ -341,11 +341,11 @@ const MESSAGE_PSEUDO_NAMES = new Set(['message', ...MESSAGE_TYPE_NAMES])
 describe('对话框名集合核对（主进程 ↔ 渲染层）', () => {
     it('主进程全部 OPEN_VUE_DIALOG 发送点的 dialogName 应与 MainProcessDialogName 完全一致', () => {
         // 发送点：dialogs.ts（帮助请求 ×3 + 文件管理器转 Vue ×3）、menu-file ×2、
-        // menu-view ×3、menu-tools ×4、short-key ×1、dialog-helpers ×3、import ×1、
-        // file-operations ×2（去重后 13 个对话框名）
+        // menu-view ×3、menu-tools ×3、short-key ×1、dialog-helpers ×3、import ×1、
+        // file-operations ×2（去重后 12 个对话框名；mermaidEdit 已改为仅渲染层入口）
         expect(SEND_SITES.length).toBeGreaterThanOrEqual(8)
-        expect(MAIN_DIALOG_NAMES.size).toBe(13)
-        expect(DECLARED_MAIN_DIALOG_NAMES.size).toBe(13)
+        expect(MAIN_DIALOG_NAMES.size).toBe(12)
+        expect(DECLARED_MAIN_DIALOG_NAMES.size).toBe(12)
         expect(sorted(MAIN_DIALOG_NAMES)).toEqual(sorted(DECLARED_MAIN_DIALOG_NAMES))
     })
 
@@ -461,12 +461,11 @@ describe('对话框 data 契约核对（主进程发送 ↔ 渲染层消费）',
         expect(sorted(importOptionDataKeys)).toEqual(['content'])
     })
 
-    it('其余 7 个对话框（mathText/mdSheet/insertLink/mermaidEdit/insertImage/shortcutKeys/updateLog）发送时不携带 data', () => {
+    it('其余 6 个对话框（mathText/mdSheet/insertLink/insertImage/shortcutKeys/updateLog）发送时不携带 data', () => {
         const noDataNames = [
             'mathText',
             'mdSheet',
             'insertLink',
-            'mermaidEdit',
             'insertImage',
             'shortcutKeys',
             'updateLog'

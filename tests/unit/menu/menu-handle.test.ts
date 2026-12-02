@@ -15,7 +15,6 @@ const menuMocks = vi.hoisted(() => ({
     insertMdTable: vi.fn(),
     insertWebLink: vi.fn(),
     insertFromFileJson: vi.fn(),
-    toolsMermaid: vi.fn(),
     // 1.5.7 菜单可配置化批次 B：在线 / AI 导航 / GitHub 为动态节点，handler 由
     // resolve(完整动作 id) 同步返回（内部异步查配置），这里记录 resolve 实参并返回替身。
     onlineResolve: vi.fn(),
@@ -59,7 +58,7 @@ vi.mock('../../../src/main/ipc/menu/menu-view', () => ({
 }))
 
 vi.mock('../../../src/main/ipc/menu/menu-tools', () => ({
-    toolsMenuHandlers: { mermaid: menuMocks.toolsMermaid },
+    toolsMenuHandlers: {},
     onlineMenuHandlers: {
         dynamicMenuHandlers: true,
         resolve: menuMocks.onlineResolve

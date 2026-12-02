@@ -95,7 +95,7 @@ export type VueDialogName = VueDialogStateName | MessageDialogPseudoName
  *   （帮助菜单 request* 函数）；
  * - `src/main/ipc/menu/menu-file.ts`：createFileFolder ×2（新建文件/新建文件夹）；
  * - `src/main/ipc/menu/menu-view.ts`：mathText / mdSheet / insertLink；
- * - `src/main/ipc/menu/menu-tools.ts`：mermaidEdit / mathText / mdSheet / insertImage；
+ * - `src/main/ipc/menu/menu-tools.ts`：mathText / mdSheet / insertImage；
  * - `src/main/config/short-key-register.ts`（Ctrl+N）：createFileFolder；
  * - `src/main/utils/file-utils/dialog-helpers.ts`：message ×3（错误/信息/警告）；
  * - `src/main/utils/file-utils/import.ts`：importOption；
@@ -113,7 +113,6 @@ export type MainProcessDialogName =
     | 'mathText'
     | 'mdSheet'
     | 'insertLink'
-    | 'mermaidEdit'
     | 'insertImage'
 
 /**
@@ -217,6 +216,5 @@ export interface MainProcessDialogDataMap {
     mathText: undefined
     mdSheet: undefined
     insertLink: undefined
-    mermaidEdit: undefined
     insertImage: undefined
 }

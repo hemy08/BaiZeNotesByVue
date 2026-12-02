@@ -595,27 +595,19 @@ describe('HandleMenuAction', () => {
             expect(promptMock).not.toHaveBeenCalled()
         })
 
-        it('should insert the mermaid basic framework for the mermaid drawing tool', () => {
-            const template = Templates.Mermaid.find(
-                (item) => item.menuAction === 'baize:menu:insert:mermaid:basic'
-            )
-            HandleMenuAction('baize:menu:tools:drawing:mermaid')
-            expect(emitMock).toHaveBeenCalledWith(
-                'baize:notes:monaco-editor:insert-text',
-                template?.context
-            )
-            expect(ipcSend).not.toHaveBeenCalled()
-        })
-
-        it('should insert the plantuml basic framework for the plantuml drawing tool', () => {
-            const template = Templates.PlantUML.find(
-                (item) => item.menuAction === 'baize:menu:insert:plantuml:basic'
-            )
-            HandleMenuAction('baize:menu:tools:drawing:plantuml')
-            expect(emitMock).toHaveBeenCalledWith(
-                'baize:notes:monaco-editor:insert-text',
-                template?.context
-            )
+        it('should not expose the removed drawing menu entries or their template-insert branches', () => {
+            // 1.6.1：插入菜单的「Mermaid 绘图 / PlantUML 绘图」入口与渲染层模板插入分支已删除；
+            // Mermaid / PlantUML 编辑器对话框仍由插入菜单的模板条目/命令面板复用。
+            for (const action of [
+                'baize:menu:tools:drawing:mermaid',
+                'baize:menu:tools:drawing:plantuml'
+            ]) {
+                HandleMenuAction(action)
+                expect(emitMock).not.toHaveBeenCalledWith(
+                    'baize:notes:monaco-editor:insert-text',
+                    expect.anything()
+                )
+            }
         })
     })
 

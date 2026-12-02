@@ -520,26 +520,6 @@ export function HandleMenuAction(action: string) {
         return
     }
 
-    // 工具 → 绘图工具（mermaid/plantuml）：复用既有模板插入事件（第一轮 FUN-07 的
-    // insertTextBlockTemplates 链路，渲染端统一监听 'baize:notes:monaco-editor:insert-text'），
-    // 从 templates 常量中取对应"基础框架"模板。
-    // FUN-09：原主进程 handler send 'OpenFile' 通道全库无监听（点击无反应），已删除。
-    if (action === 'baize:menu:tools:drawing:mermaid') {
-        const item = Templates.Mermaid.find(
-            (item) => item.menuAction === 'baize:menu:insert:mermaid:basic'
-        )
-        EventBus.$emit(EVENT_BUS.MONACO_INSERT_TEXT, item?.context)
-        return
-    }
-
-    if (action === 'baize:menu:tools:drawing:plantuml') {
-        const item = Templates.PlantUML.find(
-            (item) => item.menuAction === 'baize:menu:insert:plantuml:basic'
-        )
-        EventBus.$emit(EVENT_BUS.MONACO_INSERT_TEXT, item?.context)
-        return
-    }
-
     // ========== 1.5.2 E6：今日日记 / 快速收件箱（可选能力 dailyNotes，默认关闭） ==========
     // 菜单项保持可见；开关关闭时直接给出「去设置开启」提示，不产生任何文件行为；
     // 开启后经 common/capture-actions 调用主进程白名单通道（渲染层只传 kind）。

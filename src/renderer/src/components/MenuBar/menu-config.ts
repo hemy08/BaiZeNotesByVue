@@ -460,16 +460,8 @@ const insertMenu: BaiZeMenuEntry = {
     // REQ-13：插入 → Alt+I
     accessKey: 'I',
     submenu: [
-        // 绘图入口（从「工具 → 绘图工具」提升为插入菜单一级项，单独分组）
-        {
-            labelKey: 'menu.tools.drawing.mermaid',
-            menuAction: 'baize:menu:tools:drawing:mermaid'
-        },
-        {
-            labelKey: 'menu.tools.drawing.plantuml',
-            menuAction: 'baize:menu:tools:drawing:plantuml'
-        },
-        { type: 'separator' },
+        // 1.6.1：移除插入菜单的「Mermaid 绘图 / PlantUML 绘图」入口；
+        // Mermaid / PlantUML 模板与编辑器对话框仍保留在下方条目与命令面板/工具栏。
         { labelKey: 'menu.insert.writing', submenu: Templates.Writing },
         { labelKey: 'menu.insert.textBlock', submenu: Templates.TextBlock },
         { labelKey: 'menu.insert.fromFile', submenu: Templates.InsertFromFiles },
@@ -530,7 +522,7 @@ const toolsMenu: BaiZeMenuEntry = {
     // REQ-13：工具 → Alt+T
     accessKey: 'T',
     submenu: [
-        { labelKey: 'menu.tools.mermaid', menuAction: 'baize:menu:tools:mermaid' },
+        // 1.6.1：移除工具菜单的「mermaid绘图」快捷入口。
         { labelKey: 'menu.tools.images', menuAction: 'baize:menu:tools:images' },
         { type: 'separator' },
         // 从「插入」菜单迁入的内容工具；公式/表格与原 tools:katex/table 重复项已合并
