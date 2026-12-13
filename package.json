@@ -140,9 +140,7 @@
         "jsdom": {
             "undici": "^7.30.1"
         },
-        "node-gyp": {
-            "undici": "^6.29.1"
-        },
+        "node-gyp": "13.2.0",
         "js-beautify": {
             "glob": "^14.0.6"
         },
