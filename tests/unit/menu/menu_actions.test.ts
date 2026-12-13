@@ -93,6 +93,12 @@ import {
     closeAboutDialogState
 } from '../../../src/renderer/src/components/dialogs/complex/about-dialog-state'
 import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../../../src/renderer/src/components/dialogs/complex/theme-setting/appearance-theme-dialog-state'
+// 2026-12-13（用户需求）：插入 → 并排图片（纯渲染层对话框，模块单例显隐）
+import {
+    IMAGE_ROW_DIALOG_MENU_ACTION,
+    closeImageRowDialogState,
+    imageRowDialogState
+} from '../../../src/renderer/src/components/dialogs/medium/image-row-dialog-state'
 import { translate } from '../../../src/shared/i18n'
 import * as Templates from '@renderer/common/templates'
 
@@ -127,6 +133,8 @@ beforeEach(() => {
     closeMenuBarConfigDialogState()
     // 1.5.7 设置菜单分类重组（方案 B）：关于对话框显隐复位
     closeAboutDialogState()
+    // 2026-12-13（用户需求）：并排图片对话框显隐复位
+    closeImageRowDialogState()
     vi.stubGlobal('window', {
         electron: { ipcRenderer: { send: ipcSend, invoke: ipcInvoke } },
         api: { file: { recentList: vi.fn(), openRecent: openRecentMock } },
@@ -1010,6 +1018,42 @@ describe('HandleMenuAction', () => {
             HandleMenuAction(APPEARANCE_THEME_DIALOG_MENU_ACTION)
             expect(showDialogMock).toHaveBeenCalledWith('themeSettings')
             expect(ipcSend).not.toHaveBeenCalled()
+        })
+    })
+
+    // 2026-12-13（用户需求）：插入 → 并排图片（纯渲染层对话框，斜杠/命令面板复用同一动作 id）
+    describe('Side-by-side image row action (2026-12-13)', () => {
+        it('精确拦截：只切渲染层对话框状态，不转发 MENU.ACTION、不弹其它对话框', () => {
+            closeImageRowDialogState()
+            HandleMenuAction(IMAGE_ROW_DIALOG_MENU_ACTION)
+            expect(imageRowDialogState.visible).toBe(true)
+            // 纯渲染层对话框：不转发主进程、不打开 useConfigStore 对话框、不 emit 事件
+            expect(ipcSend).not.toHaveBeenCalled()
+            expect(showDialogMock).not.toHaveBeenCalled()
+            expect(emitMock).not.toHaveBeenCalled()
+            // 关闭后可再次打开（幂等切显隐）
+            closeImageRowDialogState()
+            expect(imageRowDialogState.visible).toBe(false)
+            HandleMenuAction(IMAGE_ROW_DIALOG_MENU_ACTION)
+            expect(imageRowDialogState.visible).toBe(true)
+            closeImageRowDialogState()
+        })
+
+        it('menu-config 声明的并排图片动作与拦截常量一致（菜单树 ↔ 动作分发单真源）', () => {
+            const actions: string[] = []
+            const walk = (items: unknown[]): void => {
+                for (const item of items as Array<{ menuAction?: string; submenu?: unknown[] }>) {
+                    if (item.menuAction === IMAGE_ROW_DIALOG_MENU_ACTION) {
+                        actions.push(item.menuAction)
+                    }
+                    if (item.submenu) {
+                        walk(item.submenu)
+                    }
+                }
+            }
+            walk(menuMap.value)
+            expect(actions).toEqual([IMAGE_ROW_DIALOG_MENU_ACTION])
+            expect(IMAGE_ROW_DIALOG_MENU_ACTION).toBe('baize:menu:insert:image-row')
         })
     })
 })

@@ -2,8 +2,8 @@
  * 覆盖率补测第五批：主进程 IPC 注册域边界（file-manager / file-editor / crypto / system）。
  *
  * 覆盖点（IPC 注册收口后按域拆分的新模块，此前语句覆盖偏低）：
- * - file-manager-ipc：右键动作 7 个 send 通道的转发、OPEN_SELECT_FILE / RELOAD_FROM_DISK /
- *   INSERT_IMAGE 的成功与异常兜底（notifyIpcAsyncError）；
+ * - file-manager-ipc：右键动作 8 个 send 通道（含移动 MOVE）的转发、OPEN_SELECT_FILE /
+ *   RELOAD_FROM_DISK / MOVE / INSERT_IMAGE 的成功与异常兜底（notifyIpcAsyncError）；
  * - file-editor-ipc：内容同步（无活动文件只提示一次）、编码重开/转码、落盘、
  *   READ_HTML / READ_BINARY / OPEN_IN_BROWSER / CHECK_EXISTS 的守卫与失败分支；
  * - crypto-ipc：RSA bits 白名单、Hash/HMAC/加解密入参运行时校验（TypeError 拒绝）；
@@ -64,6 +64,7 @@ const fileUtilsMocks = vi.hoisted(() => ({
     FileManagerContextMenuCopy: vi.fn(),
     FileManagerContextMenuCut: vi.fn(),
     FileManagerContextMenuPaste: vi.fn(),
+    MoveFileFolder: vi.fn(),
     OpenFolderExplorer: vi.fn(),
     InsertImagesToFile: vi.fn(),
     ReopenActiveFileWithEncoding: vi.fn(),
@@ -186,6 +187,7 @@ beforeEach(() => {
     vi.mocked(isAllowedReadHtmlExtension).mockReturnValue(true)
     fileUtilsMocks.OpenSelectFile.mockResolvedValue(undefined)
     fileUtilsMocks.ReloadDirFromDisk.mockResolvedValue(undefined)
+    fileUtilsMocks.MoveFileFolder.mockResolvedValue(undefined)
     fileUtilsMocks.InsertImagesToFile.mockResolvedValue('image.png')
     fileUtilsMocks.ReopenActiveFileWithEncoding.mockResolvedValue(undefined)
     fileUtilsMocks.ConvertActiveFileEncoding.mockResolvedValue(undefined)
@@ -207,13 +209,14 @@ describe('file-manager-ipc：右键动作转发', () => {
         registerFileManagerIpc(mainWindow as never, 'global-utils-ipc')
     })
 
-    it('7 个 send 通道分别转发到 file-utils 对应实现', async () => {
+    it('8 个 send 通道分别转发到 file-utils 对应实现', async () => {
         await listenerOf(IPC.FILE_MANAGER.COPY_RELATIVE_PATH).listener(trustedEvent, '/w/a.md')
         await listenerOf(IPC.FILE_MANAGER.COPY_IMAGELINK).listener(trustedEvent, '/w/a.png')
         await listenerOf(IPC.FILE_MANAGER.COPY_FILELINK).listener(trustedEvent, '/w/a.md')
         await listenerOf(IPC.FILE_MANAGER.COPY_FILE).listener(trustedEvent, '/w/a.md', true)
         await listenerOf(IPC.FILE_MANAGER.CUT).listener(trustedEvent, '/w/b.md', true)
         await listenerOf(IPC.FILE_MANAGER.PASTE).listener(trustedEvent, '/w/dst', false)
+        await listenerOf(IPC.FILE_MANAGER.MOVE).listener(trustedEvent, '/w/a.md', '/w/dst')
         listenerOf(IPC.FILE_MANAGER.OPEN_IN_EXPLORER).listener(trustedEvent, '/w/a.md')
 
         expect(fileUtilsMocks.CopyRelativePath).toHaveBeenCalledWith('/w/a.md')
@@ -222,7 +225,22 @@ describe('file-manager-ipc：右键动作转发', () => {
         expect(fileUtilsMocks.FileManagerContextMenuCopy).toHaveBeenCalledWith('/w/a.md', true)
         expect(fileUtilsMocks.FileManagerContextMenuCut).toHaveBeenCalledWith('/w/b.md', true)
         expect(fileUtilsMocks.FileManagerContextMenuPaste).toHaveBeenCalledWith('/w/dst', false)
+        expect(fileUtilsMocks.MoveFileFolder).toHaveBeenCalledWith('/w/a.md', '/w/dst')
         expect(fileUtilsMocks.OpenFolderExplorer).toHaveBeenCalledWith('/w/a.md')
+    })
+
+    // 2026-12-13（用户需求）：资源管理器移动——成功转发与异常兜底
+    it('MOVE 成功时异步调用 MoveFileFolder，不触发错误兜底', async () => {
+        await listenerOf(IPC.FILE_MANAGER.MOVE).listener(trustedEvent, '/w/src.md', '/w/dst')
+        expect(fileUtilsMocks.MoveFileFolder).toHaveBeenCalledWith('/w/src.md', '/w/dst')
+        expect(notifyIpcAsyncError).not.toHaveBeenCalled()
+    })
+
+    it('MOVE 抛错时经 notifyIpcAsyncError 兜底', async () => {
+        const error = new Error('move failed')
+        fileUtilsMocks.MoveFileFolder.mockRejectedValueOnce(error)
+        await listenerOf(IPC.FILE_MANAGER.MOVE).listener(trustedEvent, '/w/src.md', '/w/dst')
+        expect(notifyIpcAsyncError).toHaveBeenCalledWith(mainWindow, IPC.FILE_MANAGER.MOVE, error)
     })
 
     it('OPEN_SELECT_FILE 成功时调用 OpenSelectFile，不触发错误兜底', async () => {
@@ -275,6 +293,32 @@ describe('file-manager-ipc：右键动作转发', () => {
         fileUtilsMocks.InsertImagesToFile.mockRejectedValueOnce(error)
         await listenerOf(IPC.RENDER.INSERT_IMAGE).listener(trustedEvent, 'base64')
         expect(notifyIpcAsyncError).toHaveBeenCalledWith(mainWindow, IPC.RENDER.INSERT_IMAGE, error)
+    })
+
+    // 2026-12-13（用户需求）：粘贴图片手动命名——第二参非空 string 时以两参调用并回推模板
+    it('INSERT_IMAGE 手动命名时以两参调用 InsertImagesToFile 并回推 Markdown 模板', async () => {
+        await listenerOf(IPC.RENDER.INSERT_IMAGE).listener(trustedEvent, 'base64', 'my-note')
+        expect(fileUtilsMocks.InsertImagesToFile).toHaveBeenCalledWith('base64', 'my-note')
+        expect(mainSend).toHaveBeenCalledWith(
+            IPC.MONACO.TEXT_BLOCK_TEMPLATES,
+            '\r\n\r\n![](./images/image.png)\r\n\r\n'
+        )
+    })
+
+    // 兼容：未传第二参 / 空串 / 非字符串时保持既有单参调用（自动随机文件名行为不变）
+    it('INSERT_IMAGE 第二参为空或非字符串时保持单参调用', async () => {
+        await listenerOf(IPC.RENDER.INSERT_IMAGE).listener(trustedEvent, 'base64')
+        await listenerOf(IPC.RENDER.INSERT_IMAGE).listener(trustedEvent, 'base64', '')
+        await listenerOf(IPC.RENDER.INSERT_IMAGE).listener(
+            trustedEvent,
+            'base64',
+            123 as unknown as string
+        )
+        expect(fileUtilsMocks.InsertImagesToFile.mock.calls).toEqual([
+            ['base64'],
+            ['base64'],
+            ['base64']
+        ])
     })
 })
 

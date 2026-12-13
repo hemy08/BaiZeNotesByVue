@@ -15,6 +15,9 @@ import {
 } from '../editor/editor-paste-enhance'
 import { logger } from '../../../common/logger'
 import { registerAiEditEditorAction } from '../editor/ai-edit-editor-action'
+// 2026-12-13（用户需求）：粘贴图片手动命名——Ctrl+V 图片分支的真实命名对话框回调
+//（模块单例状态；打开文件名输入框并以 Promise 等待用户确认，取消返回 null）
+import { requestImagePasteFileName } from '../../dialogs/simple/image-paste-name-dialog-state'
 
 /**
  * A8 复制增强命令 id（固定，供命令面板/菜单/快捷键统一引用，勿改）：
@@ -344,13 +347,19 @@ function addActionSafely(
  *
  * 说明：Monaco 动态键绑定「后注册者优先」，本函数在 KeyMaps 之后调用，因此同键位
  * 覆盖旧命令；图片与纯文本路径仍复用 hemy-editor-common 的既有能力，行为不变。
+ *
+ * 2026-12-13（用户需求）：粘贴图片手动命名——传入真实的命名对话框回调；是否弹框由
+ * editor-paste-enhance 内读取的系统设置开关（imagePasteNamePrompt）决定，开关关闭时
+ * 回调不会被调用，仍保持自动随机文件名。
  */
 function registerClipboardPasteCommand(editor: monaco.editor.IStandaloneCodeEditor): void {
     if (typeof editor.addCommand !== 'function') {
         return
     }
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyV, () => {
-        void pasteFromSystemClipboard(editor)
+        void pasteFromSystemClipboard(editor, {
+            requestImageFileName: requestImagePasteFileName
+        })
     })
 }
 

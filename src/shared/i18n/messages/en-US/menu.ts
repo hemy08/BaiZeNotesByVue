@@ -117,6 +117,8 @@ export default {
         writing: 'Writing Templates',
         textBlock: 'Text Blocks',
         fromFile: 'From File',
+        // 2026-12-13 (user request): side-by-side images (editable HTML special-format block)
+        imageRow: 'Side-by-side images',
         material: {
             label: 'Material',
             admonition: 'Admonition',

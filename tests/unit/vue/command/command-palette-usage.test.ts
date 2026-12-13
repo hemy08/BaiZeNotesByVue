@@ -145,11 +145,11 @@ describe('REQ-10 空查询「最近使用」分区', () => {
         const options = wrapper.findAll('.palette-option')
         expect(options[0].text()).toContain('保存')
         expect(options[1].text()).toContain('Markdown 表格')
-        // 共 52 条命令（1.5.7 LLM Wiki L1 起 19 条；L3 新增「AI 编译」后 20 条；
+        // 共 56 条命令（1.5.7 LLM Wiki L1 起 19 条；L3 新增「AI 编译」后 20 条；
         // L4 新增「关系图谱」「嵌入 raw 资料」后 22 条；1.5.8 Wave 4a 新增 30 条
-        // 「AI 编辑：<动作名>」后 52 条）：
-        // 2 条置顶 + 其余分组仍为 52 条（置顶项从分组中移除，不重复）
-        expect(options).toHaveLength(55)
+        // 「AI 编辑：<动作名>」后 52 条；2026-12-13 新增「插入并排图片」后 56 条）：
+        // 2 条置顶 + 其余分组仍为 56 条（置顶项从分组中移除，不重复）
+        expect(options).toHaveLength(56)
         expect(options.filter((option) => option.text().includes('保存'))).toHaveLength(1)
     })
 
@@ -223,7 +223,7 @@ describe('REQ-11 分组折叠', () => {
         // 展开时 aria-controls 指向分区内容容器（折叠后容器不渲染，属性同步省略）
         expect(buttons[0].attributes('aria-controls')).toBeTruthy()
         const before = wrapper.findAll('.palette-option').length
-        expect(before).toBe(55)
+        expect(before).toBe(56)
 
         await buttons[0].trigger('click')
         expect(wrapper.findAll('button.palette-group-title')[0].attributes('aria-expanded')).toBe(
@@ -246,8 +246,8 @@ describe('REQ-11 分组折叠', () => {
             'false'
         )
         expect(groupTitleTexts(reopened)[0]).toBe('文件')
-        // 52 条 - 文件分组 4 条 = 48 条仍在展开分组中
-        expect(reopened.findAll('.palette-option')).toHaveLength(51)
+        // 56 条 - 文件分组 4 条 = 52 条仍在展开分组中
+        expect(reopened.findAll('.palette-option')).toHaveLength(52)
     })
 
     it('折叠后键盘选择只经过可见行（不执行被折叠项）', async () => {
@@ -263,7 +263,7 @@ describe('REQ-11 分组折叠', () => {
     it('折叠状态存储损坏时容错为全部展开', () => {
         window.localStorage.setItem(COMMAND_COLLAPSED_GROUPS_STORAGE_KEY, 'not-json')
         const wrapper = mountPalette()
-        expect(wrapper.findAll('.palette-option')).toHaveLength(55)
+        expect(wrapper.findAll('.palette-option')).toHaveLength(56)
         expect(wrapper.findAll('button.palette-group-title')[0].attributes('aria-expanded')).toBe(
             'true'
         )
@@ -356,7 +356,7 @@ describe('键盘行为不回归', () => {
     it('使用历史存储损坏时静默降级（面板照常渲染、无最近分区）', () => {
         window.localStorage.setItem(COMMAND_USAGE_STORAGE_KEY, '{broken-json')
         const wrapper = mountPalette()
-        expect(wrapper.findAll('.palette-option')).toHaveLength(55)
+        expect(wrapper.findAll('.palette-option')).toHaveLength(56)
         expect(groupTitleTexts(wrapper)[0]).toBe('文件')
     })
 

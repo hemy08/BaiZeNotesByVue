@@ -170,30 +170,30 @@ export default {
         fixesTitle: 'Bug fixes',
         improvementsTitle: 'Improvements',
         techStackTitle: 'Tech stack',
-        // REL-16: 1.6.1 is still in development (latest released version is 1.6.0); content will be finalized at release.
+        // REL-16: 1.6.1 was released on 2026-12-13; keep it in the same order/source as CHANGELOG, RELEASE-NOTES and the menus.
         v161: {
-            title: '1.6.1 Theme Legibility and Theme Cleanup',
+            title: '1.6.1 Theme Cleanup, Images and File Management',
             highlights: {
-                h1: 'Light theme cards and editor backgrounds are now distinguishable: card and hover backgrounds of light themes use theme-tinted light surfaces, so the difference is visible when the editor follows the app theme',
-                h2: 'Theme cleanup: added four app themes (Warm Sand Paper, Night Voyage, Mist Pine and Terracotta) while removing/merging eight overlapping themes, keeping 26 in total (11 light + 8 dark + 7 eye-care)',
-                h3: 'Old config fallback: a config that points to a removed theme now falls back to the default theme "Baize Violet" at startup, with no manual migration; theme cards and semantics follow correctly',
-                h4: 'Gates synced: the theme contrast gate is now 26 themes × 6 checks = 156 items plus 26 grouping-consistency checks; 20 help screenshots were re-captured and the HTML/PDF rebuilt'
+                h1: 'Side-by-side images: an editable HTML special-format block for one row of images with independent widths, reachable from the insert menu, slash commands and the command palette',
+                h2: 'Resource manager file move: right-click "Move to…" and pick a folder, or drag files/folders onto a target directory',
+                h3: 'Optional manual naming for pasted images (off by default): Ctrl+V asks for a file name first and still saves into the current document images/ folder',
+                h4: 'Theme cleanup: added four app themes (including Warm Sand Paper) and removed/merged eight overlapping themes, keeping 26 (11 light / 8 dark / 7 eye-care); old configs fall back to the default "Baize Violet" theme'
             },
             features: {
-                f1: 'Four new themes: Warm Sand Paper (#F4F1EA / #FFFDF8 / #6D5AE0), Night Voyage (#0B1220 / #121C2D / #E0A458), Mist Pine (#EDF3EE / #F7FAF7 / #3F7D68) and Terracotta (#F8EEE8 / #FFEDE2 / #B55432); theme-config, ThemeType, light/dark groups and the Chinese/English themeNames were synced as the four sources of truth',
-                f2: 'Removed/merged eight overlapping themes: Warm White (warm), Fresh Minimal (light), Baize Beast (baize-beast), Baize Mirror Light/Dark (baize-mirror-light / baize-mirror-dark), Baize Icon (icon), Coral Sun (coral) and Mint Breeze (mint); registry, type union, groups and Chinese/English dictionary entries were removed together with no orphan keys',
-                f3: 'Theme contrast gate converged: 26 themes × 6 contrast checks = 156 items plus 26 grouping-consistency checks; all 26 card backgrounds stay pairwise unique and the 11 light themes keep a pairwise RGB distance of at least 8',
-                f4: 'Help docs synced: 20 help screenshots re-captured (webp plus png for PDF) and the HTML/PDF regenerated, so the screenshots match the current themes'
+                f1: 'Side-by-side images: figure widths accept % or px, at most 6 images with equal widths by default; the preview wraps with flex and the block stays editable source',
+                f2: 'File move: full main-process validation (trusted paths / raw read-only / same directory / own subtree / name conflicts / workspace root), active file path migration and Wiki-link updates for single files',
+                f3: 'Manual image naming: a missing extension is inferred from the image format; disabling the option keeps the previous random file names',
+                f4: 'Terminal: node-pty native modules are packaged completely, preferring ConPTY on Windows with automatic WinPTY fallback'
             },
             improvements: {
-                i1: 'Color-legibility regression tests updated for the cleanup: 26 card backgrounds pairwise unique, the 11 light themes keep a pairwise RGB distance of at least 8, hover differs from the card surface, and a removed theme id now reads back as the default theme baize',
-                i2: 'The renderer normalizes an invalid/removed currentTheme to the default theme baize when reading the theme config and syncs it into the in-memory config; the main process normalizeThemeType falls back to baize for any non-registry value',
-                i3: 'Synced the E2E theme card count (26 themes; 11 light / 8 dark / 7 eye-care) and unit/contract/i18n/visual counts; the quality baseline now records 492 test files / 9,251 cases',
-                i4: 'Unified the 26-theme (11 light) wording across README, the DESIGN documentation and the development standard; historical reports keep their point-in-time numbers'
+                i1: 'AI assistant entry: in traditional mode the right-side entry opens/collapses the panel directly without switching the workspace mode',
+                i2: 'Preview images: relative img src in raw HTML (figure etc.) is absolutized like Markdown images, fixing 404 previews',
+                i3: 'Clipboard: Ctrl+C no longer adds Markdown escape backslashes, so pasted content matches the source',
+                i4: 'Quality gates: 504 files / 9,475 cases and coverage 91.75/85.55/93.23/92.14; dependency upgrades cleared all high/critical audit findings'
             },
             fixes: {
-                x1: 'Fixed light themes whose card background was too close to the page background, making cards and editor backgrounds hard to distinguish',
-                x2: 'Removed the eight overlapping themes and converged to 26 themes; a config pointing to a removed theme falls back to the default theme baize, avoiding broken leftover theme ids'
+                x1: 'Fixed figure preview images being invisible and Ctrl+C copying adding escape backslashes',
+                x2: 'Fixed the terminal package missing node-pty native modules and the AI assistant entry switching workspace mode unnecessarily'
             }
         },
         // REL-16: 1.6.0 was released on 2026-11-30; keep it in the same order/source as CHANGELOG, RELEASE-NOTES and the menus.

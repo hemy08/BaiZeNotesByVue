@@ -6,14 +6,16 @@
  * 体验微调（用户反馈「AI 面板宽度也不要限制，往左拖动一点距离后就拖不动了」）：
  * **移除 AI 面板宽度固定上下限（原 240/560）**，可拖范围改为
  * `[0, 当前工作区可用宽度 − 分隔条宽度]`（0 = 面板不可见但仍挂载，可再拖回）。
- * 体验微调（用户反馈批次 A4）：右侧边栏 AI 入口在**传统模式与 LLM Wiki 模式都显示**，
- * 传统模式点击走「切换到 LLM Wiki 模式」确认 + 初始化流程（与系统设置同样处理）。
+ * 体验微调（用户反馈批次 A4）：右侧边栏 AI 入口在**传统模式与 LLM Wiki 模式都显示**。
  * 体验调整（用户需求「右侧边栏的 LLM WIKI 和终端按钮要一直在，点击打开工具，再次点击
- * 收起工具」）：AI 入口**常驻**——LLM Wiki 模式面板展开时也显示，点击收起；收起后点击
- * 重新展开（aria-expanded / title / 视觉 active 态随之切换），传统模式流程不变。
+ * 收起工具」）：AI 入口**常驻**——面板展开时也显示，点击收起；收起后点击重新展开
+ * （aria-expanded / title / 视觉 active 态随之切换）。
+ * 缺陷修复（用户反馈）：**打开 AI 助手不应进行工作区模式切换**——工作区模式切换只由
+ * 菜单栏右上角切换按钮 / 设置页下拉完成；传统模式点击 AI 入口直接打开面板（会话内状态
+ * `traditionalAiPanelOpened`，不持久化），再次点击收起，不弹迁移弹窗、不写系统配置。
  *
  * 覆盖：
- * 1. traditional 模式：AI 面板零渲染（无右侧面板、无 split 分隔条），右侧边栏 AI 入口常显；
+ * 1. traditional 模式：AI 面板默认零渲染（无右侧面板、无 split 分隔条），右侧边栏 AI 入口常显；
  * 2. llm-wiki 模式：右侧渲染 LlmAiPanel、编辑区宽度扣除面板与分隔条宽度；入口常驻
  *    （展开态为「收起 AI 助手」语义，aria-expanded=true）；
  * 3. split 拖动：范围为 [0, 可用宽度 − 分隔条 4]（无固定上下限）——向左可把面板拉到占满
@@ -26,6 +28,9 @@
  * 8. 键盘 ←/→/Home/End 调整（Home=0、End=可用宽度−5）；双击分隔条 / 面板按钮恢复默认 360px
  *    （可用宽度不足 360+5 时夹到可用宽度−5）；持久化宽度在挂载 / resize 时按可用宽度夹取；
  * 9. 切到其它工作区容器时面板与入口隐藏（v-show 保留实例）；传统模式仅面板零渲染。
+ * 10. 传统模式 AI 入口：首次点击直接挂载并展开面板（不调用 requestSwitchToLlmWiki）、
+ *    再次点击收起（保持挂载、对话状态不丢），再次点击重新展开；宽度/分隔条/编辑区让位
+ *    在传统模式同样生效。
  *
  * 说明：编辑区内部视图（编辑 / 预览 / 编辑+预览）已统一为 `workspace-layout` 三态单一真源
  * （体验微调批次 A5），入口在菜单栏右侧图标按钮（`MenuBar.vue`，A6 起从编辑工具条迁移），
@@ -218,7 +223,7 @@ describe('WorkSpace 布局：traditional 模式（AI 面板零渲染 + 右侧边
         expect(wrapper.find('#llm-ai-panel-container').exists()).toBe(false)
         expect(wrapper.findComponent(LlmAiPanel).exists()).toBe(false)
         expect(wrapper.find('#llm-ai-splitter').exists()).toBe(false)
-        // 1.5.7 体验微调（用户反馈）：传统模式也显示右侧边栏 AI 入口（点击切换到 LLM Wiki 模式）
+        // 传统模式也显示右侧边栏 AI 入口（点击直接打开 AI 面板，不切换工作区模式）
         expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
         // 1200 - 40*2 - 300 - 2 = 818（入口不占编辑区宽度）
         expect(widthOf(wrapper, '#md-container')).toBe('818px')
@@ -226,39 +231,128 @@ describe('WorkSpace 布局：traditional 模式（AI 面板零渲染 + 右侧边
     })
 })
 
-describe('WorkSpace 右侧边栏 AI 入口：传统模式（用户反馈批次 A4）', () => {
-    it('传统模式显示入口：title/aria-label=切换到 LLM Wiki 模式并打开 AI 助手，不占编辑区宽度', async () => {
+describe('WorkSpace 右侧边栏 AI 入口：传统模式（打开 AI 助手不切换模式）', () => {
+    it('传统模式显示入口：title/aria-label=打开 AI 助手，不占编辑区宽度', async () => {
         wrapper = await mountWorkspace()
 
         const entry = wrapper.find('#right-navi #llm-ai-sidebar-entry')
         expect(entry.exists()).toBe(true)
         expect(entry.element.tagName).toBe('BUTTON')
         expect(entry.attributes('type')).toBe('button')
-        expect(entry.attributes('title')).toBe(t('editorUi.llmWikiPanel.switchToLlmWikiEntry'))
-        expect(entry.attributes('aria-label')).toBe(t('editorUi.llmWikiPanel.switchToLlmWikiEntry'))
+        expect(entry.attributes('title')).toBe(t('editorUi.llmWikiPanel.entryOpen'))
+        expect(entry.attributes('aria-label')).toBe(t('editorUi.llmWikiPanel.entryOpen'))
         expect(entry.attributes('data-llm-ai-entry-mode')).toBe('traditional')
-        // 传统模式无 AI 面板容器：入口仅作为模式切换动作，不关联不存在的 aria-controls 目标，
-        // 也不输出面板展开态 aria-expanded（toggle 语义只在 LLM Wiki 模式生效）
+        // 传统模式首次打开前面板容器未挂载：不关联不存在的 aria-controls 目标，
+        // 但仍输出展开态 aria-expanded=false（两模式 toggle 语义一致）
         expect(entry.attributes('aria-controls')).toBeUndefined()
-        expect(entry.attributes('aria-expanded')).toBeUndefined()
+        expect(entry.attributes('aria-expanded')).toBe('false')
         expect(entry.attributes('data-llm-ai-entry-expanded')).toBe('false')
         expect(entry.classes()).not.toContain('llm-ai-sidebar-entry--active')
         expect(wrapper.find('#llm-ai-panel-container').exists()).toBe(false)
         expect(widthOf(wrapper, '#md-container')).toBe('818px')
     })
 
-    it('传统模式点击入口：请求统一切换流程（迁移弹窗 → 初始化 → 写配置 → 展开面板），不直接展开面板', async () => {
+    it('传统模式点击入口：直接挂载并展开 AI 面板（不弹迁移弹窗、不写配置、不切模式）', async () => {
         wrapper = await mountWorkspace()
         expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
 
         await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
         await flushPromises()
 
-        // 复用系统设置同款切换链路：只请求切换（弹迁移弹窗），不写渲染层面板状态
-        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).toHaveBeenCalledTimes(1)
+        // 用户反馈：打开 AI 助手不应进行工作区模式切换（模式切换只由右上角切换按钮完成）
+        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).not.toHaveBeenCalled()
         expect(workspaceModeSwitchMock.switchToTraditional).not.toHaveBeenCalled()
+        expect(workspaceModeSwitchMock.__testWorkspaceModeSwitchState.visible).toBe(false)
+        // 面板首次打开即挂载并展开：容器 360px、编辑区让位 = 818 − 360 − 4 = 454、分隔条出现
+        expect(wrapper.find('#llm-ai-panel-container').exists()).toBe(true)
+        expect(wrapper.findComponent(LlmAiPanel).exists()).toBe(true)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
+        expect(widthOf(wrapper, '#llm-ai-panel-container')).toBe('360px')
+        expect(widthOf(wrapper, '#md-container')).toBe('454px')
+        expect(wrapper.find('#llm-ai-splitter').exists()).toBe(true)
+        // 入口回到 toggle 语义：高亮 + aria-expanded=true + aria-controls 指向已挂载的容器
+        const entry = wrapper.find('#llm-ai-sidebar-entry')
+        expect(entry.attributes('aria-expanded')).toBe('true')
+        expect(entry.attributes('aria-controls')).toBe('llm-ai-panel-container')
+        expect(entry.attributes('title')).toBe(t('editorUi.llmWikiPanel.entryClose'))
+        expect(entry.classes()).toContain('llm-ai-sidebar-entry--active')
+        // 传统模式打开面板只写会话内标记：LLM Wiki 面板收起偏好保持零改写
         expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
         expect(window.localStorage.getItem(LLM_WIKI_AI_PANEL_COLLAPSED_STORAGE_KEY)).toBeNull()
+    })
+
+    it('传统模式再次点击入口：收起但保持挂载（对话状态不丢、编辑区恢复、入口回到打开语义）', async () => {
+        wrapper = await mountWorkspace()
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+        expect(wrapper.find('#llm-ai-panel-container').exists()).toBe(true)
+
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+
+        // 传统模式收起 = 共享收起态（容器 v-show 隐藏但保持挂载，对话内容 / 宽度不丢）
+        expect(wrapper.find('#llm-ai-panel-container').exists()).toBe(true)
+        expect(wrapper.findComponent(LlmAiPanel).exists()).toBe(true)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(false)
+        expect(wrapper.find('#llm-ai-splitter').exists()).toBe(false)
+        expect(widthOf(wrapper, '#md-container')).toBe('818px')
+        const entry = wrapper.find('#llm-ai-sidebar-entry')
+        expect(entry.attributes('aria-expanded')).toBe('false')
+        // 容器仍挂载：aria-controls 继续指向面板（仅视觉隐藏，实例与对话保留）
+        expect(entry.attributes('aria-controls')).toBe('llm-ai-panel-container')
+        expect(entry.attributes('title')).toBe(t('editorUi.llmWikiPanel.entryOpen'))
+        expect(entry.classes()).not.toContain('llm-ai-sidebar-entry--active')
+        // 收起复用 LLM Wiki 工作台的持久化收起偏好（两模式同一份面板偏好，模式切换成功时统一展开）
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(true)
+        expect(window.localStorage.getItem(LLM_WIKI_AI_PANEL_COLLAPSED_STORAGE_KEY)).toBe('true')
+        // 仍未触发模式切换
+        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).not.toHaveBeenCalled()
+
+        // 再次点击重新展开：保持同一挂载实例，仍不触发模式切换
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
+        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).not.toHaveBeenCalled()
+    })
+
+    it('传统模式面板展开态：split 拖动 / 双击复位与 LLM Wiki 模式同一交互（宽度持久化键共用）', async () => {
+        wrapper = await mountWorkspace()
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+        expect(wrapper.find('#llm-ai-splitter').exists()).toBe(true)
+
+        // 向左拖 100px → 面板 460、编辑区 818 − 460 − 4 = 354
+        await wrapper.find('#llm-ai-splitter').trigger('mousedown', { clientX: 800 })
+        dispatchWindowMouse('mousemove', 700)
+        await flushPromises()
+        expect(panelWidthPx(wrapper)).toBe(460)
+        expect(widthOf(wrapper, '#md-container')).toBe('354px')
+        dispatchWindowMouse('mouseup')
+        await flushPromises()
+        expect(window.localStorage.getItem(LLM_WIKI_AI_PANEL_WIDTH_STORAGE_KEY)).toBe('460')
+
+        // 双击分隔条恢复默认 360（与 LLM Wiki 模式共用同一宽度偏好）
+        await wrapper.find('#llm-ai-splitter').trigger('dblclick')
+        await flushPromises()
+        expect(panelWidthPx(wrapper)).toBe(LLM_WIKI_AI_PANEL_WIDTH.DEFAULT)
+        expect(widthOf(wrapper, '#md-container')).toBe('454px')
+    })
+
+    it('传统模式在其它工作区容器点击入口：先回到编辑区再打开 AI 面板', async () => {
+        wrapper = await mountWorkspace()
+        EventBus.$emit(EVENT_BUS.WORKSPACE_SHOW, 'plugins')
+        await flushPromises()
+        expect(wrapper.find('#md-container').isVisible()).toBe(false)
+        expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
+
+        await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
+        await flushPromises()
+
+        // 入口属于编辑区工具入口：点击先把工作区切回编辑区，再挂载/展开 AI 面板
+        expect(wrapper.find('#md-container').isVisible()).toBe(true)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
+        expect(widthOf(wrapper, '#md-container')).toBe('454px')
     })
 
     it('传统模式切到其它工作区容器（插件/工具/HTML/PDF）时入口仍常驻，返回编辑区后保持', async () => {
@@ -275,7 +369,7 @@ describe('WorkSpace 右侧边栏 AI 入口：传统模式（用户反馈批次 A
         expect(widthOf(wrapper, '#md-container')).toBe('818px')
     })
 
-    it('迁移弹窗按模块单例状态挂载（三处入口共用）', async () => {
+    it('迁移弹窗按模块单例状态挂载（设置页 / 菜单栏两处切换入口共用）', async () => {
         wrapper = await mountWorkspace()
         expect(wrapper.find('.migration-wizard-dialog-stub').exists()).toBe(false)
 
@@ -447,7 +541,7 @@ describe('WorkSpace 布局：llm-wiki 模式（单栏编辑 + 右侧 AI 面板�
         expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
     })
 
-    it('收起态切回 traditional 模式：面板容器不渲染，右侧边栏入口保留（点击可切回 LLM Wiki）', async () => {
+    it('收起态切回 traditional 模式：面板容器不渲染，右侧边栏入口保留（点击直接打开 AI 助手）', async () => {
         testWorkspaceModeState.llmWiki = true
         wrapper = await mountWorkspace()
         await collapseLlmAiPanel(wrapper)
@@ -457,11 +551,13 @@ describe('WorkSpace 布局：llm-wiki 模式（单栏编辑 + 右侧 AI 面板�
         await flushPromises()
 
         expect(wrapper.find('#llm-ai-panel-container').exists()).toBe(false)
-        // 1.5.7 体验微调：传统模式同样保留入口（点击走确认 + 初始化切换流程）
+        // 传统模式同样保留入口（点击直接打开 AI 助手，不切换工作区模式）
         const entry = wrapper.find('#llm-ai-sidebar-entry')
         expect(entry.exists()).toBe(true)
         expect(entry.attributes('data-llm-ai-entry-mode')).toBe('traditional')
-        expect(entry.attributes('title')).toBe(t('editorUi.llmWikiPanel.switchToLlmWikiEntry'))
+        expect(entry.attributes('title')).toBe(t('editorUi.llmWikiPanel.entryOpen'))
+        expect(entry.attributes('aria-expanded')).toBe('false')
+        expect(entry.attributes('aria-controls')).toBeUndefined()
         expect(widthOf(wrapper, '#md-container')).toBe('818px')
         // 用户收起偏好保留在状态中（下次进入 llm-wiki 仍为收起态）
         expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(true)
@@ -906,33 +1002,36 @@ describe('WorkSpace 右侧边栏 AI 入口：键盘可达与契约', () => {
             workspaceSource.indexOf('</div>', workspaceSource.indexOf('<NaviTab position="right"'))
         )
         expect(rightNaviBlock).toContain('id="llm-ai-sidebar-entry"')
-        // aria-controls 仅在 LLM Wiki 模式（面板真实存在）时关联面板容器
+        // aria-controls 仅在面板容器已挂载时关联（LLM Wiki 模式恒挂载；传统模式首次打开后挂载）
         expect(rightNaviBlock).toContain(
-            ':aria-controls="isLlmWikiMode ? \'llm-ai-panel-container\' : undefined"'
+            ':aria-controls="isLlmAiPanelMounted ? \'llm-ai-panel-container\' : undefined"'
         )
-        // aria-expanded 随面板展开态（传统模式无面板 → 不输出该属性）
-        expect(rightNaviBlock).toContain(
-            ":aria-expanded=\"isLlmWikiMode ? (showLlmAiPanel ? 'true' : 'false') : undefined\""
-        )
-        // 入口 title/aria-label 随模式与展开态变化：LLM Wiki 展开=收起助手 / 收起=打开助手；
-        // 传统模式=切换模式并打开助手
+        // aria-expanded 只随面板展开态（两种工作区模式同一 toggle 语义，不再按模式输出不同属性）
+        expect(rightNaviBlock).toContain(":aria-expanded=\"showLlmAiPanel ? 'true' : 'false'\"")
+        // 入口 title/aria-label 两模式统一：展开=收起助手 / 未显示=打开助手
         expect(rightNaviBlock).toContain('llmAiSidebarEntryLabel')
         expect(rightNaviBlock).toContain(
             ':class="{ \'llm-ai-sidebar-entry--active\': showLlmAiPanel }"'
         )
         expect(workspaceSource).toContain("t('editorUi.llmWikiPanel.entryOpen')")
         expect(workspaceSource).toContain("t('editorUi.llmWikiPanel.entryClose')")
-        expect(workspaceSource).toContain("t('editorUi.llmWikiPanel.switchToLlmWikiEntry')")
-        // 点击分派：传统模式走统一切换 composable（确认 + 初始化 + 写配置）；LLM Wiki 模式
-        // 展开态收起、非展开态交还右侧并展开
+        // 缺陷修复回归：入口不再引用已删除的 switchToLlmWikiEntry 文案 / 模式切换 composable
+        expect(workspaceSource).not.toContain('switchToLlmWikiEntry')
+        expect(workspaceSource).not.toContain('requestSwitchToLlmWiki')
+        // 点击分派：两模式都「显示中→收起、未显示→打开」；传统模式只切会话内标记
+        // （不再有「先判断模式→请求切换」的分支）
         expect(rightNaviBlock).toContain('handleLlmAiSidebarEntryClick')
-        expect(workspaceSource).toContain('requestSwitchToLlmWiki()')
+        expect(workspaceSource).toContain('traditionalAiPanelOpened')
+        expect(workspaceSource).toContain('if (!isLlmWikiMode.value) {')
         expect(workspaceSource).toContain('toggleLlmWikiAiPanelCollapsed()')
-        // 迁移弹窗由 WorkSpace 按模块单例状态挂载（三处入口共用）
+        // 迁移弹窗由 WorkSpace 按模块单例状态挂载（设置页 / 菜单栏两处切换入口共用）
         expect(workspaceSource).toContain(
             'MigrationWizardDialog v-if="workspaceModeSwitchState.visible"'
         )
         expect(workspaceSource).toContain('v-if="showLlmAiSidebarEntry"')
+        // 挂载/可用判定：两种工作区模式共用同一套渲染/宽度/分隔条链路
+        expect(workspaceSource).toContain('const isLlmAiPanelMounted = computed(')
+        expect(workspaceSource).toContain('v-if="isLlmAiPanelMounted"')
         // 常驻语义：入口可见性只由「编辑区可见」决定，不再依赖面板展开态
         const entryVisibilityBlock = workspaceSource.slice(
             workspaceSource.indexOf('const showLlmAiSidebarEntry = computed(')
@@ -1073,14 +1172,16 @@ describe('WorkSpace 右侧边栏 AI 入口：toggle 展开/收起（1.5.7 体验
         await collapseLlmAiPanel(wrapper)
         expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
 
-        // 传统模式（面板零渲染）也常驻，且点击仍走统一切换流程（不 toggle 面板状态）
+        // 传统模式（面板默认零渲染）也常驻，点击直接打开 AI 面板（不再触发模式切换）
         testWorkspaceModeState.llmWiki = false
         await flushPromises()
         expect(wrapper.find('#llm-ai-sidebar-entry').exists()).toBe(true)
         await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
         await flushPromises()
-        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).toHaveBeenCalledTimes(1)
-        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(true)
+        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).not.toHaveBeenCalled()
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
+        // 打开链路会把 LLM Wiki 面板上次的收起偏好一并展开（复用同一展开链路）
+        expect(llmWikiWorkbenchState.aiPanelCollapsed).toBe(false)
 
         // 非编辑区容器：隐藏（既有口径）
         testWorkspaceModeState.llmWiki = true

@@ -268,6 +268,152 @@ describe('app:// 模式：本地图片/链接改走 app://local（2026-11-20 fil
     })
 })
 
+/* ==================== 原始 HTML <img>（figure 格式插入图片）相对 src 绝对化 ====================
+ * 缺陷：插入图片对话框在设置宽度/对齐/图注时插入原始 HTML figure；预览 preRender 以前只转换
+ * Markdown 图片语法，app:// 页面下原始 HTML 的相对 src 被解析为 app://baize/images/… → 404，
+ * 图片不显示。本组用例守护「原始 HTML <img> 与 Markdown 图片复用同一转换口径」。
+ */
+describe('原始 HTML <img>（figure 格式）相对 src 绝对化', () => {
+    /** 与 InsertImageDialog 生成的 figure HTML 同构（含宽度/对齐/图注样式） */
+    function buildFigureHtml(src: string): string {
+        return (
+            '<figure style="text-align:center">' +
+            `<img src="${src}" alt="image" title="" style="max-width:100%;height:auto">` +
+            '<figcaption>图注</figcaption>' +
+            '</figure>'
+        )
+    }
+
+    afterEach(() => {
+        resetAppProtocolStateForTesting()
+    })
+
+    it('相对 img src → file:// 绝对 URL，figure/figcaption/style 保留（file:// 模式）', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        const result = HemyRenderPreLocal(buildFigureHtml('./images/pic.png'))
+
+        expect(result).toContain('<figure style="text-align:center">')
+        expect(result).toContain('<figcaption>图注</figcaption>')
+        expect(result).toContain('style="max-width:100%;height:auto"')
+        expect(result).toContain('src="file:///C:/notes/dir/images/pic.png"')
+        expect(result).not.toContain('src="./images/pic.png"')
+        // 幂等：已绝对化的结果再次预渲染不再改写
+        expect(HemyRenderPreLocal(result)).toBe(result)
+    })
+
+    it('app:// 模式下与 Markdown 图片语法得到同一资源 URL', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        setAppProtocolActive(true)
+
+        const figure = HemyRenderPreLocal(buildFigureHtml('./images/pic.png'))
+        const markdown = HemyRenderPreLocal('![image](./images/pic.png)')
+
+        expect(figure).toContain('src="app://local/C:/notes/dir/images/pic.png"')
+        // 两种写法（Markdown 语法 / 原始 HTML）转换结果必须一致
+        expect(markdown).toContain('src="app://local/C:/notes/dir/images/pic.png"')
+    })
+
+    it('带协议 src 与页内锚点原样保留（不新增/不放宽协议白名单）', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        const srcs = [
+            'https://example.com/a.png',
+            'http://example.com/a.png',
+            'data:image/png;base64,iVBORw0KGgo=',
+            'blob:file:///local-object',
+            'file:///C:/notes/dir/b.png',
+            'app://local/C:/notes/dir/c.png',
+            '#anchor'
+        ]
+        for (const src of srcs) {
+            expect(HemyRenderPreLocal(buildFigureHtml(src)), src).toContain(`src="${src}"`)
+        }
+        // 不安全伪协议不转换（与 Markdown 图片口径一致）
+        expect(HemyRenderPreLocal(buildFigureHtml('javascript:alert(1)'))).toContain(
+            'src="javascript:alert(1)"'
+        )
+    })
+
+    it('无活动文件时原样保留（无基准目录可解析）', () => {
+        const input = buildFigureHtml('./images/pic.png')
+        expect(getPreviewActiveFilePath()).toBeNull()
+        expect(HemyRenderPreLocal(input)).toBe(input)
+    })
+
+    it('空 src 跳过，非 img 标签不处理', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        const html =
+            '<p><img src="" alt="empty"><a href="./a.md">链接</a>' +
+            '<img alt="no-src"><img alt=" src=./fake.png"></p>'
+        expect(HemyRenderPreLocal(html)).toBe(html)
+    })
+
+    it('保留原引号风格，HTML 实体先解码再转换、输出重新转义', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        // 单引号风格保留
+        expect(HemyRenderPreLocal("<img src='./images/a.png' alt='x'>")).toBe(
+            "<img src='file:///C:/notes/dir/images/a.png' alt='x'>"
+        )
+        // 无引号风格：转换结果不含无引号非法字符时保持无引号
+        expect(HemyRenderPreLocal('<img src=./images/a.png alt=x>')).toBe(
+            '<img src=file:///C:/notes/dir/images/a.png alt=x>'
+        )
+        // 实体先解码（&amp; → &）参与路径拼装，输出重新转义为 &amp;
+        expect(HemyRenderPreLocal('<img src="./images/a&amp;b.png" alt="x">')).toBe(
+            '<img src="file:///C:/notes/dir/images/a&amp;b.png" alt="x">'
+        )
+        // 标签名/属性名大小写保持原样
+        expect(HemyRenderPreLocal('<IMG SRC="./images/a.png">')).toBe(
+            '<IMG SRC="file:///C:/notes/dir/images/a.png">'
+        )
+        // 引号感知：其它属性值中的 `>` / `src=` 文本不会截断标签或误命中
+        expect(HemyRenderPreLocal('<img alt="a> src=./fake.png" src="./images/real.png">')).toBe(
+            '<img alt="a> src=./fake.png" src="file:///C:/notes/dir/images/real.png">'
+        )
+    })
+
+    it('无引号 src 的转换结果含无引号非法字符时补双引号（路径含单引号）', () => {
+        // Windows 路径中的单引号不会被 encodeURI 转义，无引号属性值必须补引号且转义为 &#39;
+        setPreviewActiveFilePath("C:\\notes\\o'brien\\file.md")
+        expect(HemyRenderPreLocal('<img src=./images/a.png>')).toBe(
+            '<img src="file:///C:/notes/o&#39;brien/images/a.png">'
+        )
+    })
+
+    it('围栏代码块内的 <img src> 不改写（FUN-22 围栏保护）', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        const input = [
+            '```html',
+            '<figure><img src="./images/pic.png" alt="x"></figure>',
+            '```'
+        ].join('\n')
+        const result = HemyRenderPreLocal(input)
+
+        expect(result).toBe(input)
+        expect(result).not.toContain('file:///')
+    })
+
+    it('围栏之外的 figure 仍正常转换（围栏保护只作用于块内）', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        const fenced = ['```html', '<img src="./images/code.png" alt="in-code">', '```'].join('\n')
+        const result = HemyRenderPreLocal(fenced + '\n\n' + buildFigureHtml('./images/pic.png'))
+
+        expect(result).toContain('<img src="./images/code.png" alt="in-code">')
+        expect(result).toContain('src="file:///C:/notes/dir/images/pic.png"')
+    })
+
+    it('md.render 后 figure/img/style 结构与转换后的 src 均保留（端到端）', () => {
+        setPreviewActiveFilePath('C:\\notes\\dir\\file.md')
+        setAppProtocolActive(true)
+        const md = createMarkdownIt()
+        const html = md.render(HemyRenderPreLocal(buildFigureHtml('./images/pic.png')))
+
+        expect(html).toContain('<figure style="text-align:center">')
+        expect(html).toContain('<figcaption>图注</figcaption>')
+        expect(html).toContain('style="max-width:100%;height:auto"')
+        expect(html).toContain('src="app://local/C:/notes/dir/images/pic.png"')
+    })
+})
+
 describe('HemyRenderPostLocal（原主进程 HemyRenderPost 变换）', () => {
     it('should return the html unchanged (postRender 恒等实现)', () => {
         const html = '<div class="admonition note">x</div>'

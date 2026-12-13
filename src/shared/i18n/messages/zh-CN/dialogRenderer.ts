@@ -90,6 +90,42 @@ const dialogRenderer = {
         localFile: '本地文件',
         networkImage: '网络图片'
     },
+    // 2026-12-13（用户需求）：粘贴图片手动命名对话框（Ctrl+V 粘贴图片前的文件名输入框）
+    imagePasteName: {
+        title: '粘贴图片命名',
+        label: '文件名',
+        hint: '保存到当前文档的 ./images/ 目录；未填写扩展名时按图片格式自动补全，如 .png',
+        nameRequired: '请输入文件名',
+        nameInvalid: '文件名不能为空、不能包含 \\ / : * ? " < > | 或以点/空格结尾'
+    },
+    // 2026-12-13（用户需求）：并排图片插入对话框（一行多图 + 每图可调宽度的可编辑 HTML 特殊格式块）
+    imageRow: {
+        title: '并排图片',
+        hint: '插入为可编辑 HTML 特殊格式块：一行并排渲染，宽度支持 % 或 px，可随时修改',
+        sourceLabel: '图片地址',
+        sourcePlaceholder: '可填图片 URL 或相对路径，如 ./images/a.png',
+        browse: '浏览…',
+        widthLabel: '宽度',
+        captionLabel: '图注',
+        captionPlaceholder: '可选的图片说明',
+        addImage: '添加图片',
+        removeImage: '删除',
+        distributeWidths: '均分宽度',
+        noImage: '请至少填写一张图片地址',
+        invalidWidth: '宽度需在 5%~100% 或 10~4000px 之间'
+    },
+    // 2026-12-13（用户需求）：资源管理器「移动到…」目录选择对话框
+    moveTo: {
+        title: '移动「{name}」',
+        hint: '选择目标文件夹：仅支持移动到当前工作区内',
+        targetLabel: '目标文件夹',
+        empty: '没有可选的文件夹',
+        moveHere: '移动到此目录',
+        sameDirectory: '源文件已在该目录中',
+        intoItself: '不能移动到自身或其子目录',
+        expandFolder: '展开文件夹',
+        collapseFolder: '收起文件夹'
+    },
     mathText: {
         title: '数学公式',
         formulaEdit: '公式编辑',
@@ -362,6 +398,10 @@ const dialogRenderer = {
             imageOcrLabel: '图片文字识别（OCR）',
             imageOcrDesc:
                 '开启后可通过「工具 → 图片文字识别」或命令面板识别剪贴板截图中的文字，并把结果插入当前笔记或复制到剪贴板；图片只在本地用 tesseract.js 识别、不会上传，首次使用需联网下载约 10 MB 的英文语言包（缓存在本机用户数据目录）。默认关闭，关闭时不加载识别引擎、不下载语言包。',
+            // 2026-12-13（用户需求）：粘贴图片时手动命名（第 11 项，默认关闭）
+            imagePasteNamePromptLabel: '粘贴图片时手动命名',
+            imagePasteNamePromptDesc:
+                '开启后，按 Ctrl+V 粘贴图片会先弹出文件名输入框，图片仍保存到当前文档的 images/ 目录；关闭时使用自动生成的随机文件名。',
             // 1.5.3：非模态工具对话框
             nonModalDialogsLabel: '非模态工具对话框',
             nonModalDialogsDesc:

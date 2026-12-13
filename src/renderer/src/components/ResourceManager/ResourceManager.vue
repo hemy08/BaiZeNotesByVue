@@ -50,7 +50,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import FileTreeNode from './FileTreeNode.vue'
-import { ComputeTocSignature, FileSysItem, MergeExpandedState } from './resource-manager'
+import {
+    ComputeTocSignature,
+    FileSysItem,
+    MergeExpandedState,
+    setLatestFileTree
+} from './resource-manager'
 import EventBus from '../../common/event-bus/event-bus'
 import { useEventBus } from '../../composables/useEventBus'
 import type { FileTreePayload, MarkdownTOC } from '../../../../shared/types'
@@ -176,6 +181,9 @@ const handleFileSystemData = (_event: unknown, fileTree: string) => {
         // 避免每次外部目录变更都把用户展开的目录全部折叠
         MergeExpandedState(fileNodes.value, parsedTree)
         fileNodes.value = parsedTree
+        // 2026-12-13（用户需求）：同步最新文件树快照给「移动到…」对话框（模块级状态，
+        // 右键菜单/对话框宿主与 ResourceManager 不在同一组件上下文，无法直接拿局部 ref）
+        setLatestFileTree(parsedTree)
         // PF-4：递增树版本号，使 FileTreeNode 的 v-memo 在整树替换时失效（深层新增/删除可见）
         treeRevision.value += 1
     } catch (error) {

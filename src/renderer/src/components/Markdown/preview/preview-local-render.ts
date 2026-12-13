@@ -21,7 +21,8 @@
  *
  * 管线（单链路，全部发生在渲染进程）：
  *   EnsurePreviewKatexLoaded(content)    // P1-8：仅含公式标记时才动态 import KaTeX（异步前置）
- *   → HemyRenderPreLocal(content)        // katex / 图片与文件 URL（admonition/tabbed 已交由 markdown-it）
+ *   → HemyRenderPreLocal(content)        // katex / Markdown 图片与文件 URL / 原始 HTML <img> src
+ *                                        //（admonition/tabbed 已交由 markdown-it）
  *   → editor.Render.PreMarkdownRender()  // PlantUML 本地 IPC 渲染 + mermaid 本地渲染（保持现状）
  *   → md.render()                        // markdown-it 全量解析 + highlight.js
  *   → HemyRenderPostLocal(html)          // 后处理（当前为恒等变换，保留 API 对等）
@@ -238,6 +239,10 @@ function katexRenderMathInText(text: string): string {
  * preRenderFileUrlConvert。原实现读取主进程 appState.currentActiveFile；迁移后由预览组件
  * 订阅渲染层已有的 IPC.FILE.USER_SELECT_FILE 事件，把当前活动文件路径写入本模块，
  * 保持与原主进程行为一致的相对路径 → 绝对路径转换。
+ *
+ * 2026-12 增补（figure 格式插入图片修复）：新增原始 HTML `<img>` 的 src 绝对化
+ * （preRenderRawHtmlImageUrlConvert，见本节末尾）。Markdown 图片语法与原始 HTML 图片
+ * 共用同一套 covertFileUrl / toRendererLocalResourceUrl 口径，两种写法结果一致。
  */
 
 /** 当前活动文件绝对路径（由预览组件经 IPC.FILE.USER_SELECT_FILE 维护；null 表示无活动文件） */
@@ -379,6 +384,136 @@ function preRenderFileUrlConvert(text: string): string {
             return match
         })
     } catch {
+        return text
+    }
+}
+
+/* ============ 二点五、原始 HTML <img> 相对 src 绝对化（figure 格式插入图片修复） ============
+ * 缺陷背景（用户反馈「figure 格式 HTML 在预览中看不到图片」）：
+ * 插入图片对话框（dialogs/medium/InsertImageDialog.vue）在设置宽度/对齐/图注时插入的是原始 HTML：
+ *   <figure style="text-align:center"><img src="./images/xxx.png" alt="image" style="…">
+ *   <figcaption>图注</figcaption></figure>
+ * 预览管线此前只把 Markdown 图片语法 `![alt](src)` 的相对路径转换为绝对资源 URL
+ * （preRenderImageUrlConvert），原始 HTML `<img>` 的 src 从未处理。app:// 页面下相对路径会被
+ * 解析为 app://baize/images/…（renderer 入口目录），协议 handler 只服务 baize/plantuml/local
+ * 三宿主 → 404，图片不显示（DOMPurify 会完整保留 figure/figcaption/img/style，不是消毒问题）。
+ *
+ * 为什么在 preRender 阶段处理（而不是 md.render 之后）：
+ * 1. 本模块的 preRender 是预览管线里「相对路径 → 绝对资源 URL」的唯一阶段，Markdown 图片/链接
+ *    转换都在这里；原始 HTML 图片因此复用同一套 covertFileUrl / toRendererLocalResourceUrl
+ *    口径，两种写法得到完全一致的结果；
+ * 2. 围栏代码块保护也发生在 preRender（renderProtectedSegments 只把非代码块片段交给
+ *    renderContent），原始 HTML 的转换天然不会改写代码示例里的 `<img src="…">`；
+ * 3. md.render 之后 HTML 已被 markdown-it 序列化，随后还要经 DOMPurify 消毒与远程图片策略，
+ *    在那时做字符串级属性改写既无必要，也更容易被后续阶段二次改写。
+ *
+ * 安全边界（与既有转换完全一致，不新增任何例外）：
+ * - 只处理「相对路径」src：无协议、非 # 页内锚点、非不安全伪协议，且存在活动文件；
+ *   http(s)/data/blob/app/file 等带协议 URL 一律原样保留（不新增、不放宽协议白名单）；
+ * - 无活动文件时没有基准目录可解析，原样保留（与 Markdown 图片口径一致）；
+ * - 空 src 跳过；只替换 src 属性值本身，引号风格与其它属性逐字保留；
+ * - HTML 实体先解码再转换（`&amp;` 等还原为真实字符后参与路径拼装），输出重新转义，
+ *   避免转换结果中的 `&`/`"` 破坏属性值。
+ *
+ * 口径说明：与既有 Markdown 图片转换一致，本阶段不识别行内 code span（既有行为，本次修复
+ * 不扩大范围）；围栏代码块由 renderProtectedSegments 专门保护。
+ */
+
+/** 原始 HTML <img> 起始标签：引号感知（属性值中的 `>` 不截断标签），标签名大小写不敏感 */
+const RAW_HTML_IMG_TAG_PATTERN = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*\/?>/gi
+
+/** 无引号属性值中不允许出现的字符（HTML 解析规则）；转换结果含这些字符时必须补引号 */
+const UNQUOTED_ATTRIBUTE_UNSAFE_PATTERN = /[\s"'=<>`]/
+
+/**
+ * 是否为「相对路径」资源 URL——只有相对路径才需要按当前活动文件绝对化。
+ * 口径与 preRenderImageUrlConvert 一致：页内锚点、不安全伪协议、任何带协议（含冒号）的 URL
+ * 都不转换（带协议 URL 是否可加载由浏览器/协议 handler 决定，本函数不改变其语义）。
+ */
+function isRelativeResourceUrl(url: string): boolean {
+    if (url.length === 0) {
+        return false
+    }
+    if (url.startsWith('#')) {
+        return false
+    }
+    if (hasUnsafeProtocol(url)) {
+        return false
+    }
+    return url.indexOf(':') === -1
+}
+
+/**
+ * 改写单个 <img> 起始标签内的相对 src（无活动文件 / 非相对路径时原样返回）。
+ *
+ * 复用 AS-9 的 `HTML_ATTRIBUTE_PATTERN` 做属性级定位（引号感知），避免把其它属性值里出现的
+ * ` src=` 文本误当成 src 属性；只替换值片段，其余内容（属性顺序、空白、引号风格、自闭合斜杠）
+ * 逐字保留。函数声明在模块初始化后才被调用，不受 `HTML_ATTRIBUTE_PATTERN` 声明位置影响。
+ */
+function absolutizeRawHtmlImgTag(rawTag: string): string {
+    // 快速路径：标签内没有 src 属性时无需逐属性解析
+    if (!/\ssrc/i.test(rawTag)) {
+        return rawTag
+    }
+    for (const match of rawTag.matchAll(HTML_ATTRIBUTE_PATTERN)) {
+        if (match[1].toLowerCase() !== 'src') {
+            continue
+        }
+        const rawAttribute = match[0]
+        const rawValue = match[2] ?? match[3] ?? match[4] ?? ''
+        // HTML 实体先解码：src="./a&amp;b.png" 对应的真实路径是 ./a&b.png
+        const decodedSrc = decodeHtmlEntities(rawValue)
+        if (!isRelativeResourceUrl(decodedSrc)) {
+            return rawTag
+        }
+        // 复用 Markdown 图片同一转换入口：无活动文件时 covertFileUrl 原样返回
+        const convertedSrc = covertFileUrl(decodedSrc)
+        if (convertedSrc === decodedSrc) {
+            return rawTag
+        }
+        const escapedSrc = escapeHtml(convertedSrc)
+        let newValue: string
+        if (match[2] !== undefined) {
+            // 保留原双引号风格
+            newValue = `"${escapedSrc}"`
+        } else if (match[3] !== undefined) {
+            // 保留原单引号风格（escapeHtml 已把单引号转义为 &#39;）
+            newValue = `'${escapedSrc}'`
+        } else if (UNQUOTED_ATTRIBUTE_UNSAFE_PATTERN.test(convertedSrc)) {
+            // 原属性无引号：转换结果含无引号非法字符（空白等）时补双引号，避免属性被截断
+            newValue = `"${escapedSrc}"`
+        } else {
+            // 无引号风格且转换结果无非法字符：保持无引号
+            newValue = escapedSrc
+        }
+        // 前缀 = 属性片段去掉值（与包裹值的一对引号）后的部分，保留 ` src=` 及其空白风格
+        const quoteLength = match[2] !== undefined || match[3] !== undefined ? 2 : 0
+        const prefixLength = rawAttribute.length - rawValue.length - quoteLength
+        const attributeStart = match.index ?? 0
+        return (
+            rawTag.slice(0, attributeStart) +
+            rawAttribute.slice(0, prefixLength) +
+            newValue +
+            rawTag.slice(attributeStart + rawAttribute.length)
+        )
+    }
+    return rawTag
+}
+
+/**
+ * 预渲染 - 原始 HTML <img> 相对 src 绝对化
+ * 仅作用于非围栏代码块片段（renderContent 的入参）；围栏内的 `<img src>` 由
+ * renderProtectedSegments 原样保留，不会被改写。
+ */
+function preRenderRawHtmlImageUrlConvert(text: string): string {
+    // 快速路径：片段不含任何 <img 起始标签（大小写不敏感）时不做逐标签替换
+    if (!/<img/i.test(text)) {
+        return text
+    }
+    try {
+        return text.replace(RAW_HTML_IMG_TAG_PATTERN, (rawTag) => absolutizeRawHtmlImgTag(rawTag))
+    } catch {
+        // 极端输入下转换失败时保持原文，避免预览整体中断（与既有 URL 转换的降级口径一致）
         return text
     }
 }
@@ -554,7 +689,7 @@ export interface HemyRenderPreLocalOptions {
 
 /**
  * 对普通文本（非围栏代码块片段）进行预渲染变换
- * 依次执行：KaTeX、图片 URL、文件 URL
+ * 依次执行：KaTeX、Markdown 图片 URL、文件 URL、原始 HTML 图片 URL
  * 说明：!!! admonition / === tabbed set 已迁移到 markdown-it 插件（preview-mkdocs-material.ts），
  * 本函数不再做这两类语法的字符串变换，只保留与 Markdown 结构无关的纯文本替换。
  * @param text 非代码块片段文本
@@ -567,6 +702,9 @@ function renderContent(text: string, skipKatex: boolean): string {
     }
     result = preRenderImageUrlConvert(result)
     result = preRenderFileUrlConvert(result)
+    // 原始 HTML <img> 的相对 src 绝对化（figure 格式插入图片）：放在 Markdown 语法转换之后，
+    // 此时仍为相对路径的 src 只可能来自用户手写原始 HTML；已转换/带协议 URL 原样保留（幂等）。
+    result = preRenderRawHtmlImageUrlConvert(result)
     return result
 }
 
@@ -727,7 +865,8 @@ export async function EnsurePreviewKatexLoaded(text: string): Promise<boolean> {
 /**
  * 预渲染阶段（渲染层本地，PF-02：替代原主进程 HemyRenderPre + PRE_RENDER IPC 往返）
  * 1. 扫描围栏代码块字符区间（任意语言/缩进）
- * 2. 非保护片段执行 KaTeX / 图片与文件 URL 变换（admonition/tabbed 已交由 markdown-it 插件）
+ * 2. 非保护片段执行 KaTeX / Markdown 图片与文件 URL / 原始 HTML <img> src 变换
+ *    （admonition/tabbed 已交由 markdown-it 插件）
  * 3. 按字符偏移原样拼接返回（不再经主进程，无 IPC；分段边界换行符不丢失）
  * P2-1：简化档及以上（>256KiB / >1 万行）自动跳过 KaTeX 渲染，避免阻塞渲染主线程；
  * 调用方可显式传 skipKatex 覆盖自动判定。

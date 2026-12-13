@@ -171,6 +171,26 @@ vi.mock('@renderer/components/dialogs', async () => {
             { cls: 'stub-close', event: 'close' },
             { cls: 'stub-confirm', event: 'confirm', payload: undefined }
         ]),
+        // 2026-12-13（用户需求）：粘贴图片手动命名对话框由模块单例驱动（编辑器 Ctrl+V 图片
+        // 分支打开、宿主只挂载）；本壳层测试只需声明导出，避免命名空间 mock 缺少该键。
+        ImagePasteNameDialog: closeOnly('ImagePasteNameDialog'),
+        // 2026-12-13（用户需求）：并排图片插入对话框由模块单例驱动（菜单/斜杠/命令面板动作
+        // 只切显隐，宿主挂载并把 insert 交给 handleDialogInsert）。
+        ImageRowDialog: makeStub('ImageRowDialog', [
+            { cls: 'stub-close', event: 'close' },
+            {
+                cls: 'stub-insert',
+                event: 'insert',
+                payload:
+                    '<div class="bz-image-row">\n' +
+                    '<figure style="width:48%"><img src="./images/a.png" alt="image"></figure>\n' +
+                    '<figure style="width:48%"><img src="./images/b.png" alt="image"></figure>\n' +
+                    '</div>'
+            }
+        ]),
+        // 2026-12-13（用户需求）：资源管理器「移动到…」对话框由模块单例驱动（右键菜单打开，
+        // 宿主只挂载并转发 close）；本壳层测试只需声明导出，避免命名空间 mock 缺少该键。
+        MoveToDialog: closeOnly('MoveToDialog'),
         HelpAboutDialog: closeOnly('HelpAboutDialog'),
         HelpContactUsDialog: closeOnly('HelpContactUsDialog'),
         TechStackDialog: closeOnly('TechStackDialog'),
@@ -209,6 +229,12 @@ import {
     closeAboutDialogState,
     openAboutDialogState
 } from '@renderer/components/dialogs/complex/about-dialog-state'
+// 2026-12-13（用户需求）：并排图片插入对话框显隐为模块单例（菜单/斜杠/命令面板动作驱动、宿主只挂载）
+import {
+    closeImageRowDialogState,
+    imageRowDialogState,
+    openImageRowDialogState
+} from '@renderer/components/dialogs/medium/image-row-dialog-state'
 import { IPC } from '../../../../src/shared/ipc-channels'
 
 const invokeMock = vi.fn()
@@ -271,6 +297,8 @@ beforeEach(() => {
     closeAiAssistantDialogState()
     closeMenuBarConfigDialogState()
     closeAboutDialogState()
+    // 2026-12-13（用户需求）：并排图片对话框显隐复位
+    closeImageRowDialogState()
 })
 
 afterEach(() => {
@@ -379,6 +407,18 @@ describe('BaiZeNotes 对话框 close 处理器', () => {
         expect(aboutDialogState.visible).toBe(false)
     })
 
+    it('并排图片对话框 close 事件关闭模块单例显隐（2026-12-13 用户需求）', async () => {
+        await mountShell()
+        // 菜单/斜杠/命令面板动作只切模块单例状态；宿主据此渲染对话框
+        openImageRowDialogState()
+        await flushPromises()
+        expect(dialogStub('ImageRowDialog').exists()).toBe(true)
+
+        await clickDialogButton('ImageRowDialog', 'stub-close')
+
+        expect(imageRowDialogState.visible).toBe(false)
+    })
+
     it('消息对话框关闭时清空残留的重试动作', async () => {
         await mountShell()
         const store = getConfigStore()
@@ -409,6 +449,17 @@ describe('BaiZeNotes 对话框 insert/apply/change 事件', () => {
 
         await clickDialogButton('InsertImageDialog', 'stub-insert')
         expect(emitSpy).toHaveBeenCalledWith(EVENT_BUS.MONACO_INSERT_TEXT, '![img](./a.png)')
+
+        // 2026-12-13（用户需求）：并排图片 HTML 特殊格式块同样经 EventBus 插入链路写入编辑器
+        await clickDialogButton('ImageRowDialog', 'stub-insert')
+        expect(emitSpy).toHaveBeenCalledWith(
+            EVENT_BUS.MONACO_INSERT_TEXT,
+            expect.stringContaining('<div class="bz-image-row">')
+        )
+        expect(emitSpy).toHaveBeenCalledWith(
+            EVENT_BUS.MONACO_INSERT_TEXT,
+            expect.stringContaining('<figure style="width:48%">')
+        )
 
         await clickDialogButton('WebUrlDialog', 'stub-insert')
         expect(emitSpy).toHaveBeenCalledWith(EVENT_BUS.MONACO_INSERT_TEXT, '[链接](https://x.com)')

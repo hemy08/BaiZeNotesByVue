@@ -62,6 +62,12 @@ import {
     MENU_BAR_CONFIG_DIALOG_MENU_ACTION,
     openMenuBarConfigDialogState
 } from '../dialogs/complex/menu-bar-config-dialog-state'
+// 2026-12-13（用户需求）：插入 → 并排图片（纯渲染层对话框；显隐状态为模块单例，
+// 宿主 BaiZeNotes.vue 挂载，插入复用既有 EventBus MONACO_INSERT_TEXT 链路）。
+import {
+    IMAGE_ROW_DIALOG_MENU_ACTION,
+    openImageRowDialogState
+} from '../dialogs/medium/image-row-dialog-state'
 
 /**
  * mkdocs-material 扩展语法插入入口（15 项，见 shared/constants/ui/material-syntax.ts 的
@@ -189,6 +195,15 @@ export function HandleMenuAction(action: string) {
     //（主进程没有该动作 handler），否则会形成点击无反应的死入口。
     if (action === ABOUT_DIALOG_MENU_ACTION) {
         openAboutDialogState()
+        return
+    }
+
+    // ========== 2026-12-13（用户需求）：插入 → 并排图片 ==========
+    // 纯渲染层对话框（一行多图 + 每图可调宽度的可编辑 HTML 特殊格式块）。
+    // 必须在通用回退分发之前精确命中：不转发主进程 IPC.MENU.ACTION（主进程没有该动作 handler），
+    // 否则会形成点击无反应的死入口；斜杠命令 / 命令面板也复用同一动作 id 走本拦截。
+    if (action === IMAGE_ROW_DIALOG_MENU_ACTION) {
+        openImageRowDialogState()
         return
     }
 

@@ -144,7 +144,7 @@ describe('isInsideFencedCodeBlock：围栏代码块判定', () => {
 describe('filterSlashCommands：命令过滤（复用命令面板过滤）', () => {
     const translate = (key: string) => key
 
-    it('空查询返回全部 7 项并保持注册顺序', () => {
+    it('空查询返回全部 8 项并保持注册顺序', () => {
         const result = filterSlashCommands(SLASH_COMMANDS, '', translate)
         expect(result.map((command) => command.id)).toEqual([
             'heading',
@@ -153,7 +153,9 @@ describe('filterSlashCommands：命令过滤（复用命令面板过滤）', () 
             'image',
             'template',
             'divider',
-            'link'
+            'link',
+            // 2026-12-13（用户需求）：并排图片（一行多图特殊格式块）
+            'image-row'
         ])
     })
 
@@ -491,11 +493,11 @@ afterEach(() => {
 // ==================== 宿主组件：Slash 菜单集成 ====================
 
 describe('EditorBubbleToolbar：Slash 菜单打开与定位', () => {
-    it('行首输入 / 打开菜单：渲染 7 条命令并按光标位置定位', async () => {
+    it('行首输入 / 打开菜单：渲染 8 条命令并按光标位置定位', async () => {
         const { wrapper } = await openMenu()
         expect(wrapper.find('.writing-slash').exists()).toBe(true)
         const options = wrapper.findAll('[role="option"]')
-        expect(options).toHaveLength(7)
+        expect(options).toHaveLength(8)
         expect(wrapper.find('.writing-slash').attributes('style')).toContain('top: 96px')
         expect(wrapper.find('.writing-slash').attributes('style')).toContain('left: 130px')
         expect(wrapper.find('[role="listbox"]').attributes('aria-label')).toBe('命令列表')
@@ -610,10 +612,10 @@ describe('EditorBubbleToolbar：Slash 菜单键盘与点击', () => {
         await nextTick()
         expect(selectedText()).toBe('一级标题')
 
-        // 首项再 ↑ 循环到末项
+        // 首项再 ↑ 循环到末项（2026-12-13 起末项为「并排图片」）
         env.emitKeydown('ArrowUp')
         await nextTick()
-        expect(selectedText()).toBe('网页链接')
+        expect(selectedText()).toBe('并排图片')
 
         // 末项再 ↓ 循环回首项
         env.emitKeydown('ArrowDown')

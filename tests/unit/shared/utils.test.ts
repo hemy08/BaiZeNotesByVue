@@ -5,6 +5,8 @@
  * `src/main/ipc/`（file-manager / crypto / navigation / theme / file-editor / system），
  * 由 `ipc/utils-ipc.ts` 的 registerUtilsIpcHandlers 按拆分前顺序统一编排；
  * 本文件同步改为面向新入口，通道行为断言保持不变，并新增「通道注册清单 / 重复注册」守护用例。
+ * 2026-12-13：资源管理器移动（FILE_MANAGER.MOVE，主窗口可信 send）新增 1 条 on 通道，
+ * 清单由 29 增至 30（只增这一次功能通道，既有通道顺序不变）。
  *
  * 覆盖：IPC 通道注册、hash/hmac/crypto 工具通道、主题与快速链接查询通道、
  * navi-tab-open-exe 安全校验（发送方/路径/扩展名/确认策略）、
@@ -110,6 +112,7 @@ import {
     sanitizeRsaBits
 } from '../../../src/main/utils/utils'
 // P2 IPC 注册收口：原 utils.ts 的 29 处注册由 ipc/utils-ipc.ts 统一编排（按域拆分）
+// 2026-12-13：新增资源管理器移动通道 FILE_MANAGER.MOVE（on send）
 import { registerUtilsIpcHandlers } from '../../../src/main/ipc/workspace/utils-ipc'
 import {
     setQuickLinksProvider,
@@ -236,8 +239,9 @@ describe('utils 侧 IPC 注册收口（registerUtilsIpcHandlers）', () => {
 
         // ====================================================================
         // P2 IPC 注册收口守护（通道注册清单 / 注册顺序 / 重复注册）
-        // 清单 = 拆分前 utils.ts MainWindowListenUtilsEvent 注册的 29 个通道（只减不增）；
-        // 任何误删/误加/改变 on-handle 类型/重复注册都会在此失败。
+        // 清单 = 拆分前 utils.ts MainWindowListenUtilsEvent 注册的 29 个通道 + 2026-12-13
+        // 资源管理器移动新增的 FILE_MANAGER.MOVE = 30 个；任何误删/误加/改变 on-handle
+        // 类型/重复注册都会在此失败。
         // ====================================================================
 
         /** 拆分前 utils 侧注册的 on 通道（按实际注册顺序，便于守护顺序） */
@@ -249,6 +253,7 @@ describe('utils 侧 IPC 注册收口（registerUtilsIpcHandlers）', () => {
             IPC.FILE_MANAGER.COPY_FILE,
             IPC.FILE_MANAGER.CUT,
             IPC.FILE_MANAGER.PASTE,
+            IPC.FILE_MANAGER.MOVE,
             IPC.FILE_MANAGER.OPEN_IN_EXPLORER,
             IPC.FILE_MANAGER.RELOAD_FROM_DISK,
             IPC.RENDER.INSERT_IMAGE,
@@ -277,9 +282,9 @@ describe('utils 侧 IPC 注册收口（registerUtilsIpcHandlers）', () => {
             IPC.SYSTEM.APP_VERSION
         ]
 
-        it('should register exactly the migrated 29-channel inventory (no missing / no extra)', () => {
-            // 总量：15 个 on + 14 个 handle = 29（拆分前 utils.ts 的 29 处注册）
-            expect(EXPECTED_ON_CHANNELS).toHaveLength(15)
+        it('should register exactly the migrated 30-channel inventory (no missing / no extra)', () => {
+            // 总量：16 个 on + 14 个 handle = 30（拆分前 29 处注册 + 移动 MOVE）
+            expect(EXPECTED_ON_CHANNELS).toHaveLength(16)
             expect(EXPECTED_HANDLE_CHANNELS).toHaveLength(14)
             expect([...ipcMocks.on.keys()].sort()).toEqual([...EXPECTED_ON_CHANNELS].sort())
             expect([...ipcMocks.handle.keys()].sort()).toEqual([...EXPECTED_HANDLE_CHANNELS].sort())

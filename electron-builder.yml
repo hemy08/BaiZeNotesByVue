@@ -116,7 +116,7 @@ files:
     - '!**/node_modules/opencollective-postinstall/**'
     # bmp-js：setImage 在模块加载期 require（保留包本体），仅排除其测试图片（约 0.6 MiB）
     - '!**/node_modules/bmp-js/test/**'
-    # ===== 1.5.7 terminal tool: trim node-pty packaging (keep win32-x64 prebuilds only) =====
+    # ===== 1.5.7 终端工具：node-pty 打包裁剪（仅保留 win32-x64 预编译产物） =====
     - '!**/node_modules/node-pty/prebuilds/win32-arm64/**'
     - '!**/node_modules/node-pty/prebuilds/darwin-*/**'
     - '!**/node_modules/node-pty/prebuilds/linux-*/**'
@@ -124,15 +124,20 @@ files:
     - '!**/node_modules/node-pty/deps/**'
     - '!**/node_modules/node-pty/build/**'
     - '!**/node_modules/node-pty/src/**'
-    # ConPTY-only: Windows 10+ terminal uses conpty.node; winpty fallback binaries are
-    # unreachable for supported OS (Electron requires Win10+). Keeps packaged size in budget.
-    - '!**/node_modules/node-pty/prebuilds/win32-x64/winpty.dll'
-    - '!**/node_modules/node-pty/prebuilds/win32-x64/winpty-agent.exe'
-    - '!**/node_modules/node-pty/prebuilds/win32-x64/pty.node'
+    # 2026-12-13（换机安装后终端启动失败修复）：ConPTY（主路径）与 WinPTY（回退）两套原生产物
+    # 必须同时随包分发，**不得再以「ConPTY-only」为由排除 pty.node / winpty.dll / winpty-agent.exe**：
+    # - node-pty 1.1.0 仅在 Windows build >= 18309 才默认走 ConPTY；Windows 10 1809 / Server 2019
+    #   （build 17763）会走 WinPTY 分支，加载的正是这三个文件，缺失即报
+    #   「Failed to load native module: pty.node ... app.asar\node_modules\node-pty\lib\utils.js」；
+    # - 运行期由 src/main/terminal/pty-manager.ts 按 build 号显式传 useConpty（>=17763 → ConPTY，
+    #   <17763 → WinPTY），并在首选模式失败时反向重试一次（Win11 走 ConPTY，老系统走 WinPTY）。
+    # 体积影响：三文件合计约 0.83 MiB（.node/.dll/.exe 由 electron-builder 自动 asarUnpack 到
+    # app.asar.unpacked，不计入 app.asar；*.pdb 由 electron-builder 默认排除，不随包分发），
+    # 仍在既有 NSIS / portable / asar 预算阈值内。
     - '!**/node_modules/node-pty/node-addon-api/**'
     - '!**/node_modules/node-pty/scripts/**'
-    # ConPTY is built into Windows 10 1809+ (Electron 43 minimum OS); the bundled
-    # OpenConsole.exe host targets older Win10 builds only. Drop it plus npm test files.
+    # ConPTY 已内建于 Windows 10 1809+（Electron 43 最低支持系统）；随包的 OpenConsole.exe
+    # 宿主仅服务更早的 Win10 预览 build，运行期不可达，连同 npm 测试文件一并排除。
     - '!**/node_modules/node-pty/prebuilds/win32-x64/conpty/OpenConsole.exe'
     - '!**/node_modules/node-pty/lib/*.test.js'
     - '!**/node_modules/node-pty/lib/**/*.test.js'

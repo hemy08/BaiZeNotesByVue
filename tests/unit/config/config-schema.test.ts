@@ -311,6 +311,26 @@ describe('AS-4 validateSystemConfig', () => {
         expect(rejected.adjusted).toEqual([expect.stringContaining('featureImageOcr')])
     })
 
+    // 2026-12-13：粘贴图片手动命名开关是布尔字段——true/false 均可写入，非布尔值丢弃（不写坏 store）
+    it('should accept the featureImagePasteNamePrompt boolean and drop non-boolean values', () => {
+        const accepted = validateSystemConfig({
+            featureImagePasteNamePrompt: true,
+            language: 'zh-CN'
+        })
+        expect(accepted.ok).toBe(true)
+        expect((accepted.value as Record<string, unknown>).featureImagePasteNamePrompt).toBe(true)
+
+        const disabled = validateSystemConfig({ featureImagePasteNamePrompt: false })
+        expect((disabled.value as Record<string, unknown>).featureImagePasteNamePrompt).toBe(false)
+
+        const rejected = validateSystemConfig({ featureImagePasteNamePrompt: 'yes' })
+        expect(rejected.ok).toBe(true)
+        expect(
+            (rejected.value as Record<string, unknown>).featureImagePasteNamePrompt
+        ).toBeUndefined()
+        expect(rejected.adjusted).toEqual([expect.stringContaining('featureImagePasteNamePrompt')])
+    })
+
     // 1.5.7 LLM Wiki L2：MCP 启用偏好是布尔字段——true/false 均可写入，非布尔值丢弃（不写坏 store）
     it('should accept the mcpEnabled boolean and drop non-boolean values (LLM Wiki L2)', () => {
         const accepted = validateSystemConfig({ mcpEnabled: true, language: 'zh-CN' })

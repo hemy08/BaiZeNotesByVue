@@ -104,10 +104,22 @@ export const RenameFileFolderDialog = lazyDialog(
     () => import('./simple/RenameFileFolderDialog.vue')
 )
 export const ConfirmDeleteDialog = lazyDialog(() => import('./simple/ConfirmDeleteDialog.vue'))
+// 2026-12-13（用户需求）：粘贴图片手动命名（Ctrl+V 粘贴图片前的文件名输入框）。
+// 显隐真源为 simple/image-paste-name-dialog-state.ts 的模块单例（纯渲染层对话框，
+// 由编辑器粘贴链路打开、主进程不参与，故不进入 useConfigStore.dialogs 跨进程契约）。
+export const ImagePasteNameDialog = lazyDialog(() => import('./simple/ImagePasteNameDialog.vue'))
 
 export const ImportOptionDialog = lazyDialog(() => import('./medium/ImportOptionDialog.vue'))
 export const InsertImageDialog = lazyDialog(() => import('./medium/InsertImageDialog.vue'))
 export const MathTextDialog = lazyDialog(() => import('./medium/MathTextDialog.vue'))
+// 2026-12-13（用户需求）：并排图片插入对话框（一行多图 + 每图可调宽度的可编辑 HTML 特殊格式块）。
+// 显隐真源为 medium/image-row-dialog-state.ts 的模块单例（菜单「插入 → 并排图片」/ 斜杠命令 /
+// 命令面板动作驱动，纯渲染层对话框，主进程不参与）。
+export const ImageRowDialog = lazyDialog(() => import('./medium/ImageRowDialog.vue'))
+// 2026-12-13（用户需求）：资源管理器「移动到…」目录选择对话框（右键菜单入口）。
+// 显隐/源节点/文件树快照真源为 medium/move-to-dialog-state.ts 的模块单例
+// （纯渲染层对话框，主进程只负责执行移动并刷新目录树）。
+export const MoveToDialog = lazyDialog(() => import('./medium/MoveToDialog.vue'))
 
 // 1.5.7 体验微调（用户反馈）：AI 助手配置从系统设置第 7 页签改为「设置 → AI 助手」独立对话框
 // （组件内复用原 system-setting/AiAssistantPanel.vue，入口菜单动作见 menu-actions.ts）。

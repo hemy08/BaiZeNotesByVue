@@ -134,7 +134,14 @@ export default {
         fileOrFolderAlreadyExists: '文件/文件夹已经存在！\r\n{path}',
         // FE-32：删除/复制失败时把常见错误码映射为中文可读文案（未知错误保留原文+错误码）
         deleteFailed: '删除失败：{message}',
-        copyFailed: '复制失败：{message}'
+        copyFailed: '复制失败：{message}',
+        // 2026-12-13（用户需求）：资源管理器「移动到…」与拖拽移动的失败/拒绝提示
+        moveFailed: '移动失败：{message}',
+        moveTargetNotDirectory: '目标不是一个文件夹！',
+        moveSourceNotFound: '要移动的文件/文件夹不存在！',
+        moveTargetInsideSource: '不能将文件夹移动到其自身或子文件夹中！',
+        moveSameDirectory: '文件/文件夹已在该目录中！',
+        moveRootNotAllowed: '不能移动工作区根目录！'
     },
     filters: {
         markdown: 'Markdown 文件',

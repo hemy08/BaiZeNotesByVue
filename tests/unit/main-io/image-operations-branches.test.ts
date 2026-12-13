@@ -212,6 +212,84 @@ describe('InsertImagesToFile 分支', () => {
     })
 })
 
+/**
+ * 2026-12-13（用户需求）：粘贴图片手动命名分支（InsertImagesToFile 可选第二参）。
+ * 覆盖：MIME 补全 / 显式扩展名小写 / 非法扩展名 / 隐藏名与空名 /
+ * isSafeFileName 拒绝 / 重名不覆盖 / 保存失败 / 无活动文件。
+ */
+describe('InsertImagesToFile 手动命名分支', () => {
+    it('无扩展名按 MIME 补全 .png 并保存成功', async () => {
+        setActiveFile()
+        expect(await InsertImagesToFile(PNG_BASE64, 'custom')).toBe('custom.png')
+        expect(fs.existsSync(path.join(caseDir, 'images', 'custom.png'))).toBe(true)
+    })
+
+    it('jpeg MIME 补全 .jpg；显式扩展名统一小写', async () => {
+        setActiveFile()
+        expect(await InsertImagesToFile('data:image/jpeg;base64,iVBORw0KGgo=', 'photo')).toBe(
+            'photo.jpg'
+        )
+        expect(await InsertImagesToFile(PNG_BASE64, 'figure.PNG')).toBe('figure.png')
+    })
+
+    it('非法扩展名（.exe/.tiff）拒绝并提示', async () => {
+        setActiveFile()
+        for (const rawName of ['evil.exe', 'photo.tiff']) {
+            expect(await InsertImagesToFile(PNG_BASE64, rawName), rawName).toBe('')
+        }
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('evil.exe')
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('photo.tiff')
+        expect(fs.existsSync(path.join(caseDir, 'images'))).toBe(false)
+    })
+
+    it('隐藏文件名 / 空名拒绝并提示', async () => {
+        setActiveFile()
+        expect(await InsertImagesToFile(PNG_BASE64, '.png')).toBe('')
+        // 仅点组成的基础名（`.` / `..`）同样拒绝，避免写入隐藏文件
+        expect(await InsertImagesToFile(PNG_BASE64, '..png')).toBe('')
+        expect(await InsertImagesToFile(PNG_BASE64, '...png')).toBe('')
+        expect(await InsertImagesToFile(PNG_BASE64, '   ')).toBe('')
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('.png')
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('..png')
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('...png')
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('   ')
+    })
+
+    it('isSafeFileName 拒绝路径片段时不写盘', async () => {
+        setActiveFile()
+        securityMocks.isSafeFileName.mockReturnValue(false)
+        expect(await InsertImagesToFile(PNG_BASE64, '../escape.png')).toBe('')
+        expect(sharedMocks.notifyInvalidFileName).toHaveBeenCalledWith('../escape.png')
+        expect(fs.existsSync(path.join(caseDir, 'images'))).toBe(false)
+    })
+
+    it('目标文件已存在时提示且不覆盖', async () => {
+        setActiveFile()
+        fs.mkdirSync(path.join(caseDir, 'images'), { recursive: true })
+        fs.writeFileSync(path.join(caseDir, 'images', 'custom.png'), 'old')
+        expect(await InsertImagesToFile(PNG_BASE64, 'custom.png')).toBe('')
+        expect(dialogMocks.showErrorMessageBox).toHaveBeenCalledWith(
+            expect.stringContaining('custom.png')
+        )
+        expect(fs.readFileSync(path.join(caseDir, 'images', 'custom.png'), 'utf-8')).toBe('old')
+    })
+
+    it('手动命名但图片格式不支持时返回空串', async () => {
+        setActiveFile()
+        expect(await InsertImagesToFile('data:image/tiff;base64,AAAA', 'ok.png')).toBe('')
+        expect(dialogMocks.showErrorMessageBox).toHaveBeenCalledWith(
+            expect.stringContaining('解析文件格式失败')
+        )
+    })
+
+    it('无活动文件时手动命名同样提示并失败', async () => {
+        expect(await InsertImagesToFile(PNG_BASE64, 'custom')).toBe('')
+        expect(dialogMocks.showErrorMessageBox).toHaveBeenCalledWith(
+            expect.stringContaining('未打开')
+        )
+    })
+})
+
 describe('复制链接类函数', () => {
     it('无活动文件时统一提示并返回', () => {
         CopyRelativePath('/w/a.md')

@@ -23,6 +23,8 @@ import { runAiEditActionFromCommandPalette } from '../llm-wiki/ai-edit/ai-edit-c
 import { openLlmWikiMaintenanceDialog } from '../llm-wiki/wiki/llm-wiki-maintenance-dialog-state'
 import { compareCommandUsage, type CommandUsageMap } from './command-palette-storage'
 import { isSubsequenceMatch } from './workspace-search-utils'
+// 2026-12-13（用户需求）：并排图片入口动作 id 与对话框状态模块同源（菜单/斜杠/命令面板共用）
+import { IMAGE_ROW_DIALOG_MENU_ACTION } from '../dialogs/medium/image-row-dialog-state'
 
 /** 命令执行依赖（组件注入；单测可传替身） */
 export interface PaletteCommandHandlers {
@@ -241,6 +243,25 @@ export function buildPaletteCommands(
             // 菜单树中 Mermaid 为单个入口：直接打开对话框，模板在对话框内选择
             'baize:menu:insert:mermaid',
             ['insert', 'mermaid', 'diagram', '插入', '图表']
+        ),
+        // 2026-12-13（用户需求）：并排图片（一行多图 + 每图可调宽度的可编辑 HTML 特殊格式块）。
+        // 动作 id 与「插入 → 并排图片」菜单、斜杠 /image-row 命令同源，执行复用既有菜单分发链路。
+        menuCommand(
+            'insert-image-row',
+            'editorUi.commandPalette.command.insertImageRow',
+            'editorUi.commandPalette.category.insert',
+            IMAGE_ROW_DIALOG_MENU_ACTION,
+            [
+                'insert',
+                'image',
+                'row',
+                'image row',
+                'side by side',
+                'bingpai',
+                '并排',
+                '图片',
+                '一行多图'
+            ]
         ),
         // ========== 搜索（A2/A9 自身能力） ==========
         {

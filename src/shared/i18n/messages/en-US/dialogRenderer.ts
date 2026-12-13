@@ -87,6 +87,43 @@ const dialogRenderer = {
         localFile: 'Local file',
         networkImage: 'Network image'
     },
+    // 2026-12-13 (user request): file name dialog shown before pasting an image with Ctrl+V
+    imagePasteName: {
+        title: 'Name pasted image',
+        label: 'File name',
+        hint: 'Saved to the ./images/ folder of the current document; if no extension is entered, one is added automatically from the image format (e.g. .png)',
+        nameRequired: 'Enter a file name',
+        nameInvalid:
+            'The file name cannot be empty or contain \\ / : * ? " < > |, or end with a dot or space'
+    },
+    // 2026-12-13 (user request): side-by-side image row dialog (editable HTML special-format block)
+    imageRow: {
+        title: 'Side-by-side images',
+        hint: 'Inserts an editable HTML special-format block: images render side by side; width supports % or px and can be changed anytime',
+        sourceLabel: 'Image source',
+        sourcePlaceholder: 'Image URL or relative path, e.g. ./images/a.png',
+        browse: 'Browse…',
+        widthLabel: 'Width',
+        captionLabel: 'Caption',
+        captionPlaceholder: 'Optional image caption',
+        addImage: 'Add image',
+        removeImage: 'Remove',
+        distributeWidths: 'Distribute widths',
+        noImage: 'Enter at least one image source',
+        invalidWidth: 'Width must be between 5% and 100% or between 10 and 4000 px'
+    },
+    // 2026-12-13 (user request): resource manager "Move to…" target-folder dialog
+    moveTo: {
+        title: 'Move "{name}"',
+        hint: 'Choose a target folder: only folders in the current workspace are available',
+        targetLabel: 'Target folder',
+        empty: 'No folders are available',
+        moveHere: 'Move here',
+        sameDirectory: 'The source is already in this folder',
+        intoItself: 'Cannot move into itself or its subfolders',
+        expandFolder: 'Expand folder',
+        collapseFolder: 'Collapse folder'
+    },
     mathText: {
         title: 'Math formula',
         formulaEdit: 'Formula editor',
@@ -375,6 +412,10 @@ const dialogRenderer = {
             imageOcrLabel: 'Image text recognition (OCR)',
             imageOcrDesc:
                 'Recognize text from a clipboard screenshot via Tools → Image OCR or the command palette, then insert the result into the current note or copy it to the clipboard. Images are recognized locally with tesseract.js and are never uploaded; the first use downloads about 10 MB of English language data from the official https source and caches it in the local user data directory. Off by default: when disabled the OCR engine is not loaded and no language data is downloaded.',
+            // 2026-12-13 (user request): manual naming of pasted images (11th optional feature, off by default)
+            imagePasteNamePromptLabel: 'Name pasted images manually',
+            imagePasteNamePromptDesc:
+                'When enabled, pressing Ctrl+V to paste an image opens a file name input first; the image is still saved to the images/ folder of the current document. When disabled, an automatically generated random file name is used.',
             // 1.5.3: non-modal tool dialogs
             nonModalDialogsLabel: 'Non-modal tool dialogs',
             nonModalDialogsDesc:

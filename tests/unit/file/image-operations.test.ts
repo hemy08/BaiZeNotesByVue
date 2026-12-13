@@ -180,6 +180,123 @@ describe('InsertImagesToFile', () => {
     })
 })
 
+/**
+ * 2026-12-13（用户需求）：粘贴图片手动命名——InsertImagesToFile 的可选第二参。
+ * 开关开启时渲染层传入用户文件名；主进程负责归一化/白名单校验/重名不覆盖。
+ */
+describe('InsertImagesToFile（手动命名）', () => {
+    /** 创建活动笔记（图片写入同目录 images/）并返回其目录 */
+    async function createActiveNote(prefix: string): Promise<string> {
+        const caseDir = await fs.mkdtemp(path.join(tmpDir, prefix))
+        appState.currentActiveFile = {
+            name: 'note.md',
+            path: path.join(caseDir, 'note.md'),
+            type: 'file',
+            content: '# x'
+        }
+        return caseDir
+    }
+
+    it('无扩展名时按 data URL MIME 补全 .png 并保存', async () => {
+        const caseDir = await createActiveNote('manual-png-')
+
+        const fileName = await InsertImagesToFile(PNG_BASE64, 'my-note')
+
+        expect(fileName).toBe('my-note.png')
+        const outPath = path.join(caseDir, 'images', 'my-note.png')
+        expect((await fs.readFile(outPath)).equals(PNG_BYTES)).toBe(true)
+    })
+
+    it('无扩展名且 MIME 为 jpeg 时补全 .jpg', async () => {
+        const caseDir = await createActiveNote('manual-jpg-')
+        const jpegDataUrl = 'data:image/jpeg;base64,' + PNG_BYTES.toString('base64')
+
+        const fileName = await InsertImagesToFile(jpegDataUrl, 'photo')
+
+        expect(fileName).toBe('photo.jpg')
+        expect(
+            (await fs.readFile(path.join(caseDir, 'images', 'photo.jpg'))).equals(PNG_BYTES)
+        ).toBe(true)
+    })
+
+    it('显式扩展名归一化为小写并保存（.PNG → .png）', async () => {
+        const caseDir = await createActiveNote('manual-upper-')
+
+        const fileName = await InsertImagesToFile(PNG_BASE64, '  Figure.PNG  ')
+
+        expect(fileName).toBe('Figure.png')
+        const outPath = path.join(caseDir, 'images', 'Figure.png')
+        expect((await fs.readFile(outPath)).equals(PNG_BYTES)).toBe(true)
+    })
+
+    it('拒绝非图片扩展名（.exe / .tiff / .ico）且不落盘', async () => {
+        const caseDir = await createActiveNote('manual-bad-ext-')
+
+        for (const rawName of ['evil.exe', 'photo.tiff', 'icon.ico']) {
+            expect(await InsertImagesToFile(PNG_BASE64, rawName), rawName).toBe('')
+        }
+        // 校验在创建 images 目录之前完成：目录内不得出现任何新文件/目录
+        expect(await fs.readdir(caseDir)).toEqual([])
+        expect(mainSend).toHaveBeenCalledWith(
+            'baize:status-bar:update',
+            expect.objectContaining({ type: 'error' })
+        )
+    })
+
+    it('拒绝路径片段与无基础名的隐藏文件名', async () => {
+        const caseDir = await createActiveNote('manual-traversal-')
+
+        expect(await InsertImagesToFile(PNG_BASE64, '..\\evil.png')).toBe('')
+        expect(await InsertImagesToFile(PNG_BASE64, '.png')).toBe('')
+        expect(await InsertImagesToFile(PNG_BASE64, '..png')).toBe('')
+        expect(await InsertImagesToFile(PNG_BASE64, '...png')).toBe('')
+        expect(await InsertImagesToFile(PNG_BASE64, '   ')).toBe('')
+        // 未在活动文件目录之外产生任何文件
+        await expect(fs.access(path.join(caseDir, 'evil.png'))).rejects.toThrow()
+        expect(await fs.readdir(caseDir)).toEqual([])
+    })
+
+    it('目标文件已存在时提示错误且不覆盖原文件', async () => {
+        const caseDir = await createActiveNote('manual-dup-')
+        await fs.mkdir(path.join(caseDir, 'images'), { recursive: true })
+        await fs.writeFile(path.join(caseDir, 'images', 'dup.png'), 'old-content')
+
+        const fileName = await InsertImagesToFile(PNG_BASE64, 'dup.png')
+
+        expect(fileName).toBe('')
+        expect(mainSend).toHaveBeenCalledWith(
+            'baize:dialog:open-vue',
+            'message',
+            expect.objectContaining({ message: expect.stringContaining('文件已经存在') })
+        )
+        expect(await fs.readFile(path.join(caseDir, 'images', 'dup.png'), 'utf-8')).toBe(
+            'old-content'
+        )
+    })
+
+    it('显式扩展名合法但图片格式不支持时返回空串', async () => {
+        await createActiveNote('manual-bad-format-')
+
+        expect(await InsertImagesToFile('data:image/tiff;base64,AAAA', 'ok.png')).toBe('')
+        expect(mainSend).toHaveBeenCalledWith(
+            'baize:dialog:open-vue',
+            'message',
+            expect.objectContaining({ message: expect.stringContaining('解析文件格式失败') })
+        )
+    })
+
+    it('无活动文件时手动命名同样失败并提示', async () => {
+        const result = await InsertImagesToFile(PNG_BASE64, 'my-note')
+
+        expect(result).toBe('')
+        expect(mainSend).toHaveBeenCalledWith(
+            'baize:dialog:open-vue',
+            'message',
+            expect.objectContaining({ message: expect.stringContaining('未打开任何文件') })
+        )
+    })
+})
+
 describe('CopyRelativePath / CopyFileLink / CopyImageLink', () => {
     it('should copy the relative path of an image to clipboard', () => {
         const caseDir = path.join(tmpDir, 'link-case')

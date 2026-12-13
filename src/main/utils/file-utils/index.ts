@@ -44,6 +44,9 @@ export {
     encodeFileContent
 } from './file-operations'
 
+// 移动操作（2026-12-13：资源管理器右键「移动到…」/ 拖拽移动）
+export { MoveFileFolder } from './move-operations'
+
 // 图片操作
 export {
     SaveImageDataToFile,

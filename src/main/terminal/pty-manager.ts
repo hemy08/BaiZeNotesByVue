@@ -22,6 +22,15 @@
  * - 日志只记录会话 id / 尺寸 / 退出码，**不记录终端输入输出内容**；
  * - 所有可预期失败返回结构化结果（不向 IPC 层抛异常导致主进程崩溃）。
  *
+ * ## ConPTY / WinPTY 选择（2026-12-13 换机终端启动失败修复）
+ * - win32 按 `os.release()` 的 build 号显式传 `useConpty`：>=17763（Windows 10 1809 /
+ *   Server 2019 起系统自带 ConPTY）走 ConPTY，<17763 走 WinPTY；node-pty 1.1.0 自身
+ *   阈值是 build >= 18309，会让 17763~18308 误走已损坏的 WinPTY 分支；
+ * - 首选模式 spawn 抛错时，win32 下用相反模式重试一次（logger.warn 记录），两次都失败
+ *   才返回既有 TERMINAL_SPAWN_FAILED 结构（error 含最后一次错误）；
+ * - 两种模式的原生模块都必须随包分发：见 electron-builder.yml 的 node-pty 段与
+ *   build/checks/check-bundle-budget.js 第 10 项断言。
+ *
  * ## 退出清理
  * - 单会话退出（pty 进程结束）→ 先冲刷剩余输出，再发 `TERMINAL.EXIT` 并清理映射；
  * - 应用退出 / 主窗口销毁 → `disposeAllTerminalSessions()` 由 main/index.ts 的
@@ -29,6 +38,7 @@
  */
 import { randomUUID } from 'crypto'
 import * as fs from 'fs'
+import { release as readOsRelease } from 'os'
 import { spawn as ptySpawn } from 'node-pty'
 import type { IPty } from 'node-pty'
 // ARC-03：通道常量唯一真源
@@ -63,6 +73,52 @@ export const TERMINAL_MIN_DIMENSION = 1
 /** 终端尺寸合法上限（列/行） */
 export const TERMINAL_MAX_DIMENSION = 500
 
+/** Windows 上可选择 ConPTY 的最低 build：Windows 10 1809 / Server 2019 = 17763 */
+export const WINDOWS_CONPTY_MIN_BUILD = 17763
+
+/**
+ * 解析 Windows 版本号中的 build 段（`os.release()` 形如 `10.0.17763`）。
+ *
+ * 与 node-pty 内部的 `major.minor.build` 解析口径保持一致，避免两套规则漂移。
+ *
+ * @param osRelease `os.release()` 返回值
+ * @returns build 号；无法解析时返回 null（调用方按「不显式指定」处理）
+ */
+export function parseWindowsBuildNumber(osRelease: string): number | null {
+    const matched = /(\d+)\.(\d+)\.(\d+)/.exec(osRelease)
+    if (!matched) {
+        return null
+    }
+    const build = Number(matched[3])
+    return Number.isSafeInteger(build) ? build : null
+}
+
+/**
+ * 解析 Windows 上应显式传给 node-pty 的 `useConpty`。
+ *
+ * - win32 且 build >= 17763（Windows 10 1809 / Server 2019 起系统自带 ConPTY）→ true，
+ *   规避 node-pty 1.1.0 保守阈值（build >= 18309 才默认 ConPTY）在 17763~18308 误走 WinPTY；
+ * - win32 且 build < 17763（如 Windows 10 1803 / 1709）→ false（只有 WinPTY 可用）；
+ * - 非 win32 或 build 无法解析 → undefined（不传该字段，交由 node-pty 自身处理）。
+ *
+ * @param platform 运行平台（生产为 process.platform）
+ * @param osRelease `os.release()` 返回值
+ * @returns 显式 ConPTY 选择；undefined 表示不传该字段
+ */
+export function resolveWindowsConpty(
+    platform: NodeJS.Platform,
+    osRelease: string
+): boolean | undefined {
+    if (platform !== 'win32') {
+        return undefined
+    }
+    const build = parseWindowsBuildNumber(osRelease)
+    if (build === null) {
+        return undefined
+    }
+    return build >= WINDOWS_CONPTY_MIN_BUILD
+}
+
 /**
  * 本模块只依赖 node-pty `IPty` 的这几个成员（便于单测注入轻量替身，
  * 避免测试环境加载原生模块）。
@@ -76,6 +132,8 @@ export interface TerminalSpawnOptions {
     rows: number
     cwd: string
     env: Record<string, string>
+    /** Windows 是否使用 ConPTY（缺省由 node-pty 按 build >= 18309 判断；显式传入可覆盖） */
+    useConpty?: boolean
 }
 
 /** 单会话事件订阅（node-pty 的 IDisposable 最小形状） */
@@ -112,6 +170,11 @@ export interface TerminalManagerDeps {
     spawn?: (file: string, args: string[], options: TerminalSpawnOptions) => TerminalPty
     /** 会话 id 生成（缺省 `term-<uuid>`） */
     createId?: () => string
+    /**
+     * Windows 版本号来源（缺省 `os.release()`；仅 win32 用于选择 ConPTY / WinPTY，
+     * 单测注入固定值即可覆盖不同 build 分支）。
+     */
+    osRelease?: () => string
 }
 
 /** shell 解析所需的依赖子集 */
@@ -126,6 +189,54 @@ const createTerminalId = (): string => `term-${randomUUID()}`
 /** 缺省 pty 创建：直接转调 node-pty.spawn（模块级 import 便于打包器外部化原生依赖） */
 const defaultSpawn = (file: string, args: string[], options: TerminalSpawnOptions): TerminalPty =>
     ptySpawn(file, args, options)
+
+/** 缺省 Windows 版本号来源：Node `os.release()`（形如 `10.0.17763`） */
+const defaultOsRelease = (): string => readOsRelease()
+
+/** spawn 结果：成功携带 pty；失败携带本次（最后一次）异常 */
+type TerminalSpawnOutcome = { ok: true; pty: TerminalPty } | { ok: false; error: unknown }
+
+/**
+ * 启动 pty，并在 Windows 下做一次 ConPTY / WinPTY 反向回退重试。
+ *
+ * 显式按 build 号选择模式后仍有极小概率失败（原生模块损坏、个别系统 ConPTY 异常等），
+ * 因此在 win32 下首选模式 spawn 抛错时，用相反的 useConpty 重试一次：
+ * - 回退只发生在 spawn 抛错（尚未创建出 pty）时，不改变 cwd / shell / env 安全口径；
+ * - 两次都失败时返回最后一次错误，由调用方转换为既有 TERMINAL_SPAWN_FAILED 结构。
+ *
+ * @param spawnPty pty 创建函数（生产为 node-pty.spawn，单测为替身）
+ * @param shell 已按白名单解析的可执行文件（本函数不改动）
+ * @param options 基础 spawn 参数（含 cwd / env）
+ * @param conpty 首选模式的 useConpty 解析结果（undefined = 非 win32 或 build 未知，不重试）
+ */
+function spawnTerminalPtyWithFallback(
+    spawnPty: (file: string, args: string[], options: TerminalSpawnOptions) => TerminalPty,
+    shell: string,
+    options: TerminalSpawnOptions,
+    conpty: boolean | undefined
+): TerminalSpawnOutcome {
+    try {
+        return { ok: true, pty: spawnPty(shell, [], options) }
+    } catch (error) {
+        if (conpty === undefined) {
+            return { ok: false, error }
+        }
+        const fallbackConpty = !conpty
+        logger.warn(
+            `[Terminal] 以 ${conpty ? 'ConPTY' : 'WinPTY'} 模式启动终端失败，` +
+                `改用 ${fallbackConpty ? 'ConPTY' : 'WinPTY'} 模式重试:`,
+            error
+        )
+        try {
+            return {
+                ok: true,
+                pty: spawnPty(shell, [], { ...options, useConpty: fallbackConpty })
+            }
+        } catch (retryError) {
+            return { ok: false, error: retryError }
+        }
+    }
+}
 
 /** 把任意异常归一化为可读文本（不含调用方数据，仅错误自述） */
 function describeError(error: unknown): string {
@@ -345,23 +456,33 @@ export function createTerminalSession(
     }
 
     const spawnPty = deps.spawn ?? defaultSpawn
-    let pty: TerminalPty
-    try {
-        pty = spawnPty(shell, [], {
-            name: 'xterm-256color',
-            cols: request.cols,
-            rows: request.rows,
-            cwd,
-            env: buildTerminalEnv(deps.env ?? process.env)
-        })
-    } catch (error) {
-        logger.error('[Terminal] 创建终端 pty 失败:', error)
+    // Windows 显式选择 ConPTY / WinPTY：node-pty 默认阈值（build >= 18309）偏保守，
+    // 而 Windows 10 1809（17763）起系统已自带 ConPTY，按 build 号显式传入可避开已损坏的
+    // WinPTY 分支；非 Windows 解析为 undefined，不向 spawn 传该字段。
+    const conpty = resolveWindowsConpty(
+        deps.platform ?? process.platform,
+        (deps.osRelease ?? defaultOsRelease)()
+    )
+    const spawnOptions: TerminalSpawnOptions = {
+        name: 'xterm-256color',
+        cols: request.cols,
+        rows: request.rows,
+        cwd,
+        env: buildTerminalEnv(deps.env ?? process.env)
+    }
+    if (conpty !== undefined) {
+        spawnOptions.useConpty = conpty
+    }
+    const spawnResult = spawnTerminalPtyWithFallback(spawnPty, shell, spawnOptions, conpty)
+    if (!spawnResult.ok) {
+        logger.error('[Terminal] 创建终端 pty 失败:', spawnResult.error)
         return {
             ok: false,
             code: 'TERMINAL_SPAWN_FAILED',
-            error: `终端启动失败：${describeError(error)}`
+            error: `终端启动失败：${describeError(spawnResult.error)}`
         }
     }
+    const pty = spawnResult.pty
 
     const session: TerminalSession = {
         id: (deps.createId ?? createTerminalId)(),

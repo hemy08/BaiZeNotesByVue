@@ -17,6 +17,8 @@ import type * as monaco from 'monaco-editor'
 import { UpdateContextFormat, type EventHandleMaps } from '../hemy/hemy-editor-common'
 import { HandleMenuAction } from '../../MenuBar/menu-actions'
 import { filterPaletteCommands, type PaletteCommand } from '../../search/command-registry'
+// 2026-12-13（用户需求）：并排图片入口动作 id 与对话框状态模块同源（菜单/斜杠/命令面板共用）
+import { IMAGE_ROW_DIALOG_MENU_ACTION } from '../../dialogs/medium/image-row-dialog-state'
 
 /** Slash 命令的文本格式化样式名（真源：hemy-editor-common 的 EventHandleMaps 键） */
 export type SlashFormatStyle = keyof typeof EventHandleMaps
@@ -32,6 +34,7 @@ export interface SlashCommandDefinition extends PaletteCommand {
  *
  * 关键字同时包含英文与拼音/中文，保证中文界面输入 `/biaoti` 或 `/表格` 均可命中；
  * 新增命令只需在此数组追加一条（执行动作优先复用 menuAction / style，不写新逻辑）。
+ * 2026-12-13（用户需求）：追加「并排图片」命令（一行多图特殊格式块，动作 id 与菜单/命令面板同源）。
  */
 export const SLASH_COMMANDS: readonly SlashCommandDefinition[] = [
     {
@@ -83,6 +86,25 @@ export const SLASH_COMMANDS: readonly SlashCommandDefinition[] = [
         categoryKey: 'editorUi.commandPalette.category.insert',
         keywords: ['link', 'url', 'lianjie', '链接'],
         menuAction: 'baize:menu:insert:web-link'
+    },
+    // 2026-12-13（用户需求）：并排图片（一行多图 + 每图可调宽度的可编辑 HTML 特殊格式块），
+    // 动作 id 与「插入 → 并排图片」菜单、命令面板 insert-image-row 命令完全一致，
+    // 由 menu-actions.ts 精确拦截并打开对话框（不复制对话框实现）。
+    {
+        id: 'image-row',
+        labelKey: 'menu.insert.imageRow',
+        categoryKey: 'editorUi.commandPalette.category.insert',
+        keywords: [
+            'imagerow',
+            'image row',
+            'side by side',
+            'bingpai',
+            'tupian',
+            '并排',
+            '图片',
+            '一行多图'
+        ],
+        menuAction: IMAGE_ROW_DIALOG_MENU_ACTION
     }
 ]
 

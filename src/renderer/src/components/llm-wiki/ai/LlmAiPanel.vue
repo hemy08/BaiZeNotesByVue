@@ -334,6 +334,7 @@ import {
 } from './llm-ai-agent'
 import { llmWikiEditorContext } from '../wiki/llm-wiki-context'
 import { readActiveMarkdownContent } from '../../../composables/useDocumentHistory'
+import { useWorkspaceMode } from '../../../composables/useWorkspaceMode'
 import {
     readLlmAiModelCatalog,
     type LlmAiModelCatalog,
@@ -890,14 +891,25 @@ function createMessage(role: LlmAiMessage['role'], content: string): LlmAiMessag
 /* ================================ Agent（1.5.8 Wave 1） ================================ */
 
 /**
+ * 当前工作区模式（真实运行时配置，与布局层共享同一单例真源）。
+ *
+ * 传统模式下 AI 面板同样可用（右侧边栏入口按需打开），因此 Agent 上下文不能再硬编码
+ * `'llm-wiki'`：主进程按真实模式决定 raw/ 只读、写工具可用范围等策略，硬编码会让传统
+ * 模式下的请求被误判为 LLM Wiki 模式。`useWorkspaceMode()` 只读取已同步的运行时状态，
+ * 不额外触发配置读取 IPC，也不新增状态副本。
+ */
+const { workspaceMode } = useWorkspaceMode()
+
+/**
  * 收集 Agent 上下文：当前文档路径 + 实时正文（截断）+ 工作区模式。
  *
  * - 文档路径来自 `llmWikiEditorContext`（编辑器侧维护，只读消费）；
  * - 正文经既有内容桥 `readActiveMarkdownContent()` 读取（Monaco 实时内容优先）；
+ * - 工作区模式取真实运行时值（`useWorkspaceMode().workspaceMode`，不硬编码）；
  * - 读取失败/编辑器不可用时降级为「仅路径」上下文，**不阻断发送**。
  */
 async function collectAgentContext(): Promise<LlmAiAgentRequestContext> {
-    const context: LlmAiAgentRequestContext = { workspaceMode: 'llm-wiki' }
+    const context: LlmAiAgentRequestContext = { workspaceMode: workspaceMode.value }
     const documentPath = llmWikiEditorContext.documentPath
     if (documentPath.length === 0) {
         return context

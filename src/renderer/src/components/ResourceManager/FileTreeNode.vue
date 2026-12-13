@@ -3,8 +3,15 @@
         <div
             id="node-content"
             class="node-content"
+            :class="{ 'drop-target': isDropTarget, 'drag-source': isDragSource }"
+            draggable="true"
             @click="handleClick(node)"
             @contextmenu.prevent="onContextMenu($event, node)"
+            @dragstart="onDragStart"
+            @dragend="onDragEnd"
+            @dragover="onDragOver"
+            @dragleave="onDragLeave"
+            @drop="onDrop"
         >
             <!-- 如果是文件夹，显示文件夹图标和名称，并提供一个展开/收起按钮 -->
             <span v-if="node.type === 'folder'">
@@ -60,11 +67,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, PropType } from 'vue'
-import { FileSysItem, getFileMgrSvg, handleContextMenu } from './resource-manager'
+import { computed, PropType, ref, watch } from 'vue'
+import {
+    FileSysItem,
+    beginNodeDrag,
+    canMoveNodeTo,
+    endNodeDrag,
+    fileTreeDragState,
+    getDraggedNode,
+    getFileMgrSvg,
+    handleContextMenu
+} from './resource-manager'
 import EventBus from '../../common/event-bus/event-bus'
 import { EVENT_BUS } from '../../common/event-bus/event-bus-events'
 import { requestOpenFile } from '../Markdown/wiki/request-open-file'
+import { IPC } from '../../../../shared/ipc-channels'
 import {
     MARKDOWN_EXTENSIONS,
     TREE_SUPPORTED_EXTENSIONS
@@ -129,6 +146,27 @@ const collapseSvg = computed(() => getFileMgrSvg(props.isExpanded, 'collapse'))
 const folderSvg = computed(() => getFileMgrSvg(props.isExpanded, 'folder'))
 const fileSvg = computed(() => getFileMgrSvg(false, props.fileExtension))
 
+/* ==================== 文件移动：拖拽到目录（2026-12-13 用户需求） ==================== */
+
+/** 当前节点是否处于「可放置」高亮（仅文件夹；同一次拖拽期间最多一个节点高亮） */
+const isDropTarget = ref(false)
+
+/** 本节点是否为当前拖拽源（仅用于拖拽过程视觉反馈） */
+const isDragSource = computed(
+    () => fileTreeDragState.dragging && fileTreeDragState.node?.path === props.node.path
+)
+
+// 拖拽在任意位置结束（含 drop 到非法目标 / 窗口外取消）时统一清掉残留高亮：
+// drop/dragleave 之外还有「拖到窗口外松手」等路径，只有 dragend 的全局拖拽状态变化最可靠。
+watch(
+    () => fileTreeDragState.dragging,
+    (dragging) => {
+        if (!dragging) {
+            isDropTarget.value = false
+        }
+    }
+)
+
 function handleFileSelect(node: FileSysItem) {
     const fileInfo: FileProperties = {
         name: node.name,
@@ -159,6 +197,97 @@ function handleClick(node: FileSysItem) {
 function onContextMenu(e: MouseEvent, node: FileSysItem) {
     handleContextMenu(e, node)
 }
+
+/**
+ * dragstart：把被拖节点写入模块级内存状态，并在 dataTransfer 写入路径。
+ *
+ * Chromium 在 dragover/dragenter 阶段禁止读取 dataTransfer.getData()（返回空），
+ * 因此业务状态一律走内存；dataTransfer 只写 `text/plain` 供浏览器原生拖拽语义使用。
+ */
+function onDragStart(event: DragEvent): void {
+    if (!props.node || typeof props.node.path !== 'string' || props.node.path.length === 0) {
+        return
+    }
+    beginNodeDrag(props.node)
+    const dataTransfer = event.dataTransfer
+    if (!dataTransfer) {
+        return
+    }
+    dataTransfer.effectAllowed = 'move'
+    try {
+        dataTransfer.setData('text/plain', props.node.path)
+    } catch {
+        // 个别环境 dataTransfer 为只读：内存状态已是业务真源，写入失败不影响拖拽判定
+    }
+}
+
+/** dragend：无论是否成功 drop 都要清理拖拽状态（幂等） */
+function onDragEnd(): void {
+    endNodeDrag()
+    isDropTarget.value = false
+}
+
+/**
+ * dragover：只有「文件夹节点 + 校验通过」才声明为可放置目标。
+ *
+ * 非法目标（同目录 / 自身子树 / 文件节点）不阻止默认、不高亮，drop 时再次校验并静默忽略。
+ */
+function onDragOver(event: DragEvent): void {
+    if (props.node.type !== 'folder') {
+        return
+    }
+    const draggedNode = getDraggedNode()
+    if (!draggedNode) {
+        return
+    }
+    const validation = canMoveNodeTo(draggedNode, props.node)
+    if (!validation.allowed) {
+        isDropTarget.value = false
+        event.stopPropagation()
+        return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move'
+    }
+    isDropTarget.value = true
+}
+
+/** dragleave：离开当前行才取消高亮（进入行内子元素时的 dragleave 保持高亮） */
+function onDragLeave(event: DragEvent): void {
+    if (props.node.type !== 'folder') {
+        return
+    }
+    const currentTarget = event.currentTarget as Node | null
+    const relatedTarget = event.relatedTarget as Node | null
+    if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
+        return
+    }
+    isDropTarget.value = false
+}
+
+/**
+ * drop：再次校验后经既有 MOVE 通道交给主进程执行真实移动。
+ *
+ * 主进程负责 Path Guard、目标存在性与失败提示，成功后自动下发整树刷新；
+ * 渲染层不直接改文件树。非法目标/外部文件拖入（内存状态为空）一律静默忽略。
+ */
+function onDrop(event: DragEvent): void {
+    if (props.node.type !== 'folder') {
+        return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    isDropTarget.value = false
+    const draggedNode = getDraggedNode()
+    const allowed = draggedNode ? canMoveNodeTo(draggedNode, props.node).allowed : false
+    endNodeDrag()
+    if (!draggedNode || !allowed) {
+        return
+    }
+    window.electron.ipcRenderer.send(IPC.FILE_MANAGER.MOVE, draggedNode.path, props.node.path)
+}
 </script>
 
 <style scoped>
@@ -176,6 +305,26 @@ function onContextMenu(e: MouseEvent, node: FileSysItem) {
     overflow: hidden;
     display: flex;
     align-items: center;
+    /* 2026-12-13（用户需求）：节点支持拖拽移动——抓手光标提示可拖动 */
+    cursor: grab;
+    border-radius: var(--ui-radius-md);
+    transition:
+        background-color var(--ui-duration-fast) var(--ui-ease-standard),
+        box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+/*
+ * 拖拽到目录的高亮（drop-target）：仅用语义令牌（淡化强调色底 + 1px 内描边），
+ * 不写死颜色；高亮仅在「文件夹节点 + 校验通过」的 dragover 期间挂上。
+ */
+.node-content.drop-target {
+    background-color: var(--ui-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+/* 拖拽源视觉反馈：拖拽期间半透明（dragend 后由模块级拖拽状态自动移除） */
+.node-content.drag-source {
+    opacity: 0.5;
 }
 
 .file-manager-node {

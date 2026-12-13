@@ -147,6 +147,26 @@
             @browse-file="handleBrowseImageFile"
             @insert="handleDialogInsert"
         />
+        <!--
+            2026-12-13（用户需求）：并排图片插入对话框（「插入 → 并排图片」/ 斜杠 /image-row /
+            命令面板「插入并排图片」入口）。
+            显隐真源为 dialogs/medium/image-row-dialog-state.ts 的模块单例（纯渲染层对话框，
+            主进程不参与）；插入 emit 复用 handleDialogInsert 的 EventBus MONACO_INSERT_TEXT 链路。
+        -->
+        <BaiZeDialogs.ImageRowDialog
+            :visible="imageRowDialogState.visible"
+            @close="closeImageRowDialogState"
+            @insert="handleDialogInsert"
+        />
+        <!--
+            2026-12-13（用户需求）：资源管理器「移动到…」目录选择对话框（右键菜单入口）。
+            显隐/源节点/文件树快照真源为 dialogs/medium/move-to-dialog-state.ts 的模块单例
+            （纯渲染层对话框，主进程不参与打开；确认后经 IPC.FILE_MANAGER.MOVE 由主进程移动）。
+        -->
+        <BaiZeDialogs.MoveToDialog
+            :visible="moveToDialogState.visible"
+            @close="closeMoveToDialogState"
+        />
         <BaiZeDialogs.WebUrlDialog
             :visible="configStore.dialogs.insertLink.visible"
             @close="configStore.hideDialog('insertLink')"
@@ -174,6 +194,19 @@
             :is-file="Boolean(configStore.dialogs.confirmDelete.isFile)"
             @close="configStore.hideDialog('confirmDelete')"
             @confirm="handleConfirmDelete"
+        />
+        <!--
+            2026-12-13（用户需求）：粘贴图片手动命名对话框。
+            显隐/建议名真源为 dialogs/simple/image-paste-name-dialog-state.ts 的模块单例：
+            编辑器 Ctrl+V 图片分支经 requestImagePasteFileName() 打开并等待用户确认；
+            确认 → confirmImagePasteName 以文件名结算，取消/ESC/关闭 → cancelImagePasteName
+            以 null 结算（本次不插入图片）。纯渲染层对话框，主进程不参与。
+        -->
+        <BaiZeDialogs.ImagePasteNameDialog
+            :visible="imagePasteNameDialogState.visible"
+            :suggested-name="imagePasteNameDialogState.suggestedName"
+            @close="cancelImagePasteName"
+            @confirm="confirmImagePasteName"
         />
         <BaiZeDialogs.HelpAboutDialog
             :visible="configStore.dialogs.helpAbout.visible"
@@ -268,6 +301,22 @@ import {
 } from './dialogs/complex/menu-bar-config-dialog-state'
 // 1.5.7 设置菜单分类重组（方案 B）：关于对话框显隐（同上，纯渲染层模块单例）
 import { aboutDialogState, closeAboutDialogState } from './dialogs/complex/about-dialog-state'
+// 2026-12-13（用户需求）：粘贴图片手动命名对话框显隐/请求结算（同上，纯渲染层模块单例；
+// 编辑器 Ctrl+V 图片分支经 requestImagePasteFileName 打开，本宿主只挂载并结算 Promise）
+import {
+    cancelImagePasteName,
+    confirmImagePasteName,
+    imagePasteNameDialogState
+} from './dialogs/simple/image-paste-name-dialog-state'
+// 2026-12-13（用户需求）：并排图片插入对话框显隐（同上，纯渲染层模块单例；
+// 菜单/斜杠/命令面板动作只切状态，本宿主只挂载并把 insert 结果交给 handleDialogInsert）
+import {
+    closeImageRowDialogState,
+    imageRowDialogState
+} from './dialogs/medium/image-row-dialog-state'
+// 2026-12-13（用户需求）：资源管理器「移动到…」对话框显隐（同上，纯渲染层模块单例；
+// 右键菜单项只切状态，本宿主只挂载并转发 close）
+import { closeMoveToDialogState, moveToDialogState } from './dialogs/medium/move-to-dialog-state'
 // 2026-11-20（关闭确认应用内对话框）：主界面常驻的关闭确认宿主（监听主进程请求 + 展示确认框）
 import UnsavedCloseConfirmHost from './dialogs/UnsavedCloseConfirmHost.vue'
 // 2026-11-21（应用内消息/确认对话框通用服务）：通用消息框宿主（OPEN_EXE / 大文件 / 更新提示）

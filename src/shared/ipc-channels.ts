@@ -175,6 +175,9 @@ export const IPC = {
         DELETE: 'baize:fs:delete',
         IMPORT_FROM: 'baize:fs:import-from',
         FIND_IN: 'baize:fs:find-in',
+        // 2026-12-13（用户需求）：资源管理器文件/文件夹移动（右键「移动到…」/ 拖拽到目录）。
+        // 目标目录由主进程做 Path Guard / raw 只读 / 目标存在性等校验后执行 fs 移动。
+        MOVE: 'baize:fs:move',
         FILE_SYSTEM_DATA: 'baize:fs:file-system-data'
     } as const,
 

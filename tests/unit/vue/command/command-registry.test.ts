@@ -25,6 +25,8 @@ import {
     llmWikiMaintenanceDialogState,
     resetLlmWikiMaintenanceDialogStateForTesting
 } from '../../../../src/renderer/src/components/llm-wiki/wiki/llm-wiki-maintenance-dialog-state'
+// 2026-12-13（用户需求）：并排图片入口动作 id 与对话框状态模块同源（菜单/斜杠/命令面板共用）
+import { IMAGE_ROW_DIALOG_MENU_ACTION } from '../../../../src/renderer/src/components/dialogs/medium/image-row-dialog-state'
 
 /** 测试用菜单动作分发替身（不真正执行） */
 const handlers: PaletteCommandHandlers = {
@@ -83,6 +85,8 @@ describe('buildPaletteCommands：命令清单', () => {
             'insert-table',
             'insert-math',
             'insert-mermaid',
+            // 2026-12-13（用户需求）：并排图片（一行多图特殊格式块）
+            'insert-image-row',
             'workspace-search',
             'quick-open',
             'command-palette',
@@ -176,6 +180,32 @@ describe('buildPaletteCommands：命令清单', () => {
         expect(command!.labelKey.startsWith('editorUi.commandPalette.command.')).toBe(true)
         // 动作 id 已存在于菜单树（命令与会菜单共用同一分发链路）
         expect(MENU_ACTIONS.has(command!.menuAction as string)).toBe(true)
+    })
+
+    // 2026-12-13（用户需求）：并排图片命令（动作 id 与「插入 → 并排图片」菜单、斜杠 /image-row 同源）
+    it('注册「插入并排图片」命令：id/分类/labelKey/menuAction 契约', () => {
+        const command = commands.find((item) => item.id === 'insert-image-row')
+        expect(command).toBeDefined()
+        expect(command!.labelKey).toBe('editorUi.commandPalette.command.insertImageRow')
+        expect(command!.categoryKey).toBe('editorUi.commandPalette.category.insert')
+        expect(command!.menuAction).toBe(IMAGE_ROW_DIALOG_MENU_ACTION)
+        expect(IMAGE_ROW_DIALOG_MENU_ACTION).toBe('baize:menu:insert:image-row')
+        expect(command!.keywords).toContain('并排')
+        expect(command!.keywords).toContain('一行多图')
+        // 动作 id 已存在于菜单树（命令与菜单共用同一分发链路）
+        expect(MENU_ACTIONS.has(command!.menuAction as string)).toBe(true)
+    })
+
+    it('「插入并排图片」命令可按中英文/拼音关键词命中', () => {
+        expect(
+            filterPaletteCommands(commands, '并排', translate).map((command) => command.id)
+        ).toContain('insert-image-row')
+        expect(
+            filterPaletteCommands(commands, 'image row', translate).map((command) => command.id)
+        ).toContain('insert-image-row')
+        expect(
+            filterPaletteCommands(commands, 'bingpai', translate).map((command) => command.id)
+        ).toContain('insert-image-row')
     })
 
     it('「初始化 LLM Wiki」命令可按英文/中文关键词命中', () => {

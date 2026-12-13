@@ -213,16 +213,16 @@ describe('ReleaseNotesDialog（原 JSDOM 版本发布说明）', () => {
         expect(text).toContain('新增 154 个单元测试用例')
     })
 
-    // REL-16：1.6.1 开发中（最新发布版本为 1.6.0），两个版本都必须能打开并展示对应状态与内容。
-    it('renders the newest release notes (1.6.1 in development / 1.6.0 released, REL-16)', () => {
+    // REL-16：1.6.1 已发布（2026-12-13），两个版本都必须能打开并展示对应状态与内容。
+    it('renders the newest release notes (1.6.1 / 1.6.0 released, REL-16)', () => {
         const wrapper161 = mount(ReleaseNotesDialog, {
             ...dialogMountOptions,
             props: { visible: true, version: '1.6.1' }
         })
         const text161 = wrapper161.text()
         expect(text161).toContain('v1.6.1')
-        expect(text161).toContain('1.6.1 主题可辨识与主题精简')
-        expect(text161).toContain('发布日期：开发中')
+        expect(text161).toContain('1.6.1 主题精简、图片与资源管理体验')
+        expect(text161).toContain('发布日期：2026-12-13')
         expect(text161).toContain('暖沙纸感')
         // 1.6.1 主题精简：新增四套并删除/合并八套重叠主题，最终保留 26 套
         expect(text161).toContain('保留 26 套')
@@ -341,18 +341,18 @@ describe('RELEASE_NOTES 应用内发布说明数据（REL-16）', () => {
         expect(RELEASE_NOTES.slice(0, 3).map((note) => note.key)).toEqual([...NEW_VERSION_KEYS])
     })
 
-    it('1.6.1 开发中、1.6.0 已发布（2026-11-30）：日期与首条亮点与发布状态一致', () => {
-        // 1.6.1 仍处开发中：日期为「开发中」，首条亮点为主题可辨识，不写已发布事实。
+    it('1.6.1 与 1.6.0 均已发布：日期与首条亮点与发布状态一致', () => {
+        // 1.6.1 已发布（2026-12-13）：日期为正式发布日期，首条亮点为图片并排特殊格式。
         const note161 = findReleaseNote('1.6.1')!
-        expect(note161.date).toBe('开发中')
+        expect(note161.date).toBe('2026-12-13')
         const firstHighlightZh161 = resolveLeaf(MESSAGES['zh-CN'], [
             'dialogMain',
             'releaseNotes',
             note161.key,
             ...note161.highlightKeys[0].split('.')
         ])
-        expect(firstHighlightZh161).toContain('浅色主题')
-        expect(firstHighlightZh161).toContain('可辨识')
+        expect(firstHighlightZh161).toContain('图片并排')
+        expect(firstHighlightZh161).toContain('一行多图')
         expect(firstHighlightZh161).not.toContain('已发布')
         expect(note161.techStack).toHaveLength(6)
 

@@ -379,8 +379,15 @@ export const EventHandleMaps = {
     paste(editor: monaco.editor.IStandaloneCodeEditor, context: string) {
         editorOnPasteHandle(editor, context)
     },
-    insertimage(context: string) {
-        window.electron.ipcRenderer.send(IPC.RENDER.INSERT_IMAGE, context)
+    insertimage(context: string, fileName?: string) {
+        // 2026-12-13（用户需求）：粘贴图片手动命名开启时携带用户确认的文件名（第二参）；
+        // 未传文件名（开关关闭/既有快捷键路径）时保持原有单参 send，行为逐字不变，
+        // 由主进程自动生成随机文件名。
+        if (fileName) {
+            window.electron.ipcRenderer.send(IPC.RENDER.INSERT_IMAGE, context, fileName)
+        } else {
+            window.electron.ipcRenderer.send(IPC.RENDER.INSERT_IMAGE, context)
+        }
     }
 }
 

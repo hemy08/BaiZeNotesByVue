@@ -83,8 +83,9 @@ describe('CommandPalette：命令模式', () => {
         // L3 新增「AI 编译（raw → wiki）」后为 20 条；
         // L4 新增「关系图谱」「嵌入 raw 资料」后为 22 条；
         // 1.5.8 Wave 4a 新增 30 条「AI 编辑：<动作名>」命令后为 52 条；
-        // Wave 4b 新增 3 条「LLM Wiki 维护」命令（断链/孤儿/raw 管理）后为 55 条
-        expect(wrapper.findAll('.palette-option')).toHaveLength(55)
+        // Wave 4b 新增 3 条「LLM Wiki 维护」命令（断链/孤儿/raw 管理）后为 55 条；
+        // 2026-12-13 新增「插入并排图片」命令后为 56 条
+        expect(wrapper.findAll('.palette-option')).toHaveLength(56)
         expect(wrapper.findAll('.palette-group-title').length).toBeGreaterThanOrEqual(4)
     })
 

@@ -5,9 +5,11 @@
  * 注册方式（on/handle）、sender 校验、日志与返回契约均保持不变：
  * - 打开用户选择后的本地文件（FILE.OPEN_SELECT_FILE）；
  * - 文件管理器右键动作：复制相对路径 / 图片链接 / 文件链接 / 复制 / 剪切 / 粘贴 /
- *   在资源管理器中打开 / 从磁盘重载（FILE_MANAGER.*，均为文件系统高风险 send 通道，
- *   仅接受主窗口发送方）；
- * - 插入图片（RENDER.INSERT_IMAGE）：写入 ./images/ 后回推 Markdown 模板。
+ *   移动到…（MOVE）/ 在资源管理器中打开 / 从磁盘重载（FILE_MANAGER.*，均为文件系统
+ *   高风险 send 通道，仅接受主窗口发送方）；
+ * - 插入图片（RENDER.INSERT_IMAGE）：写入 ./images/ 后回推 Markdown 模板；可选第二参
+ *   fileName 支持「粘贴图片手动命名」（2026-12-13，能力开关默认关闭），不传时保持既有
+ *   自动随机文件名。
  *
  * 注册顺序约束：本模块内通道顺序与拆分前一致；入口 `utils-ipc.ts` 按拆分前顺序调用
  * 各域模块，保证进程级 IPC 台账（MEM-10 inventory）与启动期注册序列不变。
@@ -114,6 +116,24 @@ export function registerFileManagerIpc(mainWindow: BrowserWindow, componentId: s
         componentId
     )
 
+    // 2026-12-13（用户需求）：资源管理器「移动到…」与拖拽移动；路径/覆盖/同目录等
+    // 校验统一在 MoveFileFolder 内完成（Path Guard / raw 只读 / 同名拒绝），
+    // 仅主窗口可信，异常经 notifyIpcAsyncError 兜底。
+    ipcListenerManager.registerOnce(
+        IPC.FILE_MANAGER.MOVE,
+        withSenderCheck(
+            IPC.FILE_MANAGER.MOVE,
+            async (_: Electron.IpcMainEvent, sourcePath: string, targetDir: string) => {
+                try {
+                    await FileUtils.MoveFileFolder(sourcePath, targetDir)
+                } catch (error) {
+                    notifyIpcAsyncError(mainWindow, IPC.FILE_MANAGER.MOVE, error)
+                }
+            }
+        ),
+        componentId
+    )
+
     ipcListenerManager.registerOnce(
         IPC.FILE_MANAGER.OPEN_IN_EXPLORER,
         withSenderCheck(
@@ -137,12 +157,17 @@ export function registerFileManagerIpc(mainWindow: BrowserWindow, componentId: s
         componentId
     )
 
-    // P1/N-05：插入图片会写入 ./images/ 磁盘文件，仅主窗口可信
+    // P1/N-05：插入图片会写入 ./images/ 磁盘文件，仅主窗口可信。
+    // 2026-12-13（用户需求）：可选第二参 fileName 为手动命名；仅当渲染层传入非空字符串时
+    // 以两参调用（未传时保持单参调用，既有自动随机文件名行为与测试断言不变）。
     ipcListenerManager.registerOnce(
         IPC.RENDER.INSERT_IMAGE,
-        withSenderCheck(IPC.RENDER.INSERT_IMAGE, async (_, context: string) => {
+        withSenderCheck(IPC.RENDER.INSERT_IMAGE, async (_, context: string, fileName?: string) => {
             try {
-                const imageName = await FileUtils.InsertImagesToFile(context)
+                const imageName =
+                    typeof fileName === 'string' && fileName.length > 0
+                        ? await FileUtils.InsertImagesToFile(context, fileName)
+                        : await FileUtils.InsertImagesToFile(context)
                 if (imageName.length !== 0) {
                     mainWindow.webContents.send(
                         IPC.MONACO.TEXT_BLOCK_TEMPLATES,

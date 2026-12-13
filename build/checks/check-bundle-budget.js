@@ -23,6 +23,10 @@
  *   8. i18n 词典按语言拆包：语言词典不得进入首屏静态闭包，且中英各为独立异步 chunk
  *   9. KaTeX CSS 按需加载（P1-8 后续）：首屏 CSS 不得含 KaTeX 样式/字体引用，且产物中必须
  *      存在非首屏的 KaTeX 异步 CSS（含 @font-face，仅含公式文档加载）
+ *   10. node-pty 原生模块完整性：打包产物 app.asar.unpacked 中必须同时保留 ConPTY
+ *      （conpty.node / conpty_console_list.node / conpty/conpty.dll）与 WinPTY 回退
+ *      （pty.node / winpty.dll / winpty-agent.exe）——Windows 10 1809 / Server 2019
+ *      （build 17763）会走 WinPTY 分支，缺失 pty.node 会让换机安装后终端启动失败。
  *
  * P1-3 背景（2026-11-20 全量代码扫描）：
  *   index.html 会通过 `<link rel="modulepreload">` 同步加载一个共享 chunk（Vue 运行时 +
@@ -66,6 +70,32 @@ const DIST_DIR = path.join(projectRoot, 'out', 'build', 'dist')
 const UNPACKED_DIR = path.join(DIST_DIR, 'win-unpacked')
 const ASAR_FILE = path.join(UNPACKED_DIR, 'resources', 'app.asar')
 const LOCALES_DIR = path.join(UNPACKED_DIR, 'locales')
+/** node-pty win32-x64 原生模块目录（.node/.dll/.exe 由 electron-builder 自动 asarUnpack） */
+const NODE_PTY_PREBUILD_DIR = path.join(
+    UNPACKED_DIR,
+    'resources',
+    'app.asar.unpacked',
+    'node_modules',
+    'node-pty',
+    'prebuilds',
+    'win32-x64'
+)
+
+/**
+ * node-pty 运行期必需的 win32-x64 原生文件（ConPTY 主路径 3 个 + WinPTY 回退 3 个）。
+ *
+ * node-pty 1.1.0 仅在 Windows build >= 18309 时默认走 ConPTY；build 17763
+ * （Windows 10 1809 / Server 2019）会走 WinPTY 分支并加载 pty.node / winpty.dll /
+ * winpty-agent.exe。任何一套缺失都会导致对应系统上终端启动失败，因此两套都必须断言。
+ */
+const NODE_PTY_REQUIRED_FILES = [
+    'conpty.node',
+    'conpty_console_list.node',
+    'conpty/conpty.dll',
+    'pty.node',
+    'winpty.dll',
+    'winpty-agent.exe'
+]
 
 /**
  * 预算阈值（2026-11-19 P0 实测基线后设定）。
@@ -76,6 +106,9 @@ const LOCALES_DIR = path.join(UNPACKED_DIR, 'locales')
  * - 单位统一为二进制 KiB/MiB（1 MiB = 1024 KiB），与 electron-builder 的 MB 显示口径略有差异。
  * 实测基线（v1.3.9/1.5.0 + Electron 43，详见 out/tool-results/p0-size.md）：
  *   入口 123.4 KiB / 壳 321.8 KiB / Setup 111.04 MiB / portable 100.25 MiB / asar 39.59 MiB（2026-11-20 裁剪后）（B4 electron-store 12 后）
+ * 2026-12-13（换机终端启动失败修复）：node-pty 恢复 WinPTY 回退文件（pty.node / winpty.dll /
+ * winpty-agent.exe，约 +0.83 MiB，随 app.asar.unpacked 分发，*.pdb 由 electron-builder 默认排除）。
+ * 本次不调整任何阈值：Setup 116 / portable 104 / asar 47 MiB 的既有余量足以覆盖该增量。
  */
 const BUDGETS = {
     entry: { label: '渲染入口 chunk（index-*.js）', limit: 150 * KIB },
@@ -521,6 +554,55 @@ function checkLocales() {
     }
 }
 
+/**
+ * 第 10 项：node-pty 原生模块完整性（ConPTY 主路径 + WinPTY 回退）。
+ *
+ * 背景（2026-12-13 换机安装后终端启动失败）：electron-builder 会把 .node/.dll/.exe
+ * 自动 asarUnpack 到 app.asar.unpacked；files 裁剪一旦误删 WinPTY 回退产物，
+ * Windows 10 1809 / Server 2019（build 17763，node-pty 默认 <18309 走 WinPTY）就会在
+ * 运行时报「Failed to load native module: pty.node ... node-pty/lib/utils.js」。
+ * 本断言要求 ConPTY 与 WinPTY 两套文件同时存在，防止后续再以「ConPTY-only」口径裁掉回退链。
+ *
+ * @returns 与其它断言项一致的结果结构（缺目录/缺文件均计 failures）
+ */
+function checkNodePtyNativeModules() {
+    const label = 'node-pty 原生模块完整性（ConPTY + WinPTY 回退）'
+    const requiredText = NODE_PTY_REQUIRED_FILES.join(', ')
+    if (!fs.existsSync(NODE_PTY_PREBUILD_DIR)) {
+        failures.push(
+            `${label}：目录不存在（${relativePath(NODE_PTY_PREBUILD_DIR)}），` +
+                '请先执行 npm run build:unpack 或 npm run build:win:all'
+        )
+        return {
+            label,
+            actualText: '目录缺失',
+            limitText: requiredText,
+            marginText: '-',
+            pass: false
+        }
+    }
+    const missing = NODE_PTY_REQUIRED_FILES.filter(
+        (fileName) => !fs.existsSync(path.join(NODE_PTY_PREBUILD_DIR, ...fileName.split('/')))
+    )
+    const pass = missing.length === 0
+    if (!pass) {
+        failures.push(
+            `${label}：缺少 ${missing.join(', ')}（${relativePath(NODE_PTY_PREBUILD_DIR)}）；` +
+                'Windows 10 1809 / Server 2019（build 17763）走 WinPTY 分支，缺失将导致终端启动失败。' +
+                '请先执行 npm run build:unpack 或 npm run build:win:all 重新构建。'
+        )
+    }
+    return {
+        label,
+        actualText: pass
+            ? `${NODE_PTY_REQUIRED_FILES.length} 个必需文件齐全`
+            : `缺少 ${missing.join(', ')}`,
+        limitText: `${requiredText}（ConPTY 3 + WinPTY 回退 3）`,
+        marginText: pass ? '齐全' : `${missing.length} 个缺失`,
+        pass
+    }
+}
+
 /** 打印关键 chunk 参考体积（不参与断言） */
 function printReferenceChunks() {
     if (!fs.existsSync(RENDERER_ASSETS_DIR)) {
@@ -648,6 +730,9 @@ function main() {
 
     // —— 4. locales 裁剪回归防线 ——
     results.push(checkLocales())
+
+    // —— 5. node-pty 原生模块完整性（ConPTY 主路径 + WinPTY 回退，缺一即终端启动失败） ——
+    results.push(checkNodePtyNativeModules())
 
     // —— 输出结果 ——
     console.log('')

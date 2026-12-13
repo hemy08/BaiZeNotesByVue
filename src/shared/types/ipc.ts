@@ -1961,6 +1961,13 @@ export interface IpcRequests {
     [IPC.FILE_MANAGER.DELETE]: [path: string, isFile: boolean]
     [IPC.FILE_MANAGER.IMPORT_FROM]: [fileType: string]
     [IPC.FILE_MANAGER.FIND_IN]: [targetPath: string]
+    /**
+     * 移动文件/文件夹（send；2026-12-13 用户需求：右键「移动到…」弹窗选目录 / 资源树拖拽）。
+     * sourcePath 为被移动的源路径，targetDir 为目标目录（主进程校验：源与目标均受信、
+     * 目标是已存在目录、不允许移动到自身/自身子目录/根目录、目标同名项不存在、
+     * raw/ 只读守卫等，校验通过后执行移动并刷新目录树）。
+     */
+    [IPC.FILE_MANAGER.MOVE]: [sourcePath: string, targetDir: string]
 
     // ============ 对话框确认动作（结构优化第 2 批 2.1：Vue 对话框替代 JSDOM 对话框） ============
     /** 重命名确认（invoke；用户在 Vue 重命名对话框确认后提交新名称） */
@@ -1996,8 +2003,13 @@ export interface IpcRequests {
     [IPC.OCR.RECOGNIZE_IMAGE]: [payload: OcrRecognizeImageRequest]
 
     // ============ 渲染 ============
-    /** 插入图片（send；context 为图片 data URL 或粘贴载荷，主进程写入 images/） */
-    [IPC.RENDER.INSERT_IMAGE]: [context: string]
+    /**
+     * 插入图片（send；context 为图片 data URL 或粘贴载荷，主进程写入 images/）。
+     * 2026-12-13（粘贴图片手动命名，能力开关 featureImagePasteNamePrompt 默认关闭）：
+     * 可选第二参 fileName 为渲染层收集的用户文件名（不带扩展名时由主进程按 MIME 补全）；
+     * 不传时主进程保持既有自动随机文件名，行为不变。
+     */
+    [IPC.RENDER.INSERT_IMAGE]: [context: string, fileName?: string]
     /** PlantUML 本地离线渲染（invoke；source 为图表源码） */
     [IPC.RENDER.PLANTUML_LOCAL]: [source: string]
 

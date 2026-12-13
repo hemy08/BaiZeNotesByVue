@@ -75,6 +75,8 @@ export interface SystemDialogSettings {
     featurePdfAnnotations: boolean
     // 1.5.2 E3：图片 OCR（第 10 项，默认关闭，见 shared/constants/app/feature-flags.ts）
     featureImageOcr: boolean
+    // 2026-12-13（用户需求）：粘贴图片时手动命名（默认关闭，见 shared/constants/app/feature-flags.ts）
+    featureImagePasteNamePrompt: boolean
     // 1.5.3：工具对话框非模态（默认开启）
     featureNonModalDialogs: boolean
     // 写作体验（P0，默认全部关闭）
@@ -155,6 +157,7 @@ export function createDefaultSystemDialogSettings(): SystemDialogSettings {
         featureClipCapture: SYSTEM_SETTING_FALLBACK.featureClipCapture,
         featurePdfAnnotations: SYSTEM_SETTING_FALLBACK.featurePdfAnnotations,
         featureImageOcr: SYSTEM_SETTING_FALLBACK.featureImageOcr,
+        featureImagePasteNamePrompt: SYSTEM_SETTING_FALLBACK.featureImagePasteNamePrompt,
         featureNonModalDialogs: SYSTEM_SETTING_FALLBACK.featureNonModalDialogs,
         writingModeEnabled: SYSTEM_SETTING_FALLBACK.writingModeEnabled,
         writingTypewriterEnabled: SYSTEM_SETTING_FALLBACK.writingTypewriterEnabled,

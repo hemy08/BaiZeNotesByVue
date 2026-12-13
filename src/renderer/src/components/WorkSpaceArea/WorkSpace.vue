@@ -44,7 +44,9 @@
             <MdContainer :md-container-width="mdContainerWidth" />
         </div>
         <!-- 1.5.7 体验升级：编辑区与 AI 面板之间的可拖动分隔条（split）。
-             - 仅 LLM Wiki 模式且面板处于展开态时渲染；收起态 / 传统模式不渲染（零布局变化）；
+             - 面板处于展开态时渲染（LLM Wiki 模式默认可用；传统模式下用户在本次会话内
+               主动打开 AI 面板后同样渲染）；收起态 / 传统模式未打开面板时不渲染
+               （零布局变化）；
              - 拖动实时改变 AI 面板宽度（编辑区自动让位）；1.5.7 体验微调（用户反馈）起
                **移除固定上下限**，可拖范围 = [0, 当前工作区可用宽度 − 分隔条宽度]：
                往左可让面板占满工作区（编辑区 0），往右可把面板缩到 0（编辑区占满，面板保留挂载）；
@@ -68,14 +70,15 @@
             @dblclick="handleResetLlmWikiAiPanelWidth"
             @keydown="handleLlmWikiSplitterKeydown"
         ></div>
-        <!-- 1.5.7 LLM Wiki L5：右侧 AI 输入面板（仅 LLM Wiki 模式 + 编辑区可见时占位；
-             切换其它工作区容器时用 v-show 隐藏，保留对话状态；传统模式不渲染）。
-             体验调整：用户收起后容器 v-show=false 且宽度 0（完全不占编辑区宽度），
-             展开入口移到工作区右侧边栏（见 #right-navi 的 #llm-ai-sidebar-entry）。
-             体验微调：宽度拖到 0 时面板挂载保留（对话状态不丢、可再拖回），
-             通过 .llm-ai-panel-container--zero-width 去掉 border-left，保证 0 宽时视觉上等于收起。 -->
+        <!-- 1.5.7 LLM Wiki L5：右侧 AI 输入面板（LLM Wiki 模式常驻挂载；传统模式下由
+              右侧边栏 AI 入口在本次会话内按需挂载——打开 AI 助手不切换工作区模式）。
+              切换其它工作区容器时用 v-show 隐藏，保留对话状态；传统模式未打开时不渲染。
+              体验调整：用户收起后容器 v-show=false 且宽度 0（完全不占编辑区宽度），
+              展开入口移到工作区右侧边栏（见 #right-navi 的 #llm-ai-sidebar-entry）。
+              体验微调：宽度拖到 0 时面板挂载保留（对话状态不丢、可再拖回），
+              通过 .llm-ai-panel-container--zero-width 去掉 border-left，保证 0 宽时视觉上等于收起。 -->
         <div
-            v-if="isLlmWikiMode"
+            v-if="isLlmAiPanelMounted"
             v-show="showLlmAiPanel"
             id="llm-ai-panel-container"
             class="llm-ai-panel-container"
@@ -176,9 +179,11 @@
          再次点击收起工具」）：
          - AI 入口 / 终端入口都**常驻**（仅编辑区可见且插件面板未折叠停靠时渲染；切到插件/
            工具/HTML/PDF 容器的既有隐藏口径不变）；
-         - AI 入口：LLM Wiki 模式点击在「展开 / 收起」AI 面板之间切换（面板展开时按钮高亮、
-           title/aria-label 变为「收起 AI 助手」，aria-expanded=true）；传统模式保持既有
-           「切换到 LLM Wiki 模式」确认 + 初始化流程（AI 面板尚不可用，不做 toggle）；
+         - AI 入口：**两种工作区模式语义一致**——点击在「打开 / 收起」AI 面板之间切换
+           （面板展开时按钮高亮、title/aria-label 变为「收起 AI 助手」，aria-expanded=true）；
+           传统模式下 AI 面板按需挂载、仅本次会话内有效（不持久化，也不触发工作区模式切换：
+           用户反馈「打开 AI 助手不应切换工作区模式」——模式切换只由菜单栏右上角切换按钮 /
+           设置页「功能 → 工作区模式」下拉完成）；
          - 终端入口：点击在「打开 / 收起」终端面板之间切换（面板展开时按钮高亮、
            title/aria-label 变为「收起终端」，aria-expanded=true）；
          - 互斥：打开 AI 面板时 active='ai'（终端容器隐藏、pty 回收），打开终端时
@@ -201,8 +206,8 @@
             :data-llm-ai-entry-expanded="showLlmAiPanel ? 'true' : 'false'"
             :title="llmAiSidebarEntryLabel"
             :aria-label="llmAiSidebarEntryLabel"
-            :aria-controls="isLlmWikiMode ? 'llm-ai-panel-container' : undefined"
-            :aria-expanded="isLlmWikiMode ? (showLlmAiPanel ? 'true' : 'false') : undefined"
+            :aria-controls="isLlmAiPanelMounted ? 'llm-ai-panel-container' : undefined"
+            :aria-expanded="showLlmAiPanel ? 'true' : 'false'"
             @click="handleLlmAiSidebarEntryClick"
         >
             <!-- 星芒图标（当前色填充，颜色由 .llm-ai-sidebar-entry 的 --ui-accent 令牌驱动） -->
@@ -270,7 +275,8 @@
         </button>
         <NaviTab position="right" @update:navi:tab="onSwitchLeftNaviTab" />
     </div>
-    <!-- 1.5.7 迁移批次：工作区模式切换迁移弹窗（设置页/菜单栏/边栏三处入口共用）。
+    <!-- 1.5.7 迁移批次：工作区模式切换迁移弹窗（设置页/菜单栏两处切换入口共用；
+         右侧边栏 AI 入口只打开/收起 AI 面板，不再触发模式切换）。
          由 `useWorkspaceModeSwitch` 的模块单例状态触发；
          v-if 保证未打开时零 DOM/零副作用（传统模式下不新增常驻对话框节点）；
          1.5.7 构建预算修复：改为异步组件——弹窗体积大（含迁移/编译全部子视图），
@@ -309,10 +315,7 @@ import {
 import PluginTools from '@renderer/components/PluginTools/PluginTools.vue'
 import HemyTools from '@renderer/components/HemyTools/HemyTools.vue'
 import LlmAiPanel from '@renderer/components/llm-wiki/ai/LlmAiPanel.vue'
-import {
-    requestSwitchToLlmWiki,
-    workspaceModeSwitchState
-} from '@renderer/composables/useWorkspaceModeSwitch'
+import { workspaceModeSwitchState } from '@renderer/composables/useWorkspaceModeSwitch'
 import {
     disposeWorkspaceModeListener,
     useWorkspaceMode
@@ -526,8 +529,10 @@ const workAreaWidth = computed(() => {
 /* ============================================================================
  * 1.5.7 LLM Wiki 工作台布局（左侧编辑区 + 右侧 AI 输入面板）
  *
- * - traditional（默认）：布局与 1.5.6 一致（AI 面板不渲染）；编辑区内部视图由统一三态
- *   真源 `workspace-layout` 的 viewMode 驱动（编辑 / 预览 / 编辑+预览）；
+ * - traditional（默认）：布局与 1.5.6 一致（AI 面板默认不渲染）；用户点击右侧边栏 AI
+ *   入口后在**本次会话内**按需挂载 AI 面板（`traditionalAiPanelOpened`，默认 false、
+ *   不持久化；打开 AI 助手不触发工作区模式切换）；编辑区内部视图由统一三态真源
+ *   `workspace-layout` 的 viewMode 驱动（编辑 / 预览 / 编辑+预览）；
  * - llm-wiki：左侧编辑区内部同样使用统一三态视图（单一真源，入口在编辑工具条右侧），
  *   右侧渲染 `LlmAiPanel`。宽度由 workAreaWidth 派生：
  *   编辑区 = 可用宽度 − AI 面板宽度 − 分隔条宽度。
@@ -538,11 +543,26 @@ const workAreaWidth = computed(() => {
  *   也可缩到 0（编辑区占满、面板仍挂载可再拖回）；双击分隔条 / 面板按钮恢复默认 360px
  *   （可用宽度不足 360 + 分隔条时夹到「可用宽度 − 分隔条」）。
  * - 收起/展开：只由用户手动触发——右侧边栏 `#right-navi` 的 `#llm-ai-sidebar-entry`
- *   **常驻**（1.5.7 体验调整），点击在「展开 / 收起」间 toggle；面板头部「收起」按钮等价。
- *   收起后容器 v-show=false 且宽度 0（完全不占编辑区宽度），收起状态持久化
- *   （`baize:llm-wiki:ai-panel-collapsed`），不再有「窗口过窄自动收起」。
+ *   **常驻**（1.5.7 体验调整），两种工作区模式下点击都在「打开 / 收起」间 toggle。
+ *   收起后容器 v-show=false 且宽度 0（完全不占编辑区宽度），对话内容 / 宽度偏好保留；
+ *   收起状态持久化（`baize:llm-wiki:ai-panel-collapsed`，两模式共用同一份 LLM Wiki
+ *   工作台偏好），不再有「窗口过窄自动收起」。传统模式首次打开后本次会话内保持挂载，
+ *   收起只隐藏、不卸载，避免再次打开时丢失对话。
  * ========================================================================== */
 const { isLlmWikiMode } = useWorkspaceMode()
+
+/**
+ * 传统模式下用户是否在**本次会话内**主动打开过 AI 面板（默认 false，不持久化）。
+ *
+ * 背景（用户反馈）：打开 AI 助手不应进行工作区模式切换，工作区模式切换只由菜单栏右上角
+ * 切换按钮 / 设置页「功能 → 工作区模式」下拉完成。传统模式点击右侧边栏 AI 入口即直接
+ * 打开面板（再次点击收起），因此需要一份会话内标记决定面板是否挂载：
+ * - 不持久化：传统模式重启后默认仍不显示 AI 面板（与 1.5.6 布局一致），避免凭空多出面板；
+ * - 一旦打开过就不复位：只控制「是否挂载」（`isLlmAiPanelMounted`），收起走共享收起态
+ *   （v-show 隐藏、保持挂载），保证「收起再打开」时对话内容不丢；
+ * - 挂载与否不复制 LLM Wiki 面板的收起 / 宽度偏好（两套状态各自独立，展开链路才复用）。
+ */
+const traditionalAiPanelOpened = ref(false)
 
 // L3↔L5 联调：AI 面板经注入的 transport 调用主进程 AI.CHAT（不可用时面板内显示提示）
 provide(LLM_AI_TRANSPORT_INJECTION_KEY, createLlmAiIpcTransport())
@@ -574,8 +594,17 @@ const isLlmWikiAiPanelCollapsed = computed(() => llmWikiWorkbenchState.aiPanelCo
  */
 const isEditingAreaVisible = computed(() => isShowMdContainer.value && !isPluginPanelDocked.value)
 
-/** AI 面板可用上下文：LLM Wiki 模式 + 编辑区容器可见 + 插件面板未折叠停靠 */
-const isLlmAiPanelAvailable = computed(() => isLlmWikiMode.value && isEditingAreaVisible.value)
+/**
+ * AI 面板容器是否挂载（模板 v-if）：
+ * - LLM Wiki 模式：始终挂载（切到插件/工具等容器时仅 v-show 隐藏，对话状态不丢）；
+ * - 传统模式：仅用户在本次会话内打开过才挂载（默认零渲染，不改变传统模式既有布局）。
+ */
+const isLlmAiPanelMounted = computed(() => isLlmWikiMode.value || traditionalAiPanelOpened.value)
+
+/** AI 面板可用上下文：面板已挂载 + 编辑区容器可见 + 插件面板未折叠停靠 */
+const isLlmAiPanelAvailable = computed(
+    () => isLlmAiPanelMounted.value && isEditingAreaVisible.value
+)
 
 /** 面板是否展开显示：可用上下文 + 未收起 + 右侧由 AI 面板占据（与终端面板互斥） */
 const showLlmAiPanel = computed(
@@ -591,28 +620,25 @@ const showLlmAiPanel = computed(
  *
  * - 仅编辑区可见（且插件面板未折叠停靠）时渲染——入口属于编辑区工具入口，切到插件/工具/
  *   HTML/PDF 容器时不显示（既有口径不变）；
- * - LLM Wiki 模式：面板展开 / 收起都显示——展开时点击收起（入口即 toggle 按钮，与面板头部
- *   「收起」等价），收起时点击展开；右侧被终端占据时点击切回 AI 并保持展开；
- * - 传统模式：始终显示，点击走「切换到 LLM Wiki 模式」确认 + 初始化流程（AI 面板尚不可用，
- *   不做面板 toggle）。
+ * - 两种工作区模式语义一致：面板展开 / 收起都显示——展开时点击收起，收起时点击打开；
+ *   右侧被终端占据时点击切回 AI 并保持展开；
+ * - 传统模式首次点击即挂载并展开面板（会话内状态），不触发工作区模式切换。
  */
 // 右侧 AI / 终端入口常驻：即使编辑器被插件工具页替换也保留，点击时先回到编辑器。
 const showLlmAiSidebarEntry = computed(() => true)
 
 /**
- * 右侧边栏 AI 入口的 title / aria-label（随模式与面板展开态变化；t() 在 computed 内保证响应式）：
- * - 传统模式：切换到 LLM Wiki 模式并打开 AI 助手（不直接 toggle）；
- * - LLM Wiki 模式面板展开：收起 AI 助手（面板 v-show 隐藏、对话/宽度状态保留）；
- * - LLM Wiki 模式面板收起（或右侧被终端占据）：打开 AI 助手。
+ * 右侧边栏 AI 入口的 title / aria-label（**两种工作区模式统一**，随面板展开态变化；
+ * t() 在 computed 内保证响应式）：
+ * - 面板显示中：收起 AI 助手（LLM Wiki 模式 v-show 隐藏、对话/宽度状态保留；
+ *   传统模式关闭本次会话面板）；
+ * - 面板未显示（LLM Wiki 收起态 / 右侧被终端占据 / 传统模式未打开）：打开 AI 助手。
  */
-const llmAiSidebarEntryLabel = computed(() => {
-    if (!isLlmWikiMode.value) {
-        return t('editorUi.llmWikiPanel.switchToLlmWikiEntry')
-    }
-    return showLlmAiPanel.value
+const llmAiSidebarEntryLabel = computed(() =>
+    showLlmAiPanel.value
         ? t('editorUi.llmWikiPanel.entryClose')
         : t('editorUi.llmWikiPanel.entryOpen')
-})
+)
 
 /** 拖动中的临时面板宽度：仅内存态，mouseup 时才写回持久化状态（避免高频写 localStorage） */
 const llmWikiAiPanelDragWidth = ref<number | null>(null)
@@ -647,7 +673,7 @@ const llmWikiAiPanelWidthPx = computed(() => {
     return clampLlmWikiAiPanelWidthToAvailable(desired)
 })
 
-/** AI 面板容器内联宽度（收起 / 非 LLM Wiki 上下文不占位） */
+/** AI 面板容器内联宽度（收起 / 不可用上下文不占位） */
 const llmAiPanelWidth = computed(
     () => `${showLlmAiPanel.value ? llmWikiAiPanelWidthPx.value : 0}px`
 )
@@ -657,7 +683,7 @@ const isLlmAiPanelZeroWidth = computed(
     () => showLlmAiPanel.value && llmWikiAiPanelWidthPx.value === 0
 )
 
-/** 分隔条是否渲染（仅展开态；收起 / 传统模式 / 其它工作区容器下不渲染） */
+/** 分隔条是否渲染（仅展开态；收起 / 传统模式未打开面板 / 其它工作区容器下不渲染） */
 const showLlmAiSplitter = computed(() => showLlmAiPanel.value)
 
 /* ============================================================================
@@ -947,8 +973,9 @@ function handleTerminalSidebarEntryClick(): void {
 /**
  * 工作区模式切换到 LLM Wiki 成功后，把右侧默认交还 AI 面板。
  *
- * 覆盖三处切换入口（右侧 AI 入口 / 设置页 / 菜单栏）：面板是否可见由 `active` 与
- * AI 面板自身收起态共同决定；切换成功时 AI 面板已被展开（useWorkspaceModeSwitch 内
+ * 覆盖两处切换入口（顶部菜单栏切换按钮 / 设置页「功能 → 工作区模式」下拉；右侧 AI
+ * 入口只负责打开/收起面板，不再切换模式）：面板是否可见由 `active` 与 AI 面板自身
+ * 收起态共同决定；切换成功时 AI 面板已被展开（useWorkspaceModeSwitch 内
  * `ensureLlmWikiAiPanelExpanded`），这里只需把互斥真源切回 AI。
  */
 watch(isLlmWikiMode, (llmWikiMode) => {
@@ -958,27 +985,29 @@ watch(isLlmWikiMode, (llmWikiMode) => {
 })
 
 /**
- * 右侧边栏 AI 入口点击（常驻按钮；两模式共用）：
- * - 传统模式：与系统设置「功能」页签、菜单栏模式按钮走同样处理——打开迁移弹窗，用户选择
- *   迁移方式/范围/编译选项后：迁移（可选）→ 初始化 raw/ 与 wiki/ → 写系统配置
- *   （主进程广播 → 布局切到 LLM Wiki），成功后 AI 面板处于展开态；AI 面板尚不可用，
- *   这里**不做面板 toggle**；
- * - LLM Wiki 模式：
- *   - 面板正在显示 → **收起**（`collapsed=true`：面板容器 v-show 隐藏、不占编辑区宽度，
- *     对话内容 / 宽度偏好 / active 归属均保留；入口常驻并切换为「打开 AI 助手」）；
- *   - 面板未显示（已收起，或右侧正被终端占据）→ 先把右侧交还 AI（active='ai'，终端容器
- *     卸载并回收 pty），若面板处于收起态则展开；右侧被终端占据但 AI 本就展开时只切回显示，
- *     不误收起——保证「点击入口 = 打开 AI 工具」的直觉语义。
+ * 右侧边栏 AI 入口点击（常驻按钮；**两种工作区模式语义一致** = 打开 / 收起 AI 助手）：
+ * - 面板正在显示 → **收起**：统一走持久化收起态（`collapsed=true`：容器 v-show 隐藏、
+ *   不占编辑区宽度，对话内容 / 宽度偏好 / active 归属均保留，入口常驻并切换为
+ *   「打开 AI 助手」）；传统模式下因为容器自首次打开起保持挂载，收起同样不会丢对话；
+ * - 面板未显示 → **打开**：
+ *   * 传统模式先置本次会话打开标记（首次点击即挂载面板），再走与 LLM Wiki 模式相同的
+ *     展开链路（把右侧交还 AI；终端容器卸载并回收 pty；若 LLM Wiki 面板处于持久化收起态
+ *     则展开）；
+ *   * 右侧被终端占据但 AI 本就展开时只切回显示，不误收起——保证「点击入口 = 打开 AI 工具」
+ *     的直觉语义；
+ * - **不再触发工作区模式切换**（用户反馈：打开 AI 助手不应进行工作区模式切换；模式切换
+ *   只由菜单栏右上角切换按钮 / 设置页「功能 → 工作区模式」下拉完成）。
  */
 function handleLlmAiSidebarEntryClick(): void {
     if (!isEditingAreaVisible.value) handleWorkAreaContainerShow('md')
-    if (!isLlmWikiMode.value) {
-        requestSwitchToLlmWiki()
-        return
-    }
     if (showLlmAiPanel.value) {
+        // 两模式统一：收起 = 置持久化收起态（容器 v-show 隐藏但保持挂载，对话/宽度不丢）
         toggleLlmWikiAiPanelCollapsed()
         return
+    }
+    if (!isLlmWikiMode.value) {
+        // 传统模式首次打开：标记会话内挂载（打开过就不再卸载，收起也保留对话）
+        traditionalAiPanelOpened.value = true
     }
     handleOpenLlmWikiAiPanel()
 }
@@ -1579,11 +1608,11 @@ onBeforeUnmount(() => {
  *   **不占编辑区宽度**；
  * - 1.5.7 体验调整（用户需求）：AI 入口与终端入口都**不再因面板展开而隐藏**——点击在
  *   「打开 / 收起」间 toggle（面板展开时按钮高亮、title/aria-label 变为收起语义）；
- *   传统模式下 AI 入口仍走「切换到 LLM Wiki 模式」的确认 + 初始化流程（AI 面板尚不可用）；
+ *   AI 入口在传统模式下同样直接打开/收起 AI 助手（会话内按需挂载，不切换工作区模式）；
  * - 图标按钮：title / aria-label 走 i18n（随模式与面板展开态切换文案），原生 button 可 Tab 聚焦；
  * - 四风格 × 三密度差异全部由 --ui-* / --bz-* 令牌派生，不写风格分支；
  * - #right-navi 改纵向 flex：入口固定顶部、NaviTab 内容区占据剩余高度并可滚动，
- *   保证入口按钮不会因右侧快捷链接数量而移出可视区（传统模式零布局变化：仅多两个入口）。
+ *   保证入口按钮不会因右侧快捷链接数量而移出可视区（传统模式默认布局零变化：仅多两个入口）。
  * ========================================================================== */
 #right-navi {
     display: flex;

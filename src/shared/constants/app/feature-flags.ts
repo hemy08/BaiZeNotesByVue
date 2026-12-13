@@ -10,6 +10,7 @@
  * - 1.5.2 E1 起新增 `clipCapture`（剪贴板剪藏：新笔记 / 插入当前笔记，默认关闭）；
  * - 1.5.2 E2 起新增 `pdfAnnotations`（PDF 标注与摘录，第 9 项，默认关闭）；
  * - 1.5.2 E3 起新增 `imageOcr`（图片 OCR：识别剪贴板截图文字，第 10 项，默认关闭）。
+ * - 2026-12-13 起新增 `imagePasteNamePrompt`（粘贴图片时手动命名，默认关闭）。
  */
 
 /** 可选能力标识（与菜单/组件/测试中的能力编号语义一致） */
@@ -24,6 +25,7 @@ export type OptionalFeatureFlagId =
     | 'clipCapture'
     | 'pdfAnnotations'
     | 'imageOcr'
+    | 'imagePasteNamePrompt'
     | 'nonModalDialogs'
 
 /** 单个开关定义：持久化字段、默认值、i18n 文案键 */
@@ -40,6 +42,7 @@ export interface OptionalFeatureFlagDefinition {
         | 'featureClipCapture'
         | 'featurePdfAnnotations'
         | 'featureImageOcr'
+        | 'featureImagePasteNamePrompt'
         | 'featureNonModalDialogs'
     /** 默认值（全部 opt-in，默认关闭） */
     defaultValue: boolean
@@ -120,6 +123,14 @@ export const OPTIONAL_FEATURE_FLAGS: Readonly<
         labelKey: 'dialogRenderer.systemSetting.features.imageOcrLabel',
         descKey: 'dialogRenderer.systemSetting.features.imageOcrDesc'
     },
+    // 2026-12-13（用户需求）：粘贴图片时手动命名（默认关闭；
+    // 关闭时 Ctrl+V 粘贴图片保持自动随机文件名，零行为变化）
+    imagePasteNamePrompt: {
+        settingKey: 'featureImagePasteNamePrompt',
+        defaultValue: false,
+        labelKey: 'dialogRenderer.systemSetting.features.imagePasteNamePromptLabel',
+        descKey: 'dialogRenderer.systemSetting.features.imagePasteNamePromptDesc'
+    },
     // 1.5.3：插入/编辑工具对话框非模态（默认开启，保持当前交互；可关闭恢复模态）
     nonModalDialogs: {
         settingKey: 'featureNonModalDialogs',
@@ -146,6 +157,7 @@ export const OPTIONAL_FEATURE_FLAG_DEFAULTS: Readonly<Record<OptionalFeatureFlag
     clipCapture: false,
     pdfAnnotations: false,
     imageOcr: false,
+    imagePasteNamePrompt: false,
     nonModalDialogs: true
 }
 

@@ -14,6 +14,8 @@ import { AI_ASSISTANT_DIALOG_MENU_ACTION } from '../../../src/renderer/src/compo
 import { MENU_BAR_CONFIG_DIALOG_MENU_ACTION } from '../../../src/renderer/src/components/dialogs/complex/menu-bar-config-dialog-state'
 import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../../../src/renderer/src/components/dialogs/complex/theme-setting/appearance-theme-dialog-state'
 import { ABOUT_DIALOG_MENU_ACTION } from '../../../src/renderer/src/components/dialogs/complex/about-dialog-state'
+// 2026-12-13（用户需求）：插入 → 并排图片入口动作 id（纯渲染层对话框，菜单/斜杠/命令面板同源）
+import { IMAGE_ROW_DIALOG_MENU_ACTION } from '../../../src/renderer/src/components/dialogs/medium/image-row-dialog-state'
 
 // CMP-30：菜单数据只存 labelKey，渲染时由 MenuBar.vue 调用 t(labelKey) 输出。
 // 测试辅助：按指定语言还原「渲染后文本」，并对非 labelKey 的存量 label（品牌名/版本号等）原样使用。
@@ -349,6 +351,23 @@ describe('menu-config', () => {
         const actions = collectActions(insertMenu.submenu!)
         expect(actions).not.toContain('baize:menu:insert:custom-template')
         expect(actions).not.toContain('baize:menu:insert:template-manager')
+    })
+
+    // 2026-12-13（用户需求）：插入菜单末尾新增「并排图片」入口（一行多图 + 每图可调宽度）。
+    // 数据契约：labelKey=menu.insert.imageRow；menuAction 与渲染层拦截常量同源（纯渲染层对话框）。
+    it('should declare side-by-side image row entry at the end of insert menu (2026-12-13)', () => {
+        const insertMenu = menuMap.value.find((item) => item.labelKey === 'menu.insert.label')!
+        const submenu = insertMenu.submenu!
+        const imageRow = submenu.find((item) => item.labelKey === 'menu.insert.imageRow')!
+        expect(imageRow).toBeDefined()
+        expect(imageRow.menuAction).toBe(IMAGE_ROW_DIALOG_MENU_ACTION)
+        expect(IMAGE_ROW_DIALOG_MENU_ACTION).toBe('baize:menu:insert:image-row')
+        // 中英双语文案（menu_config 门禁会遍历全树 labelKey 必须双语可解析）
+        expect(displayText(imageRow)).toBe('并排图片')
+        expect(displayText(imageRow, 'en-US')).toBe('Side-by-side images')
+        // 位于插入菜单末尾，且与 PlantUML 入口之间以分隔符隔开
+        expect(submenu[submenu.length - 1]).toMatchObject({ labelKey: 'menu.insert.imageRow' })
+        expect(submenu[submenu.length - 2]).toMatchObject({ type: 'separator' })
     })
 
     it('should declare view menu with F9-F12 accelerators and split fold/expand headings', () => {

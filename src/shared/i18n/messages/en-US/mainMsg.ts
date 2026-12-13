@@ -135,7 +135,14 @@ export default {
         sameSourceAndTarget: 'The source and target paths are the same!',
         fileOrFolderAlreadyExists: 'The file/folder already exists!\r\n{path}',
         deleteFailed: 'Delete failed: {message}',
-        copyFailed: 'Copy failed: {message}'
+        copyFailed: 'Copy failed: {message}',
+        // 2026-12-13（用户需求）：资源管理器「移动到…」与拖拽移动的失败/拒绝提示
+        moveFailed: 'Move failed: {message}',
+        moveTargetNotDirectory: 'The target is not a folder!',
+        moveSourceNotFound: 'The file/folder to move does not exist!',
+        moveTargetInsideSource: 'Cannot move a folder into itself or its subfolder!',
+        moveSameDirectory: 'The file/folder is already in this directory!',
+        moveRootNotAllowed: 'The workspace root cannot be moved!'
     },
     filters: {
         markdown: 'Markdown files',

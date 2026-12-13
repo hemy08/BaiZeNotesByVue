@@ -8,6 +8,8 @@
  * 2. Material 图标（`.mkdocs-icon` / `.md-icon` / 未知图标降级占位）；
  * 3. 代码块增强（`.highlight` 容器、`.filename` 标题栏、`.line` / `.lineno` 行号、
  *    `.line.hll` 高亮行）与行内高亮 `code.highlight`。
+ * 4. 并排图片行（`.bz-image-row`）：flex 横向排列多张图片、figure 默认 margin 重置、
+ *    图注走主题次要文字色（特殊格式由 class 驱动，宽度内联可被用户自由修改）。
  *
  * 约定：
  * - 颜色优先走主题变量 `--theme-*`（随 28 套应用主题切换、兼容深浅主题），
@@ -199,5 +201,69 @@
     .md-typeset .highlight .lineno {
         min-width: 2.25em;
         padding-right: 0.5em;
+    }
+}
+
+/* ============================== 六、并排图片行（bz-image-row） ==============================
+ * 用途：一行水平展示多张图片（此前连续插入两张图片只能上下换行渲染）。
+ *
+ * 格式契约（插入入口与本文件共用，禁止改名）：容器 class 固定 `bz-image-row`，每张图用
+ * `<figure>` 包裹，可选 `<figcaption>` 图注，宽度写在 figure 的内联样式上：
+ *   <div class="bz-image-row">
+ *       <figure style="width:48%"><img src="…" alt="image"><figcaption>图注</figcaption></figure>
+ *       <figure style="width:48%"><img src="…" alt="image"></figure>
+ *   </div>
+ *
+ * 约定：
+ * - 布局由 class 驱动，宽度写在 figure 内联 `style="width:<n>%（或 px）"` 上：figure 是
+ *   flex item，百分比相对「图片行容器」解析（img 再填满 figure），用户可自由调整比例；
+ *   为什么宽度不写在 img 上：img 百分比会相对 shrink-to-fit 的 figure 宽度解析（受图片
+ *   自然宽度影响），无法稳定得到「占行宽 48%」的效果；
+ * - 不新增 DOMPurify 白名单、不放宽任何安全边界：`div/class/figure/figcaption/img/style`
+ *   均属既有 HTML profile 的合法结构，消毒配置零改动；
+ * - 颜色只走既有主题/mkdocs 变量（不写死主题色）；间距取 4px 基准档位（12px / 8px）。
+ */
+
+/* 容器：横向弹性布局 + 自动换行 + 居中；margin 与相邻段落保持 1em 节奏 */
+.md-typeset .bz-image-row {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin: 1em 0;
+}
+
+/* 单图容器：必须重置 figure 浏览器默认 margin（上下 1em、左右 40px），否则并排间距过大；
+ * flex 收缩基准为 auto，宽度由 figure 的内联样式（相对行容器百分比 / 像素）决定；
+ * max-width 防止超出正文宽度 */
+.md-typeset .bz-image-row > figure {
+    flex: 0 1 auto;
+    margin: 0;
+    max-width: 100%;
+}
+
+/* 图片：块级布局消除行内基线空隙，宽度填满 figure（宽度由 figure 控制），高度自适应 */
+.md-typeset .bz-image-row img {
+    display: block;
+    height: auto;
+    max-width: 100%;
+    width: 100%;
+}
+
+/* 图注：主题次要文字色，居中并压小字号，与图片保持 0.4em 间距 */
+.md-typeset .bz-image-row figcaption {
+    color: var(--mdx-media-muted-color);
+    font-size: 0.85em;
+    line-height: 1.5;
+    margin-top: 0.4em;
+    text-align: center;
+}
+
+/* 窄屏适配：屏幕较窄时收窄图间距（12px → 8px），配合 flex-wrap 自动换行，
+ * 避免多图并排时被压得过小 */
+@media screen and (max-width: 600px) {
+    .md-typeset .bz-image-row {
+        gap: 8px;
     }
 }

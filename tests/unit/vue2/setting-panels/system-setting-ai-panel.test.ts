@@ -137,12 +137,13 @@ describe('SystemSettingDialog：AI 助手页签已迁出（1.5.7 设置菜单分
         expect(featuresPanel.find('#mcp-server-enabled').exists()).toBe(false)
         expect(featuresPanel.find('.ai-models-group').exists()).toBe(false)
         expect(featuresPanel.find('.mcp-server-group').exists()).toBe(false)
-        // 可选功能开关仍为 11 项（“纯功能开关”页语义不变）
+        // 可选功能开关仍为纯功能开关（“纯功能开关”页语义不变；2026-12-13 新增
+        // 第 11 项「粘贴图片时手动命名」后共 12 项）
         expect(
             featuresPanel
                 .findAll('.setting-checkbox')
                 .filter((checkbox) => (checkbox.attributes('id') ?? '').startsWith('feature-'))
-        ).toHaveLength(11)
+        ).toHaveLength(12)
     })
 })
 

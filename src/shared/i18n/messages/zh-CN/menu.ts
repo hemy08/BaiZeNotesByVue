@@ -119,6 +119,8 @@ export default {
         writing: '写作模板',
         textBlock: '文本块',
         fromFile: '来自文件',
+        // 2026-12-13（用户需求）：并排图片（一行多图 + 每图可调宽度的可编辑 HTML 特殊格式块）
+        imageRow: '并排图片',
         // FE-28：插入菜单下的模板分组标签改走 i18n（原为 menu-config.ts 内硬编码 label）。
         // Material/Mermaid/PlantUML 为框架/格式专名，中文界面同样保留原文。
         material: {

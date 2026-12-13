@@ -53,7 +53,7 @@ vi.mock('@renderer/composables/useWorkspaceMode', async () => {
     }
 })
 
-// ============ 工作区模式切换 mock（入口点击断言 requestSwitchToLlmWiki） ============
+// ============ 工作区模式切换 mock（断言点击 AI 入口不再触发 requestSwitchToLlmWiki） ============
 vi.mock('@renderer/composables/useWorkspaceModeSwitch', async () => {
     const { reactive } = await import('vue')
     const state = reactive({ visible: false, busy: false })
@@ -664,7 +664,7 @@ describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', ()
         expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(false)
     })
 
-    it('传统模式点击 AI 入口：走统一切换流程，不直接切右侧归属（终端保持显示）', async () => {
+    it('传统模式点击 AI 入口：直接打开 AI 面板并交还右侧（终端容器卸载），不触发模式切换', async () => {
         wrapper = await mountWorkspace()
         await openTerminalFromSidebar(wrapper)
         expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(true)
@@ -672,9 +672,13 @@ describe('WorkSpace 终端面板：与 AI 面板互斥（LLM Wiki 模式）', ()
         await wrapper.find('#llm-ai-sidebar-entry').trigger('click')
         await flushPromises()
 
-        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).toHaveBeenCalledTimes(1)
-        expect(terminalPanelState.active).toBe('terminal')
-        expect(wrapper.find('#terminal-panel-container').isVisible()).toBe(true)
+        // 用户反馈：打开 AI 助手不进行工作区模式切换（模式切换只由右上角切换按钮完成）
+        expect(workspaceModeSwitchMock.requestSwitchToLlmWiki).not.toHaveBeenCalled()
+        // 右侧互斥真源切回 AI：终端容器卸载（组件卸载链路回收 pty），AI 面板挂载并显示
+        expect(terminalPanelState.active).toBe('ai')
+        expect(wrapper.find('#terminal-panel-container').exists()).toBe(false)
+        expect(wrapper.find('#llm-ai-panel-container').isVisible()).toBe(true)
+        expect(widthOf(wrapper, '#md-container')).toBe('454px')
     })
 
     it('工作区模式切换到 LLM Wiki 成功后：右侧交还 AI 面板（watch 接线）', async () => {

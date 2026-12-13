@@ -40,7 +40,8 @@ export default {
         exportSourceFailedTitle: '导出已取消',
         exportSourceFailedMessage: '无法打开「{name}」，为避免导出错误内容，本次导出已取消。',
         openInExplorer: '在资源管理器打开',
-        reloadFromDisk: '从磁盘重新加载'
+        reloadFromDisk: '从磁盘重新加载',
+        moveTo: '移动到…'
     },
     createFileFolder: {
         failedTitle: '新建失败',

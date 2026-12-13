@@ -186,6 +186,8 @@ export default {
             insertTable: '插入 Markdown 表格',
             insertMath: '插入数学公式',
             insertMermaid: '插入 Mermaid 图表',
+            // 2026-12-13（用户需求）：并排图片（一行多图特殊格式块）
+            insertImageRow: '插入并排图片',
             workspaceSearch: '工作区搜索/替换',
             quickOpen: '快速打开文件',
             showCommandPalette: '显示命令面板',
@@ -605,8 +607,9 @@ export default {
      * 1.5.7 LLM Wiki L5：工作台 AI 输入面板。
      * 本批次只交付 UI 骨架，AI 调用经可注入 transport（默认「尚未接入」提示）。
      * 1.5.7 体验微调（用户反馈批次 A4）：工作区模式快速切换提供纯图标快捷入口
-     * （A6 起由编辑工具条迁移到菜单栏右侧）；右侧边栏 AI 入口在传统模式下点击切换到
-     * LLM Wiki 模式。
+     * （A6 起由编辑工具条迁移到菜单栏右侧）；右侧边栏 AI 入口在**两种工作区模式下**
+     * 都只负责打开 / 收起 AI 助手（用户反馈：打开 AI 助手不应切换工作区模式；模式切换
+     * 只由菜单栏切换按钮 / 设置页下拉完成）。
      */
     llmWikiPanel: {
         ariaLabel: 'AI 输入面板',
@@ -652,11 +655,11 @@ export default {
         collapse: '收起 AI 面板',
         expand: '展开 AI 面板',
         // 1.5.7 体验调整（用户需求）：右侧边栏 AI 入口常驻，点击在「打开 / 收起」两态间切换
+        // （两种工作区模式语义一致；打开 AI 助手不触发工作区模式切换）
         entryOpen: '打开 AI 助手',
         entryClose: '收起 AI 助手',
         switchToLlmWiki: '切换到 LLM Wiki 模式',
         switchToTraditional: '切换到传统模式',
-        switchToLlmWikiEntry: '切换到 LLM Wiki 模式并打开 AI 助手',
         // 1.5.7 迁移批次 M3：工作区已初始化过 LLM Wiki 时再次切换 → 不弹迁移问询，直接切换
         switchAlreadyInitializedTitle: '已切换到 LLM Wiki 模式',
         switchAlreadyInitializedMessage:

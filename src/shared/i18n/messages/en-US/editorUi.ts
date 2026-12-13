@@ -188,6 +188,8 @@ export default {
             insertTable: 'Insert Markdown table',
             insertMath: 'Insert math formula',
             insertMermaid: 'Insert Mermaid diagram',
+            // 2026-12-13 (user request): side-by-side images (one-row multi-image HTML block)
+            insertImageRow: 'Insert side-by-side images',
             workspaceSearch: 'Workspace search / replace',
             quickOpen: 'Quick open file',
             showCommandPalette: 'Show command palette',
@@ -635,7 +637,9 @@ export default {
      * UI skeleton batch only; AI calls go through an injectable transport (placeholder by default).
      * 1.5.7 UX fine-tuning (user feedback batch A4): the workspace mode quick switch has an
      * icon-only shortcut (moved from the edit toolbar to the right of the menu bar in batch A6);
-     * the right sidebar AI entry switches to LLM Wiki mode when clicked in traditional mode.
+     * in both workspace modes the right sidebar AI entry only opens / collapses the AI assistant
+     * (user feedback: opening the AI assistant must not switch the workspace mode; mode switching
+     * is done only by the menu bar toggle / the settings dropdown).
      */
     llmWikiPanel: {
         ariaLabel: 'AI input panel',
@@ -686,12 +690,12 @@ export default {
         collapse: 'Collapse AI panel',
         expand: 'Expand AI panel',
         // 1.5.7 UX tuning (user request): the right sidebar AI entry is always visible; clicking
-        // it toggles between "open" and "collapse".
+        // it toggles between "open" and "collapse" in both workspace modes (opening the AI
+        // assistant never switches the workspace mode).
         entryOpen: 'Open AI assistant',
         entryClose: 'Collapse AI assistant',
         switchToLlmWiki: 'Switch to LLM Wiki mode',
         switchToTraditional: 'Switch to traditional mode',
-        switchToLlmWikiEntry: 'Switch to LLM Wiki mode and open the AI assistant',
         // 1.5.7 migration batch M3: workspace already initialized → switch directly without the
         // migration questionnaire and remind the user to compile manually.
         switchAlreadyInitializedTitle: 'Switched to LLM Wiki mode',

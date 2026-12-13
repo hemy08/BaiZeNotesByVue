@@ -109,6 +109,13 @@ describe('system-setting', () => {
             expect(getSystemSetting().workspaceMode).toBe('traditional')
         })
 
+        // 2026-12-13（用户需求）：粘贴图片手动命名默认关闭（opt-in），可持久化
+        it('should default featureImagePasteNamePrompt to false and persist an explicit true', () => {
+            expect(getSystemSetting().featureImagePasteNamePrompt).toBe(false)
+            saveSystemSetting({ featureImagePasteNamePrompt: true })
+            expect(getSystemSetting().featureImagePasteNamePrompt).toBe(true)
+        })
+
         // 1.5.7 LLM Wiki L2：MCP 只读桥启用偏好默认关闭（opt-in；token 不落盘、不自动启动）
         it('should default mcpEnabled to false (LLM Wiki L2 opt-in)', () => {
             expect(getSystemSetting().mcpEnabled).toBe(false)

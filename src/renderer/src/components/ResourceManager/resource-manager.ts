@@ -1,4 +1,4 @@
-import { markRaw } from 'vue'
+import { markRaw, reactive } from 'vue'
 import ContextMenu from '@imengyu/vue3-context-menu'
 import { IPC } from '../../../../shared/ipc-channels'
 import type { FileItem, MarkdownTOC } from '../../../../shared/types'
@@ -7,6 +7,7 @@ import { getConfigStore } from '../../common/useConfigStore'
 import { logger } from '../../common/logger'
 import { FNV_OFFSET_BASIS, fnv1a32Mix } from '../../../../shared/utils/hash'
 import { requestOpenFile } from '../Markdown/wiki/request-open-file'
+import { openMoveToDialogState } from '../dialogs/medium/move-to-dialog-state'
 import {
     MARKDOWN_EXTENSIONS,
     TREE_IMAGE_EXTENSIONS
@@ -115,6 +116,224 @@ export function MergeExpandedState(
         }
     }
     return restored
+}
+
+/* ==================== 文件移动：校验纯函数 / 拖拽状态 / 文件树快照 ==================== */
+
+/**
+ * 渲染层「文件移动」能力（2026-12-13 用户需求）。
+ *
+ * 两种入口共用同一套可达性校验与同一条 send 通道：
+ * - 右键菜单「移动到…」→ MoveToDialog 目录选择 → `IPC.FILE_MANAGER.MOVE(sourcePath, targetDir)`；
+ * - 资源树节点拖拽 → 拖到文件夹节点 → 同上。
+ *
+ * 本段只做**渲染层可达性校验**（同节点 / 同目录 / 自身子树 / 目标非文件夹），用于
+ * 对话框禁用态与拖拽高亮。真正的 Path Guard、目标存在性、跨盘/覆盖等错误处理全部由
+ * 主进程 IPC handler 完成——渲染层不读写磁盘，也不放宽任何安全边界。
+ */
+
+/** 移动目标被拒绝的原因（对应四种无意义 / 非法移动） */
+export type MoveRejectReason = 'same-node' | 'target-not-folder' | 'same-directory' | 'into-itself'
+
+/** 移动校验结果：allowed=false 时 reason 给出拒绝原因（拖拽入口静默忽略） */
+export interface MoveValidationResult {
+    allowed: boolean
+    reason?: MoveRejectReason
+}
+
+/** 参与移动校验的最小节点信息（FileSysItem 结构兼容） */
+export interface MoveNodeLike {
+    path: string
+    type?: string
+}
+
+/**
+ * 归一化文件树路径（**仅用于比较**，不作为 IPC 载荷发送）：
+ * - 反斜杠统一为正斜杠（Windows 路径两种分隔符都会出现）；
+ * - 折叠重复分隔符（保留 UNC 前导 `//`），去掉末尾多余分隔符；
+ * - 盘符根归一为 `C:/` 形态（`C:` 与 `C:/` 视为同一根）；
+ * - 不改变大小写（大小写差异在 movePathKey 内按 Windows 口径忽略）。
+ */
+function normalizeMovePath(value: string): string {
+    if (typeof value !== 'string') {
+        return ''
+    }
+    let normalized = value.trim().replace(/\\/g, '/')
+    if (normalized.startsWith('//')) {
+        normalized = '//' + normalized.slice(2).replace(/\/{2,}/g, '/')
+    } else {
+        normalized = normalized.replace(/\/{2,}/g, '/')
+    }
+    if (normalized.length > 1) {
+        normalized = normalized.replace(/\/+$/, '')
+    }
+    if (/^[A-Za-z]:$/.test(normalized)) {
+        normalized = `${normalized}/`
+    }
+    return normalized
+}
+
+/**
+ * 比较用路径键：Windows 路径大小写不敏感，统一转小写避免同一目录因大小写差异
+ * 被当成两个目录（例如 `C:\Docs` 与 `c:/docs`）。
+ */
+function movePathKey(value: string): string {
+    return normalizeMovePath(value).toLowerCase()
+}
+
+/**
+ * 取父目录路径（兼容 `/` 与 `\` 两种分隔符；返回正斜杠归一形态）。
+ *
+ * 例：`C:\docs\a.md` → `C:/docs`；`C:/docs` → `C:/`；`/notes` → `/`。
+ * 无分隔符（相对文件名）返回空字符串；盘符根自身返回自身。
+ */
+export function getParentDirectoryPath(targetPath: string): string {
+    const normalized = normalizeMovePath(targetPath)
+    if (normalized.length === 0) {
+        return ''
+    }
+    const lastSlash = normalized.lastIndexOf('/')
+    if (lastSlash < 0) {
+        return ''
+    }
+    if (lastSlash === 0) {
+        return '/'
+    }
+    const parent = normalized.slice(0, lastSlash)
+    return /^[A-Za-z]:$/.test(parent) ? `${parent}/` : parent
+}
+
+/**
+ * 判断 `candidatePath` 是否等于 `ancestorPath` 或位于其后代目录中（路径前缀按目录边界比较，
+ * 避免 `C:/docs2` 被误判为 `C:/docs` 的后代）。
+ */
+export function isSameOrDescendantPath(candidatePath: string, ancestorPath: string): boolean {
+    const candidate = movePathKey(candidatePath)
+    const ancestor = movePathKey(ancestorPath)
+    if (candidate.length === 0 || ancestor.length === 0) {
+        return false
+    }
+    if (candidate === ancestor) {
+        return true
+    }
+    const ancestorPrefix = ancestor.endsWith('/') ? ancestor : `${ancestor}/`
+    return candidate.startsWith(ancestorPrefix)
+}
+
+/**
+ * 判断「把 source 移动到 target 目录」是否为渲染层允许的操作。
+ *
+ * 规则（按判定顺序）：
+ * 1. 源/目标路径缺失，或源与目标为同一节点 → `same-node`；
+ * 2. 目标不是文件夹 → `target-not-folder`（文件不能作为放置目标）；
+ * 3. 目标目录恰好是源当前所在目录（移动后落点不变，属无意义移动）→ `same-directory`；
+ *    注意判定对象是「选中/拖到的目标目录」与「源当前的父目录」：
+ *    源可以移动到其子目录（如 `docs/a.md` → `docs/sub`）或兄弟目录，这些都改变落点，必须允许；
+ *    只有目标目录 == 源当前父目录才是无意义移动；
+ * 4. 源是文件夹且目标等于源或位于源子树内（会造成目录环）→ `into-itself`。
+ *
+ * @param source 被移动节点
+ * @param target 目标目录节点
+ */
+export function canMoveNodeTo(
+    source: MoveNodeLike | null | undefined,
+    target: MoveNodeLike | null | undefined
+): MoveValidationResult {
+    if (!source || !target) {
+        return { allowed: false, reason: 'same-node' }
+    }
+    const sourceKey = movePathKey(source.path)
+    const targetKey = movePathKey(target.path)
+    if (sourceKey.length === 0 || targetKey.length === 0) {
+        return { allowed: false, reason: 'same-node' }
+    }
+    if (sourceKey === targetKey) {
+        return { allowed: false, reason: 'same-node' }
+    }
+    if (target.type !== 'folder') {
+        return { allowed: false, reason: 'target-not-folder' }
+    }
+    const sourceParentKey = movePathKey(getParentDirectoryPath(source.path))
+    // 目标目录 == 源当前所在目录：移动后落点不变，属于「同目录」无意义移动
+    if (sourceParentKey.length > 0 && targetKey === sourceParentKey) {
+        return { allowed: false, reason: 'same-directory' }
+    }
+    if (source.type === 'folder' && isSameOrDescendantPath(target.path, source.path)) {
+        return { allowed: false, reason: 'into-itself' }
+    }
+    return { allowed: true }
+}
+
+/**
+ * 最新一次 `IPC.FILE_MANAGER.FILE_SYSTEM_DATA` 解析后的文件树快照。
+ *
+ * 「移动到…」对话框需要当前工作区目录树，而对话框由右键菜单（resource-manager 模块）
+ * 打开、宿主在 BaiZeNotes.vue，跨组件拿不到 ResourceManager.vue 的局部 ref，
+ * 因此由 ResourceManager.vue 在整树刷新后写入本模块快照。快照只读消费，不额外拷贝整树。
+ */
+let latestFileTree: FileSysItem[] = []
+
+/** 写入最新文件树快照（ResourceManager.vue 在解析 FILE_SYSTEM_DATA 后调用） */
+export function setLatestFileTree(
+    tree: FileSysItem[] | ReadonlyArray<FileSysItem> | null | undefined
+): void {
+    latestFileTree = Array.isArray(tree) ? (tree as FileSysItem[]) : []
+}
+
+/** 读取最新文件树快照（无数据时返回空数组，对话框显示空态提示） */
+export function getLatestFileTree(): FileSysItem[] {
+    return latestFileTree
+}
+
+/**
+ * 拖拽中的节点信息（模块级内存状态）。
+ *
+ * Chromium 在 dragover/dragenter 阶段不允许读取 `dataTransfer.getData()`（返回空字符串），
+ * 因此被拖节点一律记录在内存中；dataTransfer 只写 `text/plain` 供浏览器/外部语义使用。
+ */
+export interface FileTreeDragNode {
+    path: string
+    name: string
+    type: 'file' | 'folder'
+}
+
+/** 模块级拖拽状态（响应式：拖拽源视觉与放下高亮都要随拖拽开始/结束刷新） */
+export const fileTreeDragState = reactive<{
+    dragging: boolean
+    node: FileTreeDragNode | null
+}>({
+    dragging: false,
+    node: null
+})
+
+/** 记录拖拽开始（FileTreeNode.vue 的 dragstart 调用；非法节点静默忽略） */
+export function beginNodeDrag(node: FileSysItem): void {
+    if (!node || typeof node.path !== 'string' || node.path.length === 0) {
+        return
+    }
+    fileTreeDragState.node = { path: node.path, name: node.name, type: node.type }
+    fileTreeDragState.dragging = true
+}
+
+/** 清理拖拽状态（dragend / drop / 取消拖拽时调用，幂等） */
+export function endNodeDrag(): void {
+    fileTreeDragState.dragging = false
+    fileTreeDragState.node = null
+}
+
+/** 读取当前被拖拽节点；拖拽已结束时返回 null（外部文件拖入时同样为 null） */
+export function getDraggedNode(): FileTreeDragNode | null {
+    return fileTreeDragState.dragging ? fileTreeDragState.node : null
+}
+
+/**
+ * 仅供单元测试复位模块级文件移动状态（拖拽状态 + 文件树快照）。
+ *
+ * 生产代码无需调用：模块单例随渲染进程生命周期存在，拖拽状态由 dragstart/dragend 驱动。
+ */
+export function resetFileMoveStateForTesting(): void {
+    endNodeDrag()
+    latestFileTree = []
 }
 
 type MappingTable = {
@@ -299,6 +518,14 @@ export function handleContextMenu(e: MouseEvent, node: FileSysItem) {
                 label: t('common.paste'),
                 onClick: () => {
                     onHandlePaste(node)
+                }
+            },
+            {
+                // 2026-12-13（用户需求）：文件/文件夹移动——打开目录选择对话框，
+                // 确认后经既有 IPC.FILE_MANAGER.MOVE 通道交给主进程执行真实移动。
+                label: t('workspace.resourceContext.moveTo'),
+                onClick: () => {
+                    openMoveToDialogForNode(node)
                 }
             },
             {
@@ -554,6 +781,16 @@ function onHandleCut(node: FileSysItem) {
 
 function onHandlePaste(node: FileSysItem) {
     window.electron.ipcRenderer.send(IPC.FILE_MANAGER.PASTE, node.path, node.type === 'file')
+}
+
+/**
+ * 打开「移动到…」对话框（右键菜单入口）。
+ *
+ * 数据源是模块级最新文件树快照：整树刷新由主进程推送，ResourceManager.vue 解析后写入；
+ * 快照尚未到达（首帧/异常）时对话框显示空态提示，不会退化为全屏路径选择，也不读磁盘。
+ */
+function openMoveToDialogForNode(node: FileSysItem): void {
+    openMoveToDialogState({ sourceNode: node, tree: getLatestFileTree() })
 }
 
 function onHandleDelete(node: FileSysItem) {

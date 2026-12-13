@@ -228,22 +228,24 @@ describe('SystemSettingDialog 行为基线（拆分等价契约）', () => {
         wrapper.unmount()
     })
 
-    it('功能页签：11 个可选能力（新增非模态工具对话框默认开启），开启后随保存写入 system 配置', async () => {
+    it('功能页签：12 个可选能力（新增粘贴图片时手动命名 / 非模态工具对话框默认开启），开启后随保存写入 system 配置', async () => {
         const wrapper = mountDialog()
         await switchPanel(wrapper, 2)
 
         // 1.5.7 体验升级 B：原「MCP 服务」「AI 助手」分组迁移出「功能」页签；
         // 1.5.7 设置菜单分类重组后它们只存在于菜单「设置 → AI 设置」独立对话框
-        //（系统设置不再有 AI 页签），本页签只剩 11 个纯功能开关（checkbox id 均为 feature-*）。
+        //（系统设置不再有 AI 页签），本页签只剩 12 个纯功能开关（checkbox id 均为 feature-*）；
+        // 2026-12-13 新增第 11 项「粘贴图片时手动命名」（imagePasteNamePrompt），
+        // 插在图片 OCR 之后、非模态工具对话框之前。
         const allCheckboxes = panel(wrapper, 2).findAll('.setting-checkbox')
-        expect(allCheckboxes).toHaveLength(11)
+        expect(allCheckboxes).toHaveLength(12)
         const checkboxes = allCheckboxes.filter((checkbox) =>
             (checkbox.attributes('id') ?? '').startsWith('feature-')
         )
-        expect(checkboxes).toHaveLength(11)
+        expect(checkboxes).toHaveLength(12)
         for (const [index, checkbox] of checkboxes.entries()) {
             // 最后一项 nonModalDialogs 默认开启
-            expect((checkbox.element as HTMLInputElement).checked).toBe(index === 10)
+            expect((checkbox.element as HTMLInputElement).checked).toBe(index === 11)
         }
 
         // 开启第一项（多标签/会话恢复）

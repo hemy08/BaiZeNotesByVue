@@ -14,10 +14,15 @@ import {
     getFileMgrSvg,
     handleContextMenu,
     resetExportTrackingForTesting,
+    resetFileMoveStateForTesting,
     ComputeTocSignature,
     MergeExpandedState,
     type FileSysItem
 } from '../../../src/renderer/src/components/ResourceManager/resource-manager'
+import {
+    moveToDialogState,
+    resetMoveToDialogStateForTesting
+} from '../../../src/renderer/src/components/dialogs/medium/move-to-dialog-state'
 import type { MarkdownTOC } from '../../../src/shared/types'
 import { IPC } from '../../../src/shared/ipc-channels'
 
@@ -43,6 +48,8 @@ beforeEach(() => {
     ipcRemoveListener.mockReset()
     clipboardWriteText.mockReset()
     resetExportTrackingForTesting()
+    resetFileMoveStateForTesting()
+    resetMoveToDialogStateForTesting()
     vi.stubGlobal('window', {
         electron: { ipcRenderer: { send: ipcSend, on: ipcOn, removeListener: ipcRemoveListener } }
     })
@@ -298,6 +305,7 @@ describe('handleContextMenu', () => {
             '复制',
             '剪切',
             '粘贴',
+            '移动到…',
             '删除',
             // FUN-24：原"查找"（空实现）改为"在文件夹中显示"
             '在文件夹中显示',
@@ -389,6 +397,18 @@ describe('handleContextMenu', () => {
         expect(ipcSend).toHaveBeenCalledWith('baize:fs:cut', 'C:\\docs\\note.md', true)
         expect(ipcSend).toHaveBeenCalledWith('baize:fs:paste', 'C:\\docs\\note.md', true)
         expect(ipcSend).toHaveBeenCalledWith('baize:fs:delete', 'C:\\docs\\note.md', true)
+    })
+
+    it('should open the move-to dialog from the context menu (2026-12-13)', () => {
+        const menu = buildMenu(fileNode)
+        expect(moveToDialogState.visible).toBe(false)
+        menu.items.find((item) => item.label === '移动到…')!.onClick!()
+        expect(moveToDialogState.visible).toBe(true)
+        expect(moveToDialogState.sourcePath).toBe('C:\\docs\\note.md')
+        expect(moveToDialogState.sourceName).toBe('note.md')
+        expect(moveToDialogState.sourceType).toBe('file')
+        // 对话框只做目录选择，不在右键时发送移动
+        expect(ipcSend).not.toHaveBeenCalledWith('baize:fs:move', expect.anything())
     })
 
     // FE-12：右键导出必须以右键节点为数据源——若节点不是当前活动文件，

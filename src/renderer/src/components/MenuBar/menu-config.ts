@@ -28,6 +28,9 @@ import { APPEARANCE_THEME_DIALOG_MENU_ACTION } from '../dialogs/complex/theme-se
 import { ABOUT_DIALOG_MENU_ACTION } from '../dialogs/complex/about-dialog-state'
 // 1.5.7 菜单可配置化批次 C：「菜单栏配置」入口动作 id 与对话框状态模块同源（同上，纯渲染层对话框）。
 import { MENU_BAR_CONFIG_DIALOG_MENU_ACTION } from '../dialogs/complex/menu-bar-config-dialog-state'
+// 2026-12-13（用户需求）：插入 → 并排图片入口动作 id 与对话框状态模块同源
+//（菜单数据/渲染层拦截共用；该动作不转发主进程 IPC.MENU.ACTION，纯渲染层对话框）。
+import { IMAGE_ROW_DIALOG_MENU_ACTION } from '../dialogs/medium/image-row-dialog-state'
 
 // CMP-30：菜单数据只存 labelKey（menu 命名空间键，见 shared/i18n/messages/*/menu.ts），
 // 由 MenuBar.vue 在渲染时调用 t(labelKey) 输出，切换语言即时生效；
@@ -468,7 +471,12 @@ const insertMenu: BaiZeMenuEntry = {
         { type: 'separator' },
         insertMaterial,
         insertMermaid, // 编码
-        insertPlantUML // 切换编码
+        insertPlantUML, // 切换编码
+        // 2026-12-13（用户需求）：插入菜单末尾新增「并排图片」入口（一行多图 + 每图可调宽度的
+        // 可编辑 HTML 特殊格式块）。动作 id 为纯渲染层对话框动作，menu-actions.ts 精确拦截后
+        // 只切模块单例显隐，不转发主进程。
+        { type: 'separator' },
+        { labelKey: 'menu.insert.imageRow', menuAction: IMAGE_ROW_DIALOG_MENU_ACTION }
         // FUN-09：自定义模板/模板管理原为主进程 console.warn 空实现（点击无任何反应），
         // 完整模板编辑与管理体系无法低成本实现，暂时从菜单隐藏（A-4 模式，数据保留）。
         // Roadmap：自定义模板编辑与模板管理界面。
@@ -700,7 +708,7 @@ const helpMenu: BaiZeMenuEntry = {
             labelKey: 'menu.help.release',
             submenu: [
                 // REL-16：CHANGELOG → RELEASE-NOTES → 应用内版本发布三段链路，最新在前；
-                // 1.6.1 开发中（最新发布版本为 1.6.0，2026-11-30），发布时更新为正式内容。
+                // 1.6.1 已发布（2026-12-13），与 release-notes-data.ts / menu-help.ts / dialogMain 同序同源。
                 { label: 'v1.6.1', menuAction: 'baize:menu:help:release-notes:v1.6.1' },
                 { label: 'v1.6.0', menuAction: 'baize:menu:help:release-notes:v1.6.0' },
                 { label: 'v1.5.8', menuAction: 'baize:menu:help:release-notes:v1.5.8' },

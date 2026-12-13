@@ -7,6 +7,8 @@
  * 2. 子进程 env（继承字符串值 + 固定 TERM=xterm-256color）；
  * 3. 创建会话：spawn 参数（shell/args/name/cols/rows/cwd/env）、返回结构、默认 id、
  *    cwd 只取 appState.rootPath、无工作区失败、会话上限 8、spawn/订阅失败结构化返回；
+ *    Windows 显式 ConPTY/WinPTY 选择（build>=17763 → useConpty true；<17763 → false；
+ *    非 win32 不传）、首选模式失败后的反向回退重试、两次都失败 → TERMINAL_SPAWN_FAILED；
  * 4. 写入/尺寸：成功透传、会话不存在、pty 抛错 → 结构化 IO 失败；
  * 5. 输出节流：16ms 合并、≥8 KiB 立即发送、单条 ≤64 KiB 分片、空输出忽略；
  * 6. 退出：先冲刷剩余输出再发 EXIT、exitCode/signal、清理订阅与会话；
@@ -71,10 +73,13 @@ import {
     getTerminalSessionCount,
     MAX_TERMINAL_DATA_CHARS,
     MAX_TERMINAL_SESSIONS,
+    parseWindowsBuildNumber,
     resolveShellPath,
+    resolveWindowsConpty,
     resizeTerminal,
     TERMINAL_DATA_FLUSH_INTERVAL_MS,
     TERMINAL_DATA_FLUSH_THRESHOLD,
+    WINDOWS_CONPTY_MIN_BUILD,
     writeTerminal,
     type TerminalManagerDeps,
     type TerminalSpawnOptions
@@ -174,6 +179,8 @@ function makeDeps(
         env: { COMSPEC: 'C:\\Windows\\System32\\cmd.exe' },
         createId: () => 'term-test-1',
         spawn: spawnSpy,
+        // 固定为 Win11 build 26200（useConpty=true），避免用例结果随宿主系统版本漂移
+        osRelease: () => '10.0.26200',
         ...overrides
     }
     return { deps, spawnSpy }
@@ -280,6 +287,36 @@ describe('buildTerminalEnv：子进程环境变量', () => {
     })
 })
 
+describe('Windows ConPTY 选择：parseWindowsBuildNumber / resolveWindowsConpty', () => {
+    it('should parse the build segment from os.release()', () => {
+        expect(parseWindowsBuildNumber('10.0.17763')).toBe(17763)
+        expect(parseWindowsBuildNumber('10.0.26200')).toBe(26200)
+        // 带 revision 的版本号仍取第三段（与 node-pty 内部解析口径一致）
+        expect(parseWindowsBuildNumber('10.0.17763.1234')).toBe(17763)
+        expect(parseWindowsBuildNumber('not-a-version')).toBeNull()
+        expect(parseWindowsBuildNumber('')).toBeNull()
+    })
+
+    it('should choose ConPTY on Windows build >= 17763 (Windows 10 1809+)', () => {
+        expect(WINDOWS_CONPTY_MIN_BUILD).toBe(17763)
+        expect(resolveWindowsConpty('win32', '10.0.17763')).toBe(true)
+        expect(resolveWindowsConpty('win32', '10.0.18309')).toBe(true)
+        expect(resolveWindowsConpty('win32', '10.0.22621')).toBe(true)
+    })
+
+    it('should choose WinPTY on Windows build < 17763', () => {
+        expect(resolveWindowsConpty('win32', '10.0.17134')).toBe(false)
+        expect(resolveWindowsConpty('win32', '10.0.16299')).toBe(false)
+    })
+
+    it('should return undefined on non-Windows platforms and unparsable releases', () => {
+        expect(resolveWindowsConpty('darwin', '23.6.0')).toBeUndefined()
+        expect(resolveWindowsConpty('linux', '6.8.0-1018-azure')).toBeUndefined()
+        // win32 但版本号无法解析：不显式指定，交由 node-pty 自身判断
+        expect(resolveWindowsConpty('win32', 'unknown')).toBeUndefined()
+    })
+})
+
 describe('createTerminalSession：创建 pty 会话', () => {
     it('should spawn the resolved shell with xterm-256color and fixed cwd=rootPath', () => {
         stateMock.rootPath = 'E:\\workspace'
@@ -300,12 +337,57 @@ describe('createTerminalSession：创建 pty 会话', () => {
             cols: 120,
             rows: 30,
             cwd: 'E:\\workspace',
-            env: expect.objectContaining({ TERM: 'xterm-256color' })
+            env: expect.objectContaining({ TERM: 'xterm-256color' }),
+            // 固定 Win11 build 26200：显式启用 ConPTY（node-pty 默认阈值 18309 之外）
+            useConpty: true
         })
         expect(getTerminalSessionCount()).toBe(1)
         // 安全口径：创建日志只记会话 id / 尺寸，不记录工作区路径
         expect(stateMock.loggerInfo).toHaveBeenCalledWith(expect.stringContaining('term-test-1'))
         expect(stateMock.loggerInfo.mock.calls.flat().join(' ')).not.toContain('E:\\workspace')
+    })
+
+    it('should pass useConpty=true on Windows 10 1809 (build 17763)', () => {
+        stateMock.rootPath = 'E:\\workspace'
+        const pty = createFakePty()
+        const { deps, spawnSpy } = makeDeps(pty, { osRelease: () => '10.0.17763' })
+
+        const result = createTerminalSession(makeRequest(), deps)
+
+        expect(result.ok).toBe(true)
+        // 17763 低于 node-pty 默认阈值 18309，必须显式传 true 才走 ConPTY
+        expect(spawnSpy).toHaveBeenCalledTimes(1)
+        expect(spawnSpy.mock.calls[0]?.[2]).toMatchObject({ useConpty: true })
+    })
+
+    it('should pass useConpty=false on Windows build below 17763 (WinPTY only)', () => {
+        stateMock.rootPath = 'E:\\workspace'
+        const pty = createFakePty()
+        const { deps, spawnSpy } = makeDeps(pty, { osRelease: () => '10.0.17134' })
+
+        const result = createTerminalSession(makeRequest(), deps)
+
+        expect(result.ok).toBe(true)
+        expect(spawnSpy).toHaveBeenCalledTimes(1)
+        expect(spawnSpy.mock.calls[0]?.[2]).toMatchObject({ useConpty: false })
+    })
+
+    it('should not pass useConpty on non-Windows platforms', () => {
+        stateMock.rootPath = 'E:\\workspace'
+        const pty = createFakePty()
+        const { deps, spawnSpy } = makeDeps(pty, {
+            platform: 'linux',
+            env: {},
+            exists: () => true,
+            osRelease: () => '6.8.0-1018-azure'
+        })
+
+        const result = createTerminalSession(makeRequest(), deps)
+
+        expect(result.ok).toBe(true)
+        // 非 win32 必须不传 useConpty（undefined 表示交给 node-pty 自身处理）
+        expect(spawnSpy).toHaveBeenCalledTimes(1)
+        expect(spawnSpy.mock.calls[0]?.[2]).not.toHaveProperty('useConpty')
     })
 
     it('should support powershell with caller-provided rows/cols', () => {
@@ -352,7 +434,8 @@ describe('createTerminalSession：创建 pty 会话', () => {
         const result = createTerminalSession(makeRequest(), {
             platform: 'win32',
             env: { COMSPEC: 'cmd.exe' },
-            createId: () => 'term-default-spawn'
+            createId: () => 'term-default-spawn',
+            osRelease: () => '10.0.26200'
         })
 
         expect(result.ok).toBe(true)
@@ -368,7 +451,8 @@ describe('createTerminalSession：创建 pty 会话', () => {
         const result = createTerminalSession(makeRequest(), {
             platform: 'win32',
             env: { COMSPEC: 'cmd.exe' },
-            spawn: spawnSpy
+            spawn: spawnSpy,
+            osRelease: () => '10.0.26200'
         })
 
         expect(result.ok).toBe(true)
@@ -401,6 +485,59 @@ describe('createTerminalSession：创建 pty 会话', () => {
 
         expect(result).toMatchObject({ ok: false, code: 'TERMINAL_SPAWN_FAILED' })
         expect(result.ok === false && result.error).toContain('spawn failed hard')
+        expect(stateMock.loggerError).toHaveBeenCalled()
+        expect(getTerminalSessionCount()).toBe(0)
+    })
+
+    it('should retry with the opposite ConPTY mode when the preferred mode fails', () => {
+        stateMock.rootPath = 'E:\\workspace'
+        const pty = createFakePty()
+        const spawnSpy =
+            vi.fn<(file: string, args: string[], options: TerminalSpawnOptions) => FakePty>()
+        spawnSpy.mockImplementationOnce(() => {
+            throw new Error('conpty init failed')
+        })
+        spawnSpy.mockReturnValue(pty)
+        const { deps } = makeDeps(pty, {
+            spawn: spawnSpy,
+            createId: () => 'term-fallback',
+            osRelease: () => '10.0.26200'
+        })
+
+        const result = createTerminalSession(makeRequest(), deps)
+
+        expect(result).toMatchObject({ ok: true, id: 'term-fallback' })
+        expect(spawnSpy).toHaveBeenCalledTimes(2)
+        // 首选 ConPTY（26200 >= 17763）失败 → 反向用 WinPTY 重试
+        expect(spawnSpy.mock.calls[0]?.[2]).toMatchObject({ useConpty: true })
+        expect(spawnSpy.mock.calls[1]?.[2]).toMatchObject({ useConpty: false })
+        expect(stateMock.loggerWarn).toHaveBeenCalled()
+        expect(getTerminalSessionCount()).toBe(1)
+    })
+
+    it('should return TERMINAL_SPAWN_FAILED with the last error when both modes fail', () => {
+        stateMock.rootPath = 'E:\\workspace'
+        const spawnSpy =
+            vi.fn<(file: string, args: string[], options: TerminalSpawnOptions) => FakePty>()
+        spawnSpy
+            .mockImplementationOnce(() => {
+                throw new Error('conpty init failed first')
+            })
+            .mockImplementationOnce(() => {
+                throw new Error('winpty init failed second')
+            })
+        const { deps } = makeDeps(createFakePty(), {
+            spawn: spawnSpy,
+            osRelease: () => '10.0.26200'
+        })
+
+        const result = createTerminalSession(makeRequest(), deps)
+
+        expect(result).toMatchObject({ ok: false, code: 'TERMINAL_SPAWN_FAILED' })
+        // error 必须含最后一次错误（回退后的 WinPTY 异常），而不是首选 ConPTY 异常
+        expect(result.ok === false && result.error).toContain('winpty init failed second')
+        expect(spawnSpy).toHaveBeenCalledTimes(2)
+        expect(stateMock.loggerWarn).toHaveBeenCalled()
         expect(stateMock.loggerError).toHaveBeenCalled()
         expect(getTerminalSessionCount()).toBe(0)
     })

@@ -29,6 +29,26 @@ import {
 import { getConfigStore } from '../../../../src/renderer/src/common/useConfigStore'
 import { t } from '../../../../src/renderer/src/common/i18n'
 import { IPC } from '../../../../src/shared/ipc-channels'
+import * as workspaceModeModule from '@renderer/composables/useWorkspaceMode'
+
+// ============ 工作区模式 mock（验证 Agent 上下文用真实运行时模式，不再硬编码 llm-wiki） ============
+vi.mock('@renderer/composables/useWorkspaceMode', async () => {
+    const { computed, reactive } = await import('vue')
+    const state = reactive({ llmWiki: false })
+    return {
+        // 仅测试可见的开关（业务代码不消费）
+        __testWorkspaceModeState: state,
+        useWorkspaceMode: () => ({
+            workspaceMode: computed(() => (state.llmWiki ? 'llm-wiki' : 'traditional')),
+            isLlmWikiMode: computed(() => state.llmWiki)
+        })
+    }
+})
+
+/** 测试用工作区模式开关（与 mock 工厂共享同一 reactive state） */
+const testWorkspaceModeState = (
+    workspaceModeModule as unknown as { __testWorkspaceModeState: { llmWiki: boolean } }
+).__testWorkspaceModeState
 
 /** 构造轨迹条目 */
 function makeEntry(overrides: Partial<LlmAiToolTraceEntry> = {}): LlmAiToolTraceEntry {
@@ -82,6 +102,8 @@ function configuredSnapshot(): Record<string, unknown> {
 beforeEach(() => {
     getConfigStore().hideDialog('systemSettings')
     stubAiConfig(configuredSnapshot())
+    // 工作区模式 mock 状态复位：默认传统模式（与真实配置默认值一致）
+    testWorkspaceModeState.llmWiki = false
 })
 
 afterEach(() => {
@@ -209,7 +231,8 @@ describe('LlmAiPanel：Agent Loop 事件与轨迹集成', () => {
         await flushPromises()
     }
 
-    it('发送载荷携带事件回调与 Agent 上下文（当前文档路径）', async () => {
+    it('发送载荷携带事件回调与 Agent 上下文（当前文档路径 + 真实运行时工作区模式）', async () => {
+        testWorkspaceModeState.llmWiki = true
         setLlmWikiActiveDocument('C:\\workspace\\notes\\a.md')
         const transport = vi.fn<LlmAiTransport>().mockResolvedValue('回复')
         const wrapper = mount(LlmAiPanel, { props: { transport } })
@@ -223,6 +246,23 @@ describe('LlmAiPanel：Agent Loop 事件与轨迹集成', () => {
             workspaceMode: 'llm-wiki'
         })
         expect(llmWikiEditorContext.documentPath).toBe('C:\\workspace\\notes\\a.md')
+    })
+
+    it('传统模式下面板同样可用：Agent 上下文 workspaceMode=traditional（不硬编码 llm-wiki）', async () => {
+        // 传统模式也能经右侧边栏入口打开 AI 面板；上下文必须携带真实模式，
+        // 供主进程按模式决定 raw/ 只读等策略（修复「打开 AI 助手触发模式切换」时发现）
+        expect(testWorkspaceModeState.llmWiki).toBe(false)
+        setLlmWikiActiveDocument('C:\\workspace\\notes\\b.md')
+        const transport = vi.fn<LlmAiTransport>().mockResolvedValue('回复')
+        const wrapper = mount(LlmAiPanel, { props: { transport } })
+        await flushPromises()
+        await typeAndSend(wrapper, '查看文档')
+
+        const payload = transport.mock.calls[0][0] as LlmAiSendPayload
+        expect(payload.agentContext).toMatchObject({
+            documentPath: 'C:\\workspace\\notes\\b.md',
+            workspaceMode: 'traditional'
+        })
     })
 
     it('工具调用事件 → 轨迹卡片实时更新（running → done）', async () => {

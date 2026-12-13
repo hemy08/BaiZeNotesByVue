@@ -41,7 +41,8 @@ export default {
         exportSourceFailedMessage:
             'Could not open "{name}"; the export was cancelled to avoid exporting the wrong content.',
         openInExplorer: 'Open in Explorer',
-        reloadFromDisk: 'Reload from Disk'
+        reloadFromDisk: 'Reload from Disk',
+        moveTo: 'Move to…'
     },
     createFileFolder: {
         failedTitle: 'Creation failed',

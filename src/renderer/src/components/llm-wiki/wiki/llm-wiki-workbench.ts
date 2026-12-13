@@ -11,8 +11,10 @@
  *   原「编辑区单栏 tab」状态（`editorTab` / `baize:llm-wiki:editor-tab`）已被统一
  *   viewMode 取代并删除；
  * - 右侧 AI 面板的收起只由用户手动触发：收起后容器完全不占编辑区宽度，展开入口渲染在
- *   工作区右侧边栏（`WorkSpace.vue` 的 `#llm-ai-sidebar-entry`；传统模式下该入口用于
- *   切换到 LLM Wiki 模式并展开面板）；
+ *   工作区右侧边栏（`WorkSpace.vue` 的 `#llm-ai-sidebar-entry`；两种工作区模式语义一致，
+ *   点击只打开 / 收起 AI 助手，不切换工作区模式）。本模块持久化的是 LLM Wiki 模式的
+ *   面板收起 / 宽度偏好；传统模式下面板是否挂载由布局层的会话内状态决定（不持久化），
+ *   打开时复用同一展开链路保证面板可见（用户反馈：打开 AI 助手不应切换工作区模式）；
  * - 编辑区与 AI 面板之间的 split 可拖动：面板宽度持久化在本模块（键
  *   `baize:llm-wiki:ai-panel-width`）。体验微调起**无固定上下限**：面板宽度取值
  *   `[0, 当前工作区可用宽度 − 分隔条宽度]`，布局层只做可用宽度夹取
@@ -150,8 +152,8 @@ export function ensureLlmWikiWorkbenchStateLoaded(): void {
 /**
  * 设置右侧 AI 面板折叠状态（持久化）。
  *
- * 供工作区模式切换复用：传统模式经右侧边栏入口 / 工具条按钮切换到 LLM Wiki 成功后，
- * 需要保证面板处于展开态（即使上次是收起状态）；无变化时不重复写 localStorage。
+ * 供工作区模式切换复用：设置页下拉 / 菜单栏切换按钮切换到 LLM Wiki 成功后，需要保证
+ * 面板处于展开态（即使上次是收起状态）；无变化时不重复写 localStorage。
  */
 export function setLlmWikiAiPanelCollapsed(collapsed: boolean): void {
     ensureLlmWikiWorkbenchStateLoaded()

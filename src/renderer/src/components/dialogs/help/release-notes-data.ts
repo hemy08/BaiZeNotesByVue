@@ -36,9 +36,9 @@ export interface ReleaseNoteEntry {
 /** 全部版本的发布说明（顺序即帮助菜单版本子菜单顺序，最新在前） */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
     {
-        // REL-16：1.6.1 开发中（最新发布版本为 1.6.0），发布时定稿日期与内容，当前不宣称已发布。
+        // REL-16：1.6.1 已发布（2026-12-13），与 CHANGELOG / RELEASE-NOTES / 菜单同序同源。
         version: '1.6.1',
-        date: '开发中',
+        date: '2026-12-13',
         key: 'v161',
         highlightKeys: ['highlights.h1', 'highlights.h2', 'highlights.h3', 'highlights.h4'],
         featureKeys: ['features.f1', 'features.f2', 'features.f3', 'features.f4'],
