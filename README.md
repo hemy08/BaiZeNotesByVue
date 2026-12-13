@@ -351,10 +351,10 @@ BaiZeNotesByVue/
 │   ├── preload/                          # 预加载脚本（4 个文件）
 │   │   ├── index.ts                      # 主窗口 API 暴露（受限 ipcRenderer + window.api）
 │   │   ├── dialog.ts                     # 对话框 preload（send 通道白名单）
-│   │   ├── allowed-channels.generated.ts # 生成的通道白名单常量（send 113 / receive 30 / window.api 6）
+│   │   ├── allowed-channels.generated.ts # 生成的通道白名单常量（send 114 / receive 30 / window.api 6）
 │   │   └── index.d.ts                    # 类型声明
 │   ├── shared/                           # 主进程 / 渲染层共享代码（65 个 .ts）
-│   │   ├── ipc-channels.ts               # IPC 通道常量唯一真源（149 个通道 / 23 组）
+│   │   ├── ipc-channels.ts               # IPC 通道常量唯一真源（150 个通道 / 23 组）
 │   │   ├── i18n/                         # 中英词典（12 个命名空间 × 2 语言 = 26 个文件）
 │   │   ├── types/                        # 共享类型定义（14 个模块）
 │   │   └── constants/                    # 共享常量（13 个模块）
@@ -382,7 +382,7 @@ BaiZeNotesByVue/
 │   ├── plantuml/                         # PlantUML 本地 teaVM 渲染资源
 │   ├── icon/                             # 应用图标（ico/svg）
 │   └── config/                           # 配置文件（version.json 构建时生成）
-├── tests/                                # 单元测试（492 个 .test.ts / 9,251 个用例）
+├── tests/                                # 单元测试（504 个 .test.ts / 9,475 个用例）
 ├── docs/                                 # 项目文档
 │   ├── wiki/                             # 知识库文档（4 类 25 篇）
 │   │   ├── README.md                     # 文档索引
@@ -467,7 +467,7 @@ BaiZeNotesByVue/
 | :--------------------------------: | :-----: | :------------------------------------------ | :----------------------------------------------------- |
 |           electron-vite            |  6.0.0  | Electron + Vite 集成                        | [官网](https://electron-vite.org/)                     |
 |          electron-builder          | 26.18.1 | Electron 应用打包工具                       | [官网](https://www.electron.build/)                    |
-|               Vitest               |  5.1.1  | 单元测试框架（492 个测试文件 / 9,251 用例） | [官网](https://vitest.dev/)                            |
+|               Vitest               |  5.1.1  | 单元测试框架（504 个测试文件 / 9,475 用例） | [官网](https://vitest.dev/)                            |
 |               ESLint               | 10.15.0 | JavaScript 代码检查工具                     | [官网](https://eslint.org/)                            |
 |              Prettier              | 3.10.1  | 代码格式化工具                              | [官网](https://prettier.io/)                           |
 |  @electron-toolkit/eslint-config   |  3.0.0  | Electron ESLint 配置                        | [GitHub](https://github.com/alex8088/electron-toolkit) |
@@ -484,7 +484,7 @@ BaiZeNotesByVue/
 
 ## 📊 项目统计
 
-> 以下数据为 **2026-11-21 实测**（1.5.1 发布版本基线；最新已发布版本 **1.6.0**（2026-11-30），当前开发版本 **1.6.1**（开发中）；唯一真值以 [报告总索引](docs/reports/README.md) 的「当前基线」与 [IPC 通信矩阵](docs/reports/md/03-专项治理/IPC通信矩阵.md) 为准；历史版本数据保留在各报告时点）。
+> 以下数据为 **2026-11-21 实测**（1.5.1 发布版本基线；最新已发布版本 **1.6.1**（2026-12-13，tag `release-1.6.1`）；唯一真值以 [报告总索引](docs/reports/README.md) 的「当前基线」与 [IPC 通信矩阵](docs/reports/md/03-专项治理/IPC通信矩阵.md) 为准；历史版本数据保留在各报告时点）。
 
 |      指标      |                           数量                           | 说明                                                                                                                                                                                                                                                         |
 | :------------: | :------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -495,10 +495,10 @@ BaiZeNotesByVue/
 |  主进程对话框  |                         2 个文件                         | src/main/dialogs（JSDOM HTML 对话框已下线，仅剩 Vue 对话框转发与在线网页窗口）                                                                                                                                                                               |
 |    应用主题    |                          26 种                           | src/main/config/theme-config.ts（编译进主进程，无资源 JSON；旧 app_themes 已删除）                                                                                                                                                                           |
 |   编辑器主题   |                          57 种                           | Monaco 主题（内置 3 + 磁盘 54；themes 目录含 54 个主题 json + themelist 索引）                                                                                                                                                                               |
-|    IPC 通道    |                          116 个                          | `baize:<domain>:<name>`（149 个 / 23 组常量），唯一真源 `src/shared/ipc-channels.ts`                                                                                                                                                                         |
-| preload 白名单 |              send 113 / receive 30 / api 6               | `src/preload/allowed-channels.generated.ts`（send/invoke 113、on/once 30 通道；`window.api` 6 方法 / 3 组）                                                                                                                                                  |
+|    IPC 通道    |                          116 个                          | `baize:<domain>:<name>`（150 个 / 23 组常量），唯一真源 `src/shared/ipc-channels.ts`                                                                                                                                                                         |
+| preload 白名单 |              send 114 / receive 30 / api 6               | `src/preload/allowed-channels.generated.ts`（send/invoke 114、on/once 30 通道；`window.api` 6 方法 / 3 组）                                                                                                                                                  |
 |    插件工具    |                          38 个                           | src/shared/constants/app/plugin-tools-manifest.ts（单一 manifest，异步按需加载）                                                                                                                                                                             |
-|    单元测试    |                       9,251 个用例                       | 492 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
+|    单元测试    |                       9,475 个用例                       | 504 个 `.test.ts` 文件（vitest，全通过）                                                                                                                                                                                                                     |
 |    声明依赖    |                          49 个                           | 生产依赖 11 + 开发依赖 38（package.json 实测）                                                                                                                                                                                                               |
 |    依赖审计    |                          0 漏洞                          | 生产与全量依赖均为 0 漏洞（2026-11-20 官方 registry 实测，`npm ls` 干净；Dependabot 254 条告警全量分类 0 条可复现）                                                                                                                                          |
 |   安装包体积   |                        ≈114.0 MiB                        | NSIS 安装包 111.13 MiB / 便携版 100.33 MiB（app.asar 39.96 MiB、locales 2；2026-11-20 当前 dist 实测，发布前需从 HEAD 重建复验）                                                                                                                             |
@@ -514,7 +514,7 @@ BaiZeNotesByVue/
 |    Vue SFC (.vue)    |   96    |   22,777   |
 |     **源码合计**     | **357** | **97,434** |
 |         CSS          |   22    |   3,563    |
-| 单元测试（.test.ts） |   492   |  178,814   |
+| 单元测试（.test.ts） |   504   |  182,801   |
 |   静态资源（.svg）   |   60    |    447     |
 
 ### 关键源码文件行数（实测）
@@ -603,7 +603,7 @@ npm run format:check
 # 类型检查（主进程 + 渲染层 + 测试三工程）
 npm run typecheck
 
-# 运行单元测试（492 个测试文件 / 9,251 个用例）
+# 运行单元测试（504 个测试文件 / 9,475 个用例）
 npm run test
 
 # 运行单元测试并生成覆盖率报告
@@ -725,14 +725,19 @@ npm run clean
 
 ## 🗺️ 开发路线图
 
-### v1.6.1 (当前开发版本，开发中——主题可辨识与主题精简)
+### v1.6.1 (2026-12-13 已发布——主题精简、图片与资源管理体验)
 
 - [x] **浅色主题可辨识**：14 套浅色主题卡片/悬停底色改为带主题色浅色面；主题卡片面两两唯一，浅色组最小 RGB 距离 8.60，新增配色可辨识度回归测试
 - [x] **新增四套并删除/合并八套重叠主题**：「暖沙纸感」（warm-sand）、「夜航蓝」（night-voyage）、「雾松青」（mist-pine）、「赤陶」（terracotta）四套新增主题保留；删除 warm / light / baize-beast / baize-mirror-light / baize-mirror-dark / icon / coral / mint 八套重叠主题，最终保留 26 套（浅色 11 / 深色 8 / 护眼 7）
 - [x] **旧配置回退**：已删除主题的旧配置启动时自动回退默认主题「白泽紫韵」（主进程归一 + 渲染层读取配置归一，不做逐项迁移）
 - [x] **门禁与口径同步**：主题对比度门禁收敛为 26 套 × 6 项 = 156 项 + 26 项分组一致性；E2E 主题卡片 26 张（11 / 8 / 7）；单测 / 契约 / i18n / 视觉计数与 README / DESIGN / 开发规范同步；20 张帮助截图重采集、HTML/PDF 重建
 - [x] **菜单精简**：移除插入菜单「Mermaid 绘图 / PlantUML 绘图」与工具菜单「mermaid绘图」，同步删除专用渲染层分支、主进程 handler 与主进程对话框契约；对话框保留供其他入口复用（菜单项 319 → 316）
-- [ ] 发布门禁与验收：版本状态定稿、发布说明定稿、打包体积/预算与 E2E 发布前复验
+- [x] **粘贴图片手动命名（可选，默认关闭）**：Ctrl+V 粘贴图片先输入文件名，仍保存到当前文档 `images/`；关闭开关时沿用自动随机文件名
+- [x] **图片并排特殊格式**：可编辑 HTML 块「一行多图 + 每图独立宽度（%/px）+ 可选图注」，插入菜单 / 斜杠 `/image-row` / 命令面板三个入口
+- [x] **资源管理器文件移动**：右键「移动到…」弹窗选择目录 + 拖拽到文件夹节点；主进程完整校验、活动文件路径迁移、单文件移动同步 Wiki 链接
+- [x] **预览 / 剪贴板 / 终端 / AI 助手修复**：figure 相对图片绝对化、Ctrl+C 不再转义、node-pty 完整打包 + ConPTY/WinPTY 回退、传统模式 AI 入口直接开关面板
+- [x] **依赖安全升级**：dompurify 3.5.1 / cross-spawn 7.1.2 / tar 8.1.8，全量依赖审计（含 dev、high 级）0 high/critical 告警
+- [x] **发布门禁与验收**：504 文件 / 9,475 用例、覆盖率 91.75/85.55/93.23/92.14、audit high 0、体积预算与 Fuses 冒烟全通过；发布说明定稿并打 tag `release-1.6.1`（2026-12-13）
 
 ### v1.6.0 (2026-11-30 已发布——工程结构治理、发布文档与体验收尾)
 
@@ -810,7 +815,7 @@ npm run clean
 - [x] 1.5.0 已发布 GitHub Release（2026-11-21，tag `release-1.5.0`；NSIS 安装包 / portable / latest.yml / blockmap）
 - [x] 1.3.9 已发布 GitHub Release（tag `release-1.3.9`；NSIS 109.98 MB / portable 99.84 MB / latest.yml），包含 tag release-1.3.8 之后全部修改
 - [x] 主题设置首次打开列表为空修复（visible watch immediate）；同步修复 Editor/新建/重命名对话框首开初始化
-- [x] 文档口径统一（2026-11-20），2026-11-30 复核刷新测试数：测试 492 文件 / 9,251 用例、IPC 149 通道 / 23 组、preload 白名单 send 113 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
+- [x] 文档口径统一（2026-11-20），2026-12-13 刷新测试数：测试 504 文件 / 9,475 用例、IPC 150 通道 / 23 组、preload 白名单 send 114 / receive 30 / window.api 6、报告 md 35 篇 / HTML Wiki 36 页
 - [ ] 长期计划：macOS 和 Linux 版本支持、协作编辑、插件系统、云同步
 
 ### v1.3.9
